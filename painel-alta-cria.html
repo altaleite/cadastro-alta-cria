@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.5.4/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <style>
 :root{
   --navy:#143C89;--navy-700:#0F2C66;--gold:#F0A500;--gold-700:#B97D00;--gray:#AEB0B2;
@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-u
 .gate button{width:100%;background:var(--gold);color:var(--navy-700);border:none;border-radius:9px;padding:13px;font-family:'Poppins',sans-serif;font-weight:600;font-size:15px;cursor:pointer}
 .gate .err{color:#c0392b;font-size:12px;height:16px;margin-bottom:6px}
 
-.app{display:none;max-width:1180px;margin:0 auto;padding:0 18px 60px}
+.app{display:none;max-width:1180px;margin:0 auto;padding:0 18px 40px}
 .head{background:var(--navy);border-radius:0 0 var(--r) var(--r);padding:20px 24px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
 .head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--gold)}
 .head img{height:46px}
@@ -44,24 +44,26 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-u
 .clearb{background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 16px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;height:38px}
 .clearb:hover{border-color:#c0cae0;color:var(--ink)}
 
-.sectiontitle{font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:26px 2px 10px}
+.sectiontitle{font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:20px 2px 8px}
 
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
 .kpi .lab{font-size:12.5px;color:var(--muted)}
-.kpi .val{font-family:'Poppins',sans-serif;font-size:25px;font-weight:600;margin-top:3px}
+.kpi .val{font-family:'Poppins',sans-serif;font-size:23px;font-weight:600;margin-top:3px}
 .kpi .val small{font-size:14px;color:var(--muted);font-weight:400}
 .kpi.ok .val{color:var(--ok)}
 .kpi.bad .val{color:var(--bad)}
 
-.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 @media(max-width:820px){.charts{grid-template-columns:1fr}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
-.panel h2{font-family:'Poppins',sans-serif;font-size:15px;font-weight:600;margin:0 0 14px}
-.panel .cbox{position:relative;height:260px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.panel h2{font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;margin:0 0 10px}
+.panel .cbox{position:relative;height:200px}
+.panel .cbox.small{height:150px}
 .span2{grid-column:1 / -1}
+.emptybox{height:200px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center}
 
-.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:16px}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
 .thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
 .thead h2{font-family:'Poppins',sans-serif;font-size:15px;font-weight:600;margin:0}
 .exp{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:9px 15px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
@@ -253,58 +255,74 @@ function groupCount(rows,key){
   return Object.keys(m).map(function(k){return [k,m[k]];}).sort(function(a,b){return b[1]-a[1];});
 }
 
+// Roda cada etapa isolada — se uma falhar (ex.: CDN fora do ar), as outras continuam normalmente
+function step(label,fn){
+  try{ fn(); }catch(err){ console.error('[painel] falhou: '+label, err); }
+}
+
 function render(){
   var rows=filtered();
   var base=filteredBase();
   var ativos=base.filter(function(r){return r.situacao==='Ativo';});
   var inativos=base.filter(function(r){return r.situacao==='Inativo';});
 
-  // KPIs principais (respeitam o filtro de Situação — igual antes)
-  var leiteTot=rows.reduce(function(s,r){return s+r.leite;},0);
-  var ufs=uniq(rows.map(function(r){return r.estado;})).length;
-  var resps=uniq(rows.map(function(r){return r.responsavel;})).length;
-  document.getElementById('kpis').innerHTML=
-    kpi('Clientes no filtro',fmt(rows.length))+
-    kpi('Estados',fmt(ufs))+
-    kpi('Responsáveis',fmt(resps))+
-    kpi('Leite/dia somado',fmt(Math.round(leiteTot))+' <small>L</small>')+
-    kpi('Média do rebanho',(rows.length?fmt(Math.round(rows.reduce(function(s,r){return s+r.vacas;},0)/rows.length)):0)+' <small>vacas</small>');
-
-  // KPIs de retenção (sempre ativos+inativos, sem o filtro de Situação)
-  var totalBase=ativos.length+inativos.length;
-  var taxaRet= totalBase? Math.round((ativos.length/totalBase)*1000)/10 : 0;
-  var hoje=new Date();
-  var saidas12m=inativos.filter(function(r){return r.dataSaida && (hoje-r.dataSaida)/(1000*3600*24) <= 365;}).length;
-  document.getElementById('kpisRet').innerHTML=
-    kpi('Ativos',fmt(ativos.length),'ok')+
-    kpi('Inativos',fmt(inativos.length),'bad')+
-    kpi('Taxa de retenção',taxaRet+' <small>%</small>')+
-    kpi('Saídas (12 meses)',fmt(saidas12m));
-
-  // gráfico de saídas por mês (últimos 12 meses com data registrada)
-  var porMes={};
-  inativos.forEach(function(r){if(r.dataSaida)porMes[mesAno(r.dataSaida)]=(porMes[mesAno(r.dataSaida)]||0)+1;});
-  var chaves=Object.keys(porMes).sort();
-  var dataSaidas=chaves.map(function(k){return [mesAnoLabel(k),porMes[k]];});
-  drawBarV('cSaidas',dataSaidas,'#c0392b');
-
-  // tabela de fazendas inativas
-  var inatOrdenadas=inativos.slice().sort(function(a,b){
-    var da=a.dataSaida?a.dataSaida.getTime():0, db=b.dataSaida?b.dataSaida.getTime():0;
-    return db-da;
+  step('kpis principais', function(){
+    var leiteTot=rows.reduce(function(s,r){return s+r.leite;},0);
+    var ufs=uniq(rows.map(function(r){return r.estado;})).length;
+    var resps=uniq(rows.map(function(r){return r.responsavel;})).length;
+    document.getElementById('kpis').innerHTML=
+      kpi('Clientes no filtro',fmt(rows.length))+
+      kpi('Estados',fmt(ufs))+
+      kpi('Responsáveis',fmt(resps))+
+      kpi('Leite/dia somado',fmt(Math.round(leiteTot))+' <small>L</small>')+
+      kpi('Média do rebanho',(rows.length?fmt(Math.round(rows.reduce(function(s,r){return s+r.vacas;},0)/rows.length)):0)+' <small>vacas</small>');
   });
-  document.getElementById('tcountInativas').textContent='Fazendas inativas ('+inatOrdenadas.length+')';
-  document.getElementById('tblInativas').querySelector('tbody').innerHTML = inatOrdenadas.length ?
-    inatOrdenadas.map(function(r){
-      return '<tr><td>'+r.fazenda+'</td><td>'+r.cidade+'</td><td>'+r.estado+'</td><td>'+r.responsavel+'</td><td>'+(r.dataSaida?r.dataSaida.toLocaleDateString('pt-BR'):'')+'</td><td>'+r.obsSaida+'</td></tr>';
-    }).join('') :
-    '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Nenhuma fazenda inativa no filtro atual</td></tr>';
 
-  drawBar('cEstado',groupCount(rows,'estado'),'#143C89');
-  drawBar('cResp',groupCount(rows,'responsavel'),'#F0A500');
-  drawDoughnut('cEnvio',groupCount(rows,'envio'));
-  drawBar('cDist',groupCount(rows,'distrital').slice(0,12),'#2E7D32');
-  renderTable(rows);
+  step('kpis de retenção', function(){
+    var totalBase=ativos.length+inativos.length;
+    var taxaRet= totalBase? Math.round((ativos.length/totalBase)*1000)/10 : 0;
+    var hoje=new Date();
+    var saidas12m=inativos.filter(function(r){return r.dataSaida && (hoje-r.dataSaida)/(1000*3600*24) <= 365;}).length;
+    document.getElementById('kpisRet').innerHTML=
+      kpi('Ativos',fmt(ativos.length),'ok')+
+      kpi('Inativos',fmt(inativos.length),'bad')+
+      kpi('Taxa de retenção',taxaRet+' <small>%</small>')+
+      kpi('Saídas (12 meses)',fmt(saidas12m));
+  });
+
+  step('gráfico de saídas por mês', function(){
+    var porMes={};
+    inativos.forEach(function(r){if(r.dataSaida)porMes[mesAno(r.dataSaida)]=(porMes[mesAno(r.dataSaida)]||0)+1;});
+    var chaves=Object.keys(porMes).sort();
+    var dataSaidas=chaves.map(function(k){return [mesAnoLabel(k),porMes[k]];});
+    if(dataSaidas.length===0){
+      if(charts['cSaidas']){charts['cSaidas'].destroy();delete charts['cSaidas'];}
+      document.getElementById('cSaidas').outerHTML='<div class="emptybox" id="cSaidasEmpty">Nenhuma saída registrada até agora</div>';
+    } else {
+      var empty=document.getElementById('cSaidasEmpty');
+      if(empty) empty.outerHTML='<canvas id="cSaidas"></canvas>';
+      drawBarV('cSaidas',dataSaidas,'#c0392b');
+    }
+  });
+
+  step('tabela de fazendas inativas', function(){
+    var inatOrdenadas=inativos.slice().sort(function(a,b){
+      var da=a.dataSaida?a.dataSaida.getTime():0, db=b.dataSaida?b.dataSaida.getTime():0;
+      return db-da;
+    });
+    document.getElementById('tcountInativas').textContent='Fazendas inativas ('+inatOrdenadas.length+')';
+    document.getElementById('tblInativas').querySelector('tbody').innerHTML = inatOrdenadas.length ?
+      inatOrdenadas.map(function(r){
+        return '<tr><td>'+r.fazenda+'</td><td>'+r.cidade+'</td><td>'+r.estado+'</td><td>'+r.responsavel+'</td><td>'+(r.dataSaida?r.dataSaida.toLocaleDateString('pt-BR'):'')+'</td><td>'+r.obsSaida+'</td></tr>';
+      }).join('') :
+      '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">Nenhuma fazenda inativa no filtro atual</td></tr>';
+  });
+
+  step('gráfico clientes por estado', function(){ drawBar('cEstado',groupCount(rows,'estado'),'#143C89'); });
+  step('gráfico clientes por responsável', function(){ drawBar('cResp',groupCount(rows,'responsavel'),'#F0A500'); });
+  step('gráfico forma de envio', function(){ drawDoughnut('cEnvio',groupCount(rows,'envio')); });
+  step('gráfico clientes por distrital', function(){ drawBar('cDist',groupCount(rows,'distrital').slice(0,12),'#2E7D32'); });
+  step('tabela principal', function(){ renderTable(rows); });
 }
 function kpi(l,v,cls){return '<div class="kpi'+(cls?(' '+cls):'')+'"><div class="lab">'+l+'</div><div class="val">'+v+'</div></div>';}
 
