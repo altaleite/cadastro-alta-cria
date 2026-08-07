@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <style>
 :root{
   --navy:#143C89;--navy-700:#0F2C66;--gold:#F0A500;--gold-700:#B97D00;--gray:#AEB0B2;
-  --ink:#1b2433;--muted:#5d6675;--line:#e3e7ef;--bg:#eef1f6;--card:#fff;--ok:#2E7D32;--r:12px;
+  --ink:#1b2433;--muted:#5d6675;--line:#e3e7ef;--bg:#eef1f6;--card:#fff;--ok:#2E7D32;--bad:#c0392b;--r:12px;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
@@ -44,11 +44,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-u
 .clearb{background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 16px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;height:38px}
 .clearb:hover{border-color:#c0cae0;color:var(--ink)}
 
+.sectiontitle{font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:26px 2px 10px}
+
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .kpi .lab{font-size:12.5px;color:var(--muted)}
 .kpi .val{font-family:'Poppins',sans-serif;font-size:25px;font-weight:600;margin-top:3px}
 .kpi .val small{font-size:14px;color:var(--muted);font-weight:400}
+.kpi.ok .val{color:var(--ok)}
+.kpi.bad .val{color:var(--bad)}
 
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
 @media(max-width:820px){.charts{grid-template-columns:1fr}}
@@ -57,7 +61,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-u
 .panel .cbox{position:relative;height:260px}
 .span2{grid-column:1 / -1}
 
-.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:16px}
 .thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
 .thead h2{font-family:'Poppins',sans-serif;font-size:15px;font-weight:600;margin:0}
 .exp{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:9px 15px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
@@ -69,6 +73,9 @@ th:hover{color:var(--navy)}
 td{padding:9px 12px;border-top:1px solid #eef1f6}
 tbody tr:hover{background:#f9fbfd}
 .num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px}
+.badge.ativo{background:#e8f5e9;color:var(--ok)}
+.badge.inativo{background:#fdecea;color:var(--bad)}
 
 .state{padding:60px 20px;text-align:center;color:var(--muted)}
 .state h2{font-family:'Poppins',sans-serif;color:var(--ink);font-size:17px;margin:0 0 8px}
@@ -97,15 +104,20 @@ tbody tr:hover{background:#f9fbfd}
       <h1>Painel de Clientes</h1>
       <p>Programa Alta CRIA · somente clientes validados</p>
     </div>
-    <div class="upd" id="upd"></div>
+    <div class="upd" id="upd">—</div>
   </div>
 
-  <div id="content">
-    <div class="state"><div class="spin"></div>Carregando dados…</div>
-  </div>
+  <div id="content"></div>
 </div>
 
 <script>
+// ===== CONFIG =====
+// Se você renomeou as colunas de forma diferente da sugerida, ajuste os nomes aqui:
+var COLS = {
+  situacao: 'Situação no Programa',
+  dataSaida: 'Data de Saída',
+  obsSaida: 'Observação de Saída'
+};
 var DATA_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRHaOqviyz2xcwZWc3kIoLMVgAt8Lukj6QWqvew-mD4ioSlWk7HTbavKK93qXM_iqhOm1VM0SvyveLP/pub?gid=1557689512&single=true&output=csv'; // fonte: aba Painel publicada
 var SENHA='Alta2026';
 
@@ -113,6 +125,26 @@ var UF={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',
 function normEstado(v){v=(v||'').trim();if(UF[v.toUpperCase()])return UF[v.toUpperCase()];return v;}
 function num(v){if(v==null)return 0;v=String(v).replace(/\s/g,'');if(v.indexOf(',')>-1&&v.indexOf('.')>-1)v=v.replace(/\./g,'').replace(',','.');else v=v.replace(',','.');var n=parseFloat(v.replace(/[^\d.\-]/g,''));return isNaN(n)?0:n;}
 function fmt(n){return n.toLocaleString('pt-BR')}
+
+// Aceita "dd/mm/aaaa", "aaaa-mm-dd" ou o que o Date() nativo entender. Retorna Date ou null.
+function parseData(v){
+  if(!v) return null;
+  v=String(v).trim();
+  if(!v) return null;
+  var m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if(m){
+    var y=m[3].length===2?('20'+m[3]):m[3];
+    var d=new Date(Number(y),Number(m[2])-1,Number(m[1]));
+    return isNaN(d.getTime())?null:d;
+  }
+  var d2=new Date(v);
+  return isNaN(d2.getTime())?null:d2;
+}
+function mesAno(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function mesAnoLabel(chave){
+  var p=chave.split('-');var meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  return meses[Number(p[1])-1]+'/'+p[0].slice(2);
+}
 
 var GATE=document.getElementById('gate');
 function tryEnter(){
@@ -127,18 +159,20 @@ var ALL=[],charts={};
 function content(h){document.getElementById('content').innerHTML=h;}
 
 function load(){
-  if(!DATA_URL){
-    content('<div class="state"><h2>Fonte de dados não configurada</h2><p>Publique a aba <b>Painel</b> como CSV e cole o link na variável <code>DATA_URL</code>, no início do script.</p></div>');
-    return;
-  }
+  content('<div class="state"><div class="spin"></div><h2>Carregando dados…</h2></div>');
   Papa.parse(DATA_URL,{download:true,header:true,skipEmptyLines:true,
     complete:function(res){
       ALL=res.data.map(function(r){
+        var sitRaw=(r[COLS.situacao]||'').trim();
+        var situacao = /inativ/i.test(sitRaw) ? 'Inativo' : 'Ativo'; // qualquer coisa que não seja explicitamente "Inativo" conta como ativo
         return {
           fazenda:r['Fazenda']||'', cidade:r['Cidade']||'', estado:normEstado(r['Estado']),
           responsavel:(r['Responsável']||'').trim(), distrital:(r['Distrital']||'').trim(),
           regional:(r['Regional']||'').trim(), envio:(r['Envio de dados']||'').trim(),
-          leite:num(r['Leite/Dia']), vacas:num(r['N Vacas']), media:num(r['Média/Vaca'])
+          leite:num(r['Leite/Dia']), vacas:num(r['N Vacas']), media:num(r['Média/Vaca']),
+          situacao:situacao,
+          dataSaida:parseData(r[COLS.dataSaida]),
+          obsSaida:(r[COLS.obsSaida]||'').trim()
         };
       }).filter(function(r){return r.fazenda;});
       buildUI();
@@ -157,9 +191,22 @@ function buildUI(){
     sel('fRegional','Regional',uniq(ALL.map(function(r){return r.regional})))+
     sel('fResp','Responsável',uniq(ALL.map(function(r){return r.responsavel})))+
     sel('fEnvio','Envio de dados',uniq(ALL.map(function(r){return r.envio})))+
+    '<div class="fl"><label>Situação</label><select id="fSituacao"><option value="">Todos</option><option value="Ativo" selected>Ativo</option><option value="Inativo">Inativo</option></select></div>'+
     '<button class="clearb" id="clear">Limpar</button>'+
     '</div>'+
     '<div class="kpis" id="kpis"></div>'+
+
+    '<div class="sectiontitle">Retenção &amp; saídas</div>'+
+    '<div class="kpis" id="kpisRet"></div>'+
+    '<div class="charts">'+
+      '<div class="panel span2"><h2>Saídas por mês</h2><div class="cbox"><canvas id="cSaidas"></canvas></div></div>'+
+    '</div>'+
+    '<div class="tablewrap" id="wrapInativas">'+
+      '<div class="thead"><h2 id="tcountInativas"></h2><button class="exp" id="exportInativas">Exportar CSV</button></div>'+
+      '<div class="tscroll"><table id="tblInativas"><thead><tr><th>Fazenda</th><th>Cidade</th><th>Estado</th><th>Responsável</th><th>Data de saída</th><th>Motivo</th></tr></thead><tbody></tbody></table></div>'+
+    '</div>'+
+
+    '<div class="sectiontitle">Carteira de clientes</div>'+
     '<div class="charts">'+
       '<div class="panel"><h2>Clientes por estado</h2><div class="cbox"><canvas id="cEstado"></canvas></div></div>'+
       '<div class="panel"><h2>Clientes por responsável</h2><div class="cbox"><canvas id="cResp"></canvas></div></div>'+
@@ -169,9 +216,14 @@ function buildUI(){
     '<div class="tablewrap"><div class="thead"><h2 id="tcount"></h2><button class="exp" id="export">Exportar CSV</button></div>'+
     '<div class="tscroll"><table id="tbl"><thead></thead><tbody></tbody></table></div></div>'
   );
-  ['fEstado','fDistrital','fRegional','fResp','fEnvio'].forEach(function(id){document.getElementById(id).addEventListener('change',render);});
-  document.getElementById('clear').addEventListener('click',function(){['fEstado','fDistrital','fRegional','fResp','fEnvio'].forEach(function(id){document.getElementById(id).value='';});render();});
-  document.getElementById('export').addEventListener('click',exportCSV);
+  ['fEstado','fDistrital','fRegional','fResp','fEnvio','fSituacao'].forEach(function(id){document.getElementById(id).addEventListener('change',render);});
+  document.getElementById('clear').addEventListener('click',function(){
+    ['fEstado','fDistrital','fRegional','fResp','fEnvio'].forEach(function(id){document.getElementById(id).value='';});
+    document.getElementById('fSituacao').value='';
+    render();
+  });
+  document.getElementById('export').addEventListener('click',function(){exportCSV(filtered(),'clientes-alta-cria.csv');});
+  document.getElementById('exportInativas').addEventListener('click',function(){exportCSV(filteredBase().filter(function(r){return r.situacao==='Inativo';}),'fazendas-inativas.csv');});
   document.getElementById('upd').textContent='Atualizado: '+new Date().toLocaleString('pt-BR');
   render();
 }
@@ -179,13 +231,22 @@ function sel(id,label,opts){
   return '<div class="fl"><label>'+label+'</label><select id="'+id+'"><option value="">Todos</option>'+
     opts.map(function(o){return '<option>'+o+'</option>';}).join('')+'</select></div>';
 }
+function val(id){return document.getElementById(id).value;}
+
+// respeita todos os filtros, inclusive Situação — usado na tabela/gráficos principais
 function filtered(){
+  var fe=val('fEstado'),fd=val('fDistrital'),fr=val('fRegional'),fp=val('fResp'),fv=val('fEnvio'),fs=val('fSituacao');
+  return ALL.filter(function(r){
+    return (!fe||r.estado===fe)&&(!fd||r.distrital===fd)&&(!fr||r.regional===fr)&&(!fp||r.responsavel===fp)&&(!fv||r.envio===fv)&&(!fs||r.situacao===fs);
+  });
+}
+// ignora o filtro de Situação — usado nos KPIs/gráfico de retenção, que precisam ver ativos+inativos juntos
+function filteredBase(){
   var fe=val('fEstado'),fd=val('fDistrital'),fr=val('fRegional'),fp=val('fResp'),fv=val('fEnvio');
   return ALL.filter(function(r){
     return (!fe||r.estado===fe)&&(!fd||r.distrital===fd)&&(!fr||r.regional===fr)&&(!fp||r.responsavel===fp)&&(!fv||r.envio===fv);
   });
 }
-function val(id){return document.getElementById(id).value;}
 
 function groupCount(rows,key){
   var m={};rows.forEach(function(r){var k=r[key]||'(em branco)';m[k]=(m[k]||0)+1;});
@@ -194,15 +255,50 @@ function groupCount(rows,key){
 
 function render(){
   var rows=filtered();
+  var base=filteredBase();
+  var ativos=base.filter(function(r){return r.situacao==='Ativo';});
+  var inativos=base.filter(function(r){return r.situacao==='Inativo';});
+
+  // KPIs principais (respeitam o filtro de Situação — igual antes)
   var leiteTot=rows.reduce(function(s,r){return s+r.leite;},0);
   var ufs=uniq(rows.map(function(r){return r.estado;})).length;
   var resps=uniq(rows.map(function(r){return r.responsavel;})).length;
   document.getElementById('kpis').innerHTML=
-    kpi('Clientes validados',fmt(rows.length))+
+    kpi('Clientes no filtro',fmt(rows.length))+
     kpi('Estados',fmt(ufs))+
     kpi('Responsáveis',fmt(resps))+
     kpi('Leite/dia somado',fmt(Math.round(leiteTot))+' <small>L</small>')+
     kpi('Média do rebanho',(rows.length?fmt(Math.round(rows.reduce(function(s,r){return s+r.vacas;},0)/rows.length)):0)+' <small>vacas</small>');
+
+  // KPIs de retenção (sempre ativos+inativos, sem o filtro de Situação)
+  var totalBase=ativos.length+inativos.length;
+  var taxaRet= totalBase? Math.round((ativos.length/totalBase)*1000)/10 : 0;
+  var hoje=new Date();
+  var saidas12m=inativos.filter(function(r){return r.dataSaida && (hoje-r.dataSaida)/(1000*3600*24) <= 365;}).length;
+  document.getElementById('kpisRet').innerHTML=
+    kpi('Ativos',fmt(ativos.length),'ok')+
+    kpi('Inativos',fmt(inativos.length),'bad')+
+    kpi('Taxa de retenção',taxaRet+' <small>%</small>')+
+    kpi('Saídas (12 meses)',fmt(saidas12m));
+
+  // gráfico de saídas por mês (últimos 12 meses com data registrada)
+  var porMes={};
+  inativos.forEach(function(r){if(r.dataSaida)porMes[mesAno(r.dataSaida)]=(porMes[mesAno(r.dataSaida)]||0)+1;});
+  var chaves=Object.keys(porMes).sort();
+  var dataSaidas=chaves.map(function(k){return [mesAnoLabel(k),porMes[k]];});
+  drawBarV('cSaidas',dataSaidas,'#c0392b');
+
+  // tabela de fazendas inativas
+  var inatOrdenadas=inativos.slice().sort(function(a,b){
+    var da=a.dataSaida?a.dataSaida.getTime():0, db=b.dataSaida?b.dataSaida.getTime():0;
+    return db-da;
+  });
+  document.getElementById('tcountInativas').textContent='Fazendas inativas ('+inatOrdenadas.length+')';
+  document.getElementById('tblInativas').querySelector('tbody').innerHTML = inatOrdenadas.length ?
+    inatOrdenadas.map(function(r){
+      return '<tr><td>'+r.fazenda+'</td><td>'+r.cidade+'</td><td>'+r.estado+'</td><td>'+r.responsavel+'</td><td>'+(r.dataSaida?r.dataSaida.toLocaleDateString('pt-BR'):'')+'</td><td>'+r.obsSaida+'</td></tr>';
+    }).join('') :
+    '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Nenhuma fazenda inativa no filtro atual</td></tr>';
 
   drawBar('cEstado',groupCount(rows,'estado'),'#143C89');
   drawBar('cResp',groupCount(rows,'responsavel'),'#F0A500');
@@ -210,7 +306,7 @@ function render(){
   drawBar('cDist',groupCount(rows,'distrital').slice(0,12),'#2E7D32');
   renderTable(rows);
 }
-function kpi(l,v){return '<div class="kpi"><div class="lab">'+l+'</div><div class="val">'+v+'</div></div>';}
+function kpi(l,v,cls){return '<div class="kpi'+(cls?(' '+cls):'')+'"><div class="lab">'+l+'</div><div class="val">'+v+'</div></div>';}
 
 function drawBar(id,data,color){
   if(charts[id])charts[id].destroy();
@@ -219,6 +315,14 @@ function drawBar(id,data,color){
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.parsed.x+' clientes';}}}},
       scales:{x:{ticks:{precision:0},grid:{color:'#eef1f6'}},y:{grid:{display:false}}}}});
+}
+function drawBarV(id,data,color){
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(document.getElementById(id),{type:'bar',
+    data:{labels:data.map(function(d){return d[0];}),datasets:[{data:data.map(function(d){return d[1];}),backgroundColor:color,borderRadius:5,maxBarThickness:34}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.parsed.y+' saída(s)';}}}},
+      scales:{y:{ticks:{precision:0},grid:{color:'#eef1f6'},beginAtZero:true},x:{grid:{display:false}}}}});
 }
 function drawDoughnut(id,data){
   if(charts[id])charts[id].destroy();
@@ -231,23 +335,24 @@ function drawDoughnut(id,data){
 var sortKey='fazenda',sortAsc=true;
 function renderTable(rows){
   document.getElementById('tcount').textContent=rows.length+' cliente'+(rows.length!==1?'s':'');
-  var cols=[['fazenda','Fazenda'],['cidade','Cidade'],['estado','Estado'],['responsavel','Responsável'],['distrital','Distrital'],['envio','Envio'],['leite','Leite/dia'],['media','Média/vaca']];
+  var cols=[['fazenda','Fazenda'],['cidade','Cidade'],['estado','Estado'],['responsavel','Responsável'],['distrital','Distrital'],['envio','Envio'],['situacao','Situação'],['leite','Leite/dia'],['media','Média/vaca']];
   var nums={leite:1,media:1,vacas:1};
   document.querySelector('#tbl thead').innerHTML='<tr>'+cols.map(function(c){return '<th data-k="'+c[0]+'"'+(nums[c[0]]?' class="num"':'')+'>'+c[1]+(sortKey===c[0]?(sortAsc?' ▲':' ▼'):'')+'</th>';}).join('')+'</tr>';
   rows.sort(function(a,b){var x=a[sortKey],y=b[sortKey];if(typeof x==='string'){return sortAsc?x.localeCompare(y,'pt-BR'):y.localeCompare(x,'pt-BR');}return sortAsc?x-y:y-x;});
   document.querySelector('#tbl tbody').innerHTML=rows.map(function(r){
-    return '<tr><td>'+r.fazenda+'</td><td>'+r.cidade+'</td><td>'+r.estado+'</td><td>'+r.responsavel+'</td><td>'+r.distrital+'</td><td>'+r.envio+'</td><td class="num">'+(r.leite?fmt(r.leite):'')+'</td><td class="num">'+(r.media?r.media.toLocaleString('pt-BR'):'')+'</td></tr>';
+    var badge='<span class="badge '+(r.situacao==='Inativo'?'inativo':'ativo')+'">'+r.situacao+'</span>';
+    return '<tr><td>'+r.fazenda+'</td><td>'+r.cidade+'</td><td>'+r.estado+'</td><td>'+r.responsavel+'</td><td>'+r.distrital+'</td><td>'+r.envio+'</td><td>'+badge+'</td><td class="num">'+(r.leite?fmt(r.leite):'')+'</td><td class="num">'+(r.media?r.media.toLocaleString('pt-BR'):'')+'</td></tr>';
   }).join('');
   document.querySelectorAll('#tbl th').forEach(function(th){th.addEventListener('click',function(){var k=th.getAttribute('data-k');if(sortKey===k)sortAsc=!sortAsc;else{sortKey=k;sortAsc=true;}renderTable(filtered());});});
 }
 
-function exportCSV(){
-  var rows=filtered();
-  var head=['Fazenda','Cidade','Estado','Responsável','Distrital','Regional','Envio','Leite/dia','N Vacas','Média/vaca'];
-  var lines=[head.join(';')].concat(rows.map(function(r){return [r.fazenda,r.cidade,r.estado,r.responsavel,r.distrital,r.regional,r.envio,r.leite,r.vacas,r.media].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(';');}));
+function exportCSV(rows,filename){
+  var head=['Fazenda','Cidade','Estado','Responsável','Distrital','Regional','Envio','Situação','Data de saída','Motivo','Leite/dia','N Vacas','Média/vaca'];
+  var lines=[head.join(';')].concat(rows.map(function(r){return [r.fazenda,r.cidade,r.estado,r.responsavel,r.distrital,r.regional,r.envio,r.situacao,(r.dataSaida?r.dataSaida.toLocaleDateString('pt-BR'):''),r.obsSaida,r.leite,r.vacas,r.media].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(';');}));
   var blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='clientes-alta-cria.csv';a.click();
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();
 }
 </script>
+
 </body>
 </html>
