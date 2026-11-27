@@ -74,6 +74,8 @@ body{
 .hint{font-size:12px;color:#9aa2af;margin-top:5px}
 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.grid2.uf{grid-template-columns:130px 1fr}
+.field select:disabled{background-color:#f7f9fc;color:#9aa2af;cursor:not-allowed}
 @media(max-width:480px){.grid2{grid-template-columns:1fr}}
 
 .addlink{
@@ -114,6 +116,13 @@ body{
 .subcard:last-child{margin-bottom:0}
 .subcard h3{font-size:13px;font-weight:600;color:var(--navy);margin:0 0 12px;text-transform:uppercase;letter-spacing:.4px}
 
+.aviso{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
+.aviso summary{cursor:pointer;padding:13px 15px;font-size:13.5px;font-weight:600;color:var(--navy)}
+.aviso-ver{font-weight:400;color:var(--muted)}
+.aviso-body{padding:0 15px 13px;font-size:12.5px;color:var(--ink);max-height:320px;overflow:auto}
+.aviso-body p{margin:0 0 10px}
+.aviso-body b{font-weight:600}
+.aviso-meta{color:#9aa2af;font-size:11.5px}
 .consent{display:flex;align-items:flex-start;gap:11px;cursor:pointer;margin-bottom:18px}
 .consent input{accent-color:var(--navy);width:19px;height:19px;flex-shrink:0;margin:2px 0 0}
 .consent span{font-size:13.5px;color:var(--ink);line-height:1.5}
@@ -158,9 +167,9 @@ body{
       <div class="field"><label>Nome de faturamento na Alta Brasil <span class="req">*</span></label><input name="faturamento1" required placeholder="Como aparece na nota fiscal"><div class="err">Informe o nome de faturamento.</div></div>
       <button type="button" class="addlink" id="addFat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Adicionar 2º nome de faturamento</button>
       <div class="field hidden" id="fat2wrap" style="margin-top:13px"><label>2º nome de faturamento <span style="color:#9aa2af;font-weight:400">(opcional)</span></label><input name="faturamento2" placeholder="Segunda razão social"></div>
-      <div class="grid2" style="margin-top:15px">
-        <div class="field" style="margin-bottom:0"><label>Cidade <span class="req">*</span></label><input name="cidade" required><div class="err">Informe a cidade.</div></div>
-        <div class="field" style="margin-bottom:0"><label>Estado <span class="req">*</span></label><select name="estado" required><option value="">UF…</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select><div class="err">Selecione o estado.</div></div>
+      <div class="grid2 uf" style="margin-top:15px">
+        <div class="field" style="margin-bottom:0"><label for="estado">Estado <span class="req">*</span></label><select name="estado" id="estado" required><option value="">UF…</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select><div class="err">Selecione o estado.</div></div>
+        <div class="field" style="margin-bottom:0" id="cidadeField"><label for="cidade">Cidade <span class="req">*</span></label><select name="cidade" id="cidade" required disabled><option value="">Selecione o estado primeiro</option></select><div class="err">Selecione a cidade.</div><div class="hint hidden" id="cidadeHint"></div></div>
       </div>
       <div class="field" style="margin-top:15px"><label>E-mail de contato da fazenda <span class="req">*</span></label><input name="emailFazenda" type="email" required placeholder="contato@fazenda.com.br"><div class="err">Informe um e-mail válido.</div></div>
       <div class="field"><label>Nome do(a) proprietário(a) <span class="req">*</span></label><input name="proprietario" required><div class="err">Informe o nome do proprietário.</div></div>
@@ -169,7 +178,7 @@ body{
     <!-- 2 -->
     <div class="section">
       <div class="shead"><div class="snum">2</div><h2>Responsável técnico</h2></div>
-      <div class="field"><label>Nome do(a) médico-veterinário(a) ou técnico(a) responsável <span class="req">*</span></label><input name="tecnico" required><div class="err">Informe o responsável técnico.</div></div>
+      <div class="field"><label>Nome do(a) técnico(a) responsável <span class="req">*</span></label><input name="tecnico" required><div class="err">Informe o responsável técnico.</div></div>
       <div class="field"><label>E-mail do(a) técnico(a) responsável <span class="req">*</span></label><input name="emailTecnico" type="email" required placeholder="tecnico@email.com.br"><div class="err">Informe um e-mail válido.</div></div>
     </div>
 
@@ -187,9 +196,11 @@ body{
       <div class="field" style="margin-bottom:0">
         <label>Forma de envio de dados para o Alta CRIA <span class="req">*</span></label>
         <div class="opts" id="envioOpts">
+          <label class="opt"><input type="radio" name="envio" value="App Alta CRIA Campo"><span class="dot"></span><span class="txt">App Alta CRIA Campo</span></label>
           <label class="opt"><input type="radio" name="envio" value="Excel"><span class="dot"></span><span class="txt">Planilha Alta CRIA (Excel)</span></label>
           <label class="opt"><input type="radio" name="envio" value="DairyComp"><span class="dot"></span><span class="txt">DairyComp</span></label>
           <label class="opt"><input type="radio" name="envio" value="Ideagri"><span class="dot"></span><span class="txt">Consulta SQL do Ideagri</span></label>
+          <label class="opt"><input type="radio" name="envio" value="MyDC"><span class="dot"></span><span class="txt">MyDC</span></label>
         </div>
         <div class="group-err" id="envioErr">Selecione a forma de envio.</div>
       </div>
@@ -225,16 +236,37 @@ body{
     <!-- 6 -->
     <div class="section">
       <div class="shead"><div class="snum">6</div><h2>Termos e consentimentos</h2></div>
-      <label class="consent"><input type="checkbox" name="regras" id="regras"><span>Estou ciente de todas as regras e condições de envio de dados, preenchimento e regras comerciais para participação no programa Alta CRIA <span class="req">*</span></span></label>
+
+      <details class="aviso">
+        <summary>Aviso de privacidade do programa Alta CRIA <span class="aviso-ver">(ler antes de enviar)</span></summary>
+        <div class="aviso-body">
+          <p><b>Quem trata os dados.</b> [RAZÃO SOCIAL DA ALTA], inscrita no CNPJ [CNPJ], com sede em [ENDEREÇO] ("Alta"), é a controladora dos dados pessoais informados neste formulário, nos termos da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais, LGPD).</p>
+          <p><b>Quais dados.</b> Dados de identificação e contato do(a) proprietário(a), do(a) técnico(a) responsável e das pessoas indicadas para o grupo de WhatsApp (nome, cargo, e-mail e telefone), além de dados da fazenda (nome, nomes de faturamento, cidade, estado e indicadores de produção).</p>
+          <p><b>Para que usamos.</b> (a) Cadastrar e validar a participação da fazenda no programa Alta CRIA; (b) receber, processar e analisar os dados zootécnicos enviados pela fazenda e devolver relatórios e comparativos; (c) comunicar-nos com os participantes, inclusive pelo grupo de WhatsApp do programa; (d) gestão comercial e de relacionamento da Alta com a fazenda; (e) cumprir obrigações legais e exercer direitos em processos.</p>
+          <p><b>Base legal.</b> Execução do contrato ou de procedimentos preliminares relacionados à participação no programa (art. 7º, V), legítimo interesse da Alta em gerir e melhorar o programa e o relacionamento comercial (art. 7º, IX), cumprimento de obrigação legal (art. 7º, II) e exercício regular de direitos (art. 7º, VI). A divulgação do nome e da imagem da fazenda depende do seu consentimento (art. 7º, I), que é opcional e pode ser revogado a qualquer momento, sem prejuízo da participação.</p>
+          <p><b>Com quem compartilhamos.</b> Com empresas do grupo [NOME DO GRUPO] e com prestadores de serviço que atuam em nome da Alta (por exemplo, armazenamento em nuvem, planilhas e e-mail, como o Google Workspace, e mensageria, como o WhatsApp), sempre limitados às finalidades acima. Alguns desses fornecedores podem armazenar dados fora do Brasil; nesses casos, a transferência segue o art. 33 da LGPD. Dados individuais da fazenda não são divulgados a outros participantes sem autorização; comparativos entre fazendas são apresentados de forma agregada ou sem identificação. [CONFIRMAR COM A ÁREA RESPONSÁVEL]</p>
+          <p><b>Por quanto tempo.</b> Enquanto a fazenda participar do programa e, após a saída, pelo prazo de [PRAZO, ex.: 5 anos] ou pelo prazo exigido em lei, o que for maior. Depois disso, os dados são eliminados ou anonimizados.</p>
+          <p><b>Seus direitos.</b> O titular pode, a qualquer momento, pedir confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação de dados desnecessários, portabilidade, informação sobre compartilhamento e revogação do consentimento (art. 18 da LGPD), além de peticionar à ANPD.</p>
+          <p><b>Contato do encarregado (DPO).</b> [NOME DO ENCARREGADO], pelo e-mail [E-MAIL DO DPO]. A política de privacidade completa da Alta está em [LINK DA POLÍTICA].</p>
+          <p class="aviso-meta">Versão do aviso: <span id="termosVersao">2026-11</span></p>
+        </div>
+      </details>
+
+      <label class="consent"><input type="checkbox" name="regras" id="regras" value="Sim"><span>Li e estou ciente das regras e condições do programa Alta CRIA, incluindo envio e preenchimento de dados e regras comerciais. <span class="req">*</span></span></label>
       <div class="group-err" id="regrasErr" style="margin-top:-12px">É necessário concordar para participar.</div>
+
+      <label class="consent"><input type="checkbox" name="privacidade" id="privacidade" value="Sim"><span>Li o Aviso de Privacidade acima. Declaro que as informações deste cadastro são verdadeiras, que tenho autorização para fornecer os dados de contato das pessoas indicadas (técnico(a) e participantes do WhatsApp) e que as informei sobre este cadastro e sobre o Aviso de Privacidade. <span class="req">*</span></span></label>
+      <div class="group-err" id="privErr" style="margin-top:-12px">É necessário confirmar para enviar o cadastro.</div>
+
       <div class="field" style="margin-bottom:0">
-        <label>Divulgação do nome e imagem da fazenda como participante <span class="req">*</span></label>
+        <label>Autorizo a Alta a divulgar o nome e a imagem da fazenda como participante do programa (materiais, eventos e redes sociais). Esta autorização é opcional e pode ser revogada a qualquer momento. <span class="req">*</span></label>
         <div class="opts two" id="imgOpts">
           <label class="opt"><input type="radio" name="imagem" value="De acordo"><span class="dot"></span><span class="txt">De acordo</span></label>
           <label class="opt"><input type="radio" name="imagem" value="Não estou de acordo"><span class="dot"></span><span class="txt">Não estou de acordo</span></label>
         </div>
         <div class="group-err" id="imgErr">Selecione uma opção.</div>
       </div>
+      <input type="hidden" name="termosVersao" value="2026-11">
     </div>
 
     <button type="submit" class="submit">Enviar cadastro</button>
@@ -256,6 +288,50 @@ body{
 (function(){
   /* COLE AQUI a URL do app publicado no Apps Script (termina em /exec). Deixe vazio para testar sem enviar. */
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyxoiPTNkC-pbryPyjKN3LXLFcx4FKRQEeJSs00TyLZBwk7ELlragtj-_cGeGQ8oReLRQ/exec';
+
+  /* Cidades por UF: API pública de localidades do IBGE. Se a API falhar, o campo vira texto livre. */
+  var IBGE_URL='https://servicodados.ibge.gov.br/api/v1/localidades/estados/{UF}/municipios?orderBy=nome';
+  var cacheCidades={};
+  var ufSel=document.getElementById('estado');
+  var cidadeHint=document.getElementById('cidadeHint');
+  function cidadeEl(){return document.getElementById('cidade');}
+  function setHint(t){cidadeHint.textContent=t||'';cidadeHint.classList.toggle('hidden',!t);}
+  function cidadeComoTexto(){
+    var atual=cidadeEl();if(atual.tagName==='INPUT')return;
+    var inp=document.createElement('input');
+    inp.name='cidade';inp.id='cidade';inp.required=true;inp.placeholder='Digite o nome da cidade';inp.autocomplete='address-level2';
+    atual.parentNode.replaceChild(inp,atual);
+    setHint('Não foi possível carregar a lista de cidades. Digite o nome da cidade.');
+  }
+  function preencherCidades(lista){
+    var sel=cidadeEl();
+    sel.innerHTML='';
+    var o=document.createElement('option');o.value='';o.textContent='Selecione a cidade…';sel.appendChild(o);
+    lista.forEach(function(nome){var op=document.createElement('option');op.textContent=nome;sel.appendChild(op);});
+    sel.disabled=false;setHint('');
+  }
+  ufSel.addEventListener('change',function(){
+    var uf=ufSel.value,sel=cidadeEl();
+    document.getElementById('cidadeField').classList.remove('invalid');
+    if(sel.tagName==='INPUT'){return;} /* já está em modo texto livre */
+    sel.innerHTML='';
+    var o=document.createElement('option');o.value='';sel.appendChild(o);
+    if(!uf){o.textContent='Selecione o estado primeiro';sel.disabled=true;return;}
+    if(cacheCidades[uf]){preencherCidades(cacheCidades[uf]);return;}
+    o.textContent='Carregando cidades…';sel.disabled=true;
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var timer=setTimeout(function(){if(ctrl)ctrl.abort();},10000);
+    fetch(IBGE_URL.replace('{UF}',uf),ctrl?{signal:ctrl.signal}:{})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(function(d){
+        clearTimeout(timer);
+        var nomes=d.map(function(m){return m.nome;}).filter(Boolean);
+        if(!nomes.length)throw new Error('lista vazia');
+        cacheCidades[uf]=nomes;
+        if(ufSel.value===uf)preencherCidades(nomes);
+      })
+      .catch(function(){clearTimeout(timer);cidadeComoTexto();});
+  });
 
   var fat2=document.getElementById('fat2wrap');
   document.getElementById('addFat').addEventListener('click',function(){
@@ -308,6 +384,7 @@ body{
     });
     if(!form.querySelector('input[name="envio"]:checked')){document.getElementById('envioErr').classList.add('show');if(!first)first=document.getElementById('envioOpts');}
     if(!document.getElementById('regras').checked){document.getElementById('regrasErr').classList.add('show');if(!first)first=document.getElementById('regras');}
+    if(!document.getElementById('privacidade').checked){document.getElementById('privErr').classList.add('show');if(!first)first=document.getElementById('privacidade');}
     if(!form.querySelector('input[name="imagem"]:checked')){document.getElementById('imgErr').classList.add('show');if(!first)first=document.getElementById('imgOpts');}
     if(first){first.scrollIntoView({behavior:'smooth',block:'center'});return;}
 
