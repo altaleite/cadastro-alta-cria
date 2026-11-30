@@ -53,7 +53,7 @@ var TIPOS_ACAO = [
 ];
 
 var SHEETS = {
-  Equipe: ['email', 'nome', 'perfil', 'ativo', 'criadoEm'],
+  Equipe: ['email', 'nome', 'perfil', 'ativo', 'criadoEm', 'foto'],
   Clientes: ['id', 'cliente', 'fazenda', 'municipio', 'estado', 'regional', 'tecnico', 'tecnicoEmail',
     'status', 'vip', 'altaIntegra', 'vacasLact', 'leiteDia', 'contato1', 'tel1', 'cargo1', 'contato2',
     'tel2', 'cargo2', 'email', 'cpfCnpj', 'entrada', 'saidaEm', 'motivoSaida', 'obs', 'notas', 'dados',
@@ -190,6 +190,7 @@ function doPost(e) {
       case 'upload_anexo': return json_(uploadAnexo_(user, req));
       case 'get_anexo': return json_(getAnexo_(user, req.fileId));
       case 'painel_dados': return json_(painelDados_(user));
+      case 'save_foto': return json_(saveFoto_(user, req.email, req.foto));
       case 'aprovar_candidato': return json_(adminOnly_(user) || aprovarCandidato_(user, req));
       case 'recusar_candidato': return json_(adminOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(adminOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
@@ -322,7 +323,7 @@ function bootstrap_(user) {
   var acoes = readRows_('Acoes').filter(function (a) { return a.excluido !== 'SIM'; })
     .map(function (a) { delete a._row; return a; });
   var equipe = readRows_('Equipe').filter(function (r) { return String(r.ativo).toUpperCase() === 'SIM'; })
-    .map(function (r) { return { email: r.email, nome: r.nome, perfil: r.perfil }; });
+    .map(function (r) { return { email: r.email, nome: r.nome, perfil: r.perfil, foto: r.foto || '' }; });
   var out = { ok: true, user: user, clientes: clientes, acoes: acoes, equipe: equipe, tipos: TIPOS_ACAO };
   if (user.perfil === 'admin') {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
@@ -542,6 +543,29 @@ function saveMembro_(user, m) {
   sh.appendRow([email, m.nome || '', m.perfil === 'admin' ? 'admin' : 'equipe', 'SIM', nowIso_()]);
   log_(user.email, 'equipe_nova', email);
   return { ok: true };
+}
+
+// Foto da pessoa: cada um troca a própria; admin troca a de qualquer um.
+// Chega já reduzida pela tela (JPEG pequeno em base64). Vazio remove a foto.
+function saveFoto_(user, email, foto) {
+  email = String(email || user.email).trim().toLowerCase();
+  if (email !== user.email && user.perfil !== 'admin') return { ok: false, error: 'Só admins trocam a foto de outra pessoa.' };
+  foto = String(foto || '');
+  if (foto && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(foto) || foto.length > 45000))
+    return { ok: false, error: 'Foto inválida ou grande demais.' };
+  var sh = sheet_('Equipe');
+  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var col = h.indexOf('foto') + 1;
+  if (!col) { col = h.length + 1; sh.getRange(1, col).setValue('foto').setFontWeight('bold'); }
+  var rows = readRows_('Equipe');
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i].email).trim().toLowerCase() === email) {
+      sh.getRange(rows[i]._row, col).setNumberFormat('@').setValue(foto);
+      log_(user.email, 'foto', email + (foto ? '' : ' (removida)'));
+      return { ok: true, foto: foto };
+    }
+  }
+  return { ok: false, error: 'Pessoa não encontrada na equipe.' };
 }
 
 // Importação inicial: recebe linhas {coluna: valor}. Atualiza por id, inclui as novas.
