@@ -301,6 +301,9 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .kvv div b{font-weight:500;word-break:break-word}
 .cand .foot{display:flex;gap:10px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
 .cand .foot .field{margin:0;flex:1 1 240px}
+.escopo{display:inline-flex;margin-left:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:3px;gap:2px}
+.escopo button{border:0;background:none;color:#dbe6f5;font:600 13px Inter,sans-serif;padding:7px 12px;border-radius:8px;cursor:pointer}
+.escopo button.on{background:#fff;color:var(--navy)}
 </style>
 </head>
 <body>
@@ -536,22 +539,26 @@ function kpi(icn,c,cb,v,l,s){return '<div class="kpi" style="--c:'+c+';--cb:'+cb
 
 /* ---------- Meu dia ---------- */
 function vDia(){
-  var me=S.session.email, D=S.data, ano=S.ano;
-  var meus=D.clientes.filter(function(c){return c.status!=='saida'&&String(c.tecnicoEmail).toLowerCase()===me;});
+  var me=S.session.email, D=S.data, ano=S.ano, adm=S.session.perfil==='admin';
+  // Admin abre vendo o programa todo; pode trocar para "Só os meus". A escolha fica salva neste navegador.
+  if(S.escopo==null){try{S.escopo=localStorage.getItem('altaCriaHub.escopo')||'';}catch(e){S.escopo='';}}
+  var todos=adm&&S.escopo!=='meus';
+  var meus=D.clientes.filter(function(c){return c.status!=='saida'&&(todos||String(c.tecnicoEmail).toLowerCase()===me);});
   var semContato=meus.filter(function(c){return daysSince(ultima(c))>90;});
-  var minhas=D.acoes.filter(function(a){return a.autorEmail===me&&String(a.data).slice(0,4)===ano;});
+  var minhas=D.acoes.filter(function(a){return (todos||a.autorEmail===me)&&String(a.data).slice(0,4)===ano;});
   var reun=minhas.filter(function(a){return a.tipo.indexOf('Reunião')===0;}).length;
   var cob=meus.filter(function(c){return nAno(c,ano)>0;}).length;
   meus.sort(function(a,b){return daysSince(ultima(b))-daysSince(ultima(a));});
   var recentes=D.acoes.slice().sort(function(a,b){return (b.criadoEm||'').localeCompare(a.criadoEm||'');}).slice(0,7);
   var dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});dt=dt.charAt(0).toUpperCase()+dt.slice(1);
-  var resumo=meus.length?(semContato.length?'Você tem <b>'+semContato.length+'</b> cliente'+(semContato.length>1?'s':'')+' sem contato há mais de 90 dias. Que tal começar por eles?':'Todos os seus clientes tiveram contato nos últimos 90 dias. Bom trabalho!'):'Nenhum cliente está ligado ao seu e-mail ainda. Veja todos na aba Clientes.';
+  var resumo=todos?(semContato.length?'O programa tem <b>'+semContato.length+'</b> cliente'+(semContato.length>1?'s':'')+' sem contato há mais de 90 dias.':'Todos os clientes do programa tiveram contato nos últimos 90 dias.'):meus.length?(semContato.length?'Você tem <b>'+semContato.length+'</b> cliente'+(semContato.length>1?'s':'')+' sem contato há mais de 90 dias. Que tal começar por eles?':'Todos os seus clientes tiveram contato nos últimos 90 dias. Bom trabalho!'):'Nenhum cliente está ligado ao seu e-mail ainda. Veja todos na aba Clientes.';
   $('view').innerHTML=
     '<div class="hero"><div class="dia"></div><div class="dia b"></div><small>'+esc(dt)+'</small><h1>'+saud()+', '+esc(primeiro(S.session.nome))+'</h1><p>'+resumo+'</p>'+
-      '<div class="act"><button class="btn gold" id="qNova">'+ic('plus')+'Registrar ação</button><button class="btn ghost" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" id="qCli">'+ic('users')+'Ver clientes</button></div></div>'+
+      '<div class="act"><button class="btn gold" id="qNova">'+ic('plus')+'Registrar ação</button><button class="btn ghost" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" id="qCli">'+ic('users')+'Ver clientes</button>'+
+        (adm?'<span class="escopo"><button data-esc=""'+(todos?' class="on"':'')+'>Todo o programa</button><button data-esc="meus"'+(todos?'':' class="on"')+'>Só os meus</button></span>':'')+'</div></div>'+
     '<div class="kpis">'+
-      kpi('users','var(--navy)','var(--navy-50)',meus.length,'Meus clientes','ativos no programa')+
-      kpi('trend','var(--s3)','#E3F4F1',minhas.length,'Ações em '+ano,'lançadas por você')+
+      kpi('users','var(--navy)','var(--navy-50)',meus.length,todos?'Clientes':'Meus clientes','ativos no programa')+
+      kpi('trend','var(--s3)','#E3F4F1',minhas.length,'Ações em '+ano,todos?'lançadas pela equipe':'lançadas por você')+
       kpi('meet','var(--gold-600)','var(--gold-50)',reun,'Reuniões em '+ano,'TÁ ON e demais reuniões')+
       kpi('alert','var(--bad)','var(--bad-50)',semContato.length,'Sem contato','há mais de 90 dias')+'</div>'+
     '<div class="grid g2">'+
@@ -565,9 +572,10 @@ function vDia(){
           return '<li data-id="'+esc(a.clienteId)+'" style="cursor:pointer"><span class="dot" style="background:'+tCor(a.tipo)+'">'+ic(tIc(a.tipo),16)+'</span><div class="meta"><b>'+esc(curto(a.tipo))+'</b> · '+esc(c.fazenda||c.cliente||'')+'<span>'+esc(primeiro(a.autorNome))+' · '+fmtD(a.data)+'</span></div></li>';}).join('')+'</ul>'
           :'<div class="empty"><div class="ic">'+ic('clock')+'</div>As ações registradas pela equipe aparecem aqui.</div>')+'</div>'+
     '</div>'+
-    (meus.length?'<div class="card"><div class="ch"><h2>Meus clientes</h2><span class="sub">'+meus.length+' clientes</span></div>'+tblCli(meus)+'</div>':'');
+    (meus.length?'<div class="card"><div class="ch"><h2>'+(todos?'Clientes do programa':'Meus clientes')+'</h2><span class="sub">'+meus.length+' clientes</span></div>'+tblCli(meus)+'</div>':'');
   $('qNova').onclick=function(){if(meus[0])openFicha(meus[0].id,'nova');else go('clientes');};
   $('qCli').onclick=function(){go('clientes');};
+  document.querySelectorAll('[data-esc]').forEach(function(b){b.onclick=function(){S.escopo=b.dataset.esc;try{localStorage.setItem('altaCriaHub.escopo',S.escopo);}catch(e){}vDia();};});
   bindRows($('view'));
 }
 
