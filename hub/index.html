@@ -788,7 +788,10 @@ function vImportar(){
     '<div id="iOut" class="muted" style="margin-top:12px"></div><div class="prog hidden" id="iProg"><span style="width:0"></span></div>'+
     '<div style="margin-top:14px"><button class="btn" id="iGo" disabled>'+ic('upload')+'Importar</button></div><div class="err" id="iErr"></div></div>';
   var rows=null;
-  $('iFile').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){rows=parseCSV(t);$('iOut').innerHTML='<b>'+rows.length+'</b> clientes no arquivo <b>'+esc(f.name)+'</b>.';$('iGo').disabled=!rows.length;});};
+  $('iFile').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){rows=parseCSV(t);$('iErr').textContent='';
+    var h=rows.length?Object.keys(rows[0]):[],falta=['id','cliente','fazenda','tecnicoEmail','status'].filter(function(k){return h.indexOf(k)<0;});
+    if(falta.length){rows=null;$('iGo').disabled=true;$('iOut').innerHTML='';$('iErr').innerHTML='O arquivo <b>'+esc(f.name)+'</b> não é o clientes_import.csv: faltam as colunas '+esc(falta.join(', '))+'. Nada foi enviado.';return;}
+    $('iOut').innerHTML='<b>'+rows.length+'</b> clientes no arquivo <b>'+esc(f.name)+'</b>.';$('iGo').disabled=!rows.length;});};
   $('iGo').onclick=function(){var b=this;b.disabled=true;var tot={n:0,a:0},i=0;$('iProg').classList.remove('hidden');
     (function next(){$('iProg').firstChild.style.width=Math.round(100*i/rows.length)+'%';
       if(i>=rows.length){$('iOut').innerHTML='Pronto: <b>'+tot.n+'</b> novos e <b>'+tot.a+'</b> atualizados.';refresh();return;}
