@@ -121,6 +121,8 @@ main{max-width:1200px;margin:0 auto;padding:16px}
       <button data-t="dia" class="on">Meu dia</button>
       <button data-t="clientes">Clientes</button>
       <button data-t="painel">Painel</button>
+      <button data-t="novos" class="adm hidden">Novos clientes <span id="nNovos" class="pill warn hidden"></span></button>
+      <a href="../painel-alta-cria.html" style="color:#c4d0e8;padding:10px 12px;font-weight:600;text-decoration:none;white-space:nowrap">Painel do programa ↗</a>
       <button data-t="equipe" class="adm hidden">Equipe</button>
       <button data-t="importar" class="adm hidden">Importar</button>
     </nav>
@@ -185,6 +187,7 @@ function start(){
     S.data=d; S.session.perfil=d.user.perfil; S.session.nome=d.user.nome;
     $('who').textContent=d.user.nome+(d.user.perfil==='admin'?' · admin':'');
     document.querySelectorAll('.adm').forEach(function(x){x.classList.toggle('hidden',d.user.perfil!=='admin');});
+    var nc=(d.candidatos||[]).length;$('nNovos').textContent=nc;$('nNovos').classList.toggle('hidden',!nc);
     index(); render();
   });
 }
@@ -195,7 +198,7 @@ function index(){
   Object.keys(D.acoesPor).forEach(function(k){D.acoesPor[k].sort(function(a,b){return a.data<b.data?1:-1;});});
 }
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){S.tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b);});render();};});
-function render(){({dia:vDia,clientes:vClientes,painel:vPainel,equipe:vEquipe,importar:vImportar})[S.tab]();}
+function render(){({dia:vDia,clientes:vClientes,painel:vPainel,novos:vNovos,equipe:vEquipe,importar:vImportar})[S.tab]();}
 
 function ultima(c){var l=S.data.acoesPor[c.id]||[];return l[0]?l[0].data:'';}
 function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
@@ -359,6 +362,27 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFicha()
 function readB64(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]);};r.onerror=rej;r.readAsDataURL(f);});}
 
 /* ---------- admin ---------- */
+var CAMPOS_CAND=['Recebido em','Nome de faturamento 1','Fazenda','Cidade','Estado','Proprietário','E-mail proprietário','Técnico','Leite/Dia','N Vacas','Envio de dados','Whats 1','Cargo Whats 1','Número Whats 1','Whats 2','Número Whats 2','Contato Alta','E-mail Técnico','Responsável','Observação'];
+function vNovos(){
+  var D=S.data,L=D.candidatos||[];
+  if(D.candidatosErro){$('view').innerHTML='<div class="card err">Não consegui ler a planilha de cadastros: '+esc(D.candidatosErro)+'</div>';return;}
+  var tecOpts='<option value="">Escolha o técnico</option>'+D.equipe.map(function(e){return '<option value="'+esc(e.email)+'">'+esc(e.nome)+'</option>';}).join('');
+  $('view').innerHTML='<div class="card"><h2>Novos clientes do formulário</h2><p class="muted" style="margin-top:-4px">Cadastros enviados pelo formulário que ainda não foram validados. Ao aprovar, o cliente entra no Hub, a planilha de cadastros é marcada como validada e o técnico recebe um e-mail.</p>'+
+    (L.length?'':'<p class="muted">Nenhum cadastro aguardando.</p>')+'</div>'+
+    L.map(function(c,i){var f=c.campos;
+      return '<div class="card"><h2>'+esc(f['Fazenda']||f['Nome de faturamento 1'])+' <span class="muted" style="font-size:13px">'+esc(f['Cidade'])+(f['Estado']?' · '+esc(f['Estado']):'')+'</span></h2>'+
+        '<div class="grid2">'+CAMPOS_CAND.filter(function(k){return f[k];}).map(function(k){return '<div><label>'+esc(k)+'</label><div>'+esc(f[k])+'</div></div>';}).join('')+'</div>'+
+        '<div class="grid2" style="margin-top:12px;align-items:end"><div><label>Técnico responsável</label><select id="cT'+i+'">'+tecOpts+'</select></div>'+
+        '<div style="display:flex;gap:8px"><button class="btn gold" data-ap="'+i+'">Aprovar</button><button class="btn danger" data-rc="'+i+'">Recusar</button></div></div><div class="err" id="cE'+i+'"></div></div>';}).join('');
+  function done(i,msg){D.candidatos.splice(i,1);toast(msg);$('nNovos').textContent=D.candidatos.length;$('nNovos').classList.toggle('hidden',!D.candidatos.length);vNovos();}
+  document.querySelectorAll('[data-ap]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ap,c=L[i],te=$('cT'+i).value;
+    if(!te){$('cE'+i).textContent='Escolha o técnico responsável.';return;}
+    b.disabled=true;call('aprovar_candidato',{linha:c.linha,chave:c.chave,tecnicoEmail:te}).then(function(d){b.disabled=false;
+      if(!d.ok){$('cE'+i).textContent=d.message||d.error;return;}D.clientes.push(d.cliente);index();done(i,'Cliente aprovado.');});};});
+  document.querySelectorAll('[data-rc]').forEach(function(b){b.onclick=function(){var i=+b.dataset.rc,c=L[i];
+    if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar recusa';return;}
+    call('recusar_candidato',{linha:c.linha,chave:c.chave}).then(function(d){if(!d.ok){$('cE'+i).textContent=d.message||d.error;return;}done(i,'Cadastro recusado.');});};});
+}
 function vEquipe(){
   $('view').innerHTML='<div class="loading">Carregando…</div>';
   call('list_equipe').then(function(d){
