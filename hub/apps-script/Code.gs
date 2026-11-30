@@ -190,6 +190,7 @@ function doPost(e) {
       case 'upload_anexo': return json_(uploadAnexo_(user, req));
       case 'get_anexo': return json_(getAnexo_(user, req.fileId));
       case 'painel_dados': return json_(painelDados_(user));
+      case 'clientes_dash': return json_(clientesDash_(user));
       case 'save_foto': return json_(saveFoto_(user, req.email, req.foto));
       case 'aprovar_candidato': return json_(adminOnly_(user) || aprovarCandidato_(user, req));
       case 'recusar_candidato': return json_(adminOnly_(user) || recusarCandidato_(user, req));
@@ -543,6 +544,13 @@ function saveMembro_(user, m) {
   sh.appendRow([email, m.nome || '', m.perfil === 'admin' ? 'admin' : 'equipe', 'SIM', nowIso_()]);
   log_(user.email, 'equipe_nova', email);
   return { ok: true };
+}
+
+// Cadastro para o dash comercial do Alta CRIA: só os clientes, sem notas nem ações.
+// O dash chama isto ao abrir, com a sessão do Hub de quem está logado.
+function clientesDash_(user) {
+  var clientes = readRows_('Clientes').map(function (c) { delete c._row; delete c.notas; return c; });
+  return { ok: true, clientes: clientes, em: nowIso_() };
 }
 
 // Foto da pessoa: cada um troca a própria; admin troca a de qualquer um.
