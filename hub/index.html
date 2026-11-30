@@ -477,6 +477,7 @@ function start(){
     $('uAv').textContent=ini(d.user.nome);$('uNm').textContent=d.user.nome;$('uPf').textContent=d.user.perfil==='admin'?'Administrador':'Equipe';
     document.querySelectorAll('.adm').forEach(function(x){x.classList.toggle('hidden',d.user.perfil!=='admin');});
     badge(); index(); render();
+    if(location.hash==='#novos'&&d.user.perfil==='admin')go('novos');
   });
 }
 function badge(){var nc=(S.data.candidatos||[]).length;$('nNovos').textContent=nc;$('nNovos').classList.toggle('hidden',!nc);}
@@ -626,6 +627,13 @@ function vPainel(){
 /* ---------- Ficha ---------- */
 var FIELDS=[['cliente','Titular (faturamento)'],['fazenda','Fazenda'],['municipio','Município'],['estado','UF'],['regional','Regional'],['entrada','Entrada no programa'],['vacasLact','Vacas em lactação'],['leiteDia','Leite/dia (L)'],['contato1','Contato principal'],['tel1','Telefone'],['cargo1','Cargo'],['contato2','Contato 2'],['tel2','Telefone 2'],['cargo2','Cargo 2'],['email','E-mail(s)'],['cpfCnpj','CPF/CNPJ'],['vip','VIP (SIM/NÃO)'],['altaIntegra','AltaIntegra (SIM/NÃO)']];
 var novaTipo=null, novaFiles=[];
+// Mensagem de boas-vindas pelo WhatsApp. Abre já escrita; quem envia ainda pode editar antes de mandar.
+function boasVindas(c){
+  var nome=primeiro(c.contato1||c.cliente||'')||'tudo bem';
+  var eu=primeiro(S.session.nome||'');
+  var tec=c.tecnico&&c.tecnicoEmail!==S.session.email?' Seu técnico responsável é '+c.tecnico+', que vai acompanhar a fazenda de perto.':'';
+  return 'Olá, '+nome+'! Aqui é '+eu+', do Alta CRIA Leite. Seja muito bem-vindo(a) ao programa'+(c.fazenda?' com a '+c.fazenda:'')+'!'+tec+' Qualquer dúvida, é só chamar por aqui.';
+}
 function openFicha(id,modo){
   var D=S.data, c=id?D.byId[id]:{id:'',status:'ativo'}, isNew=!id;
   if(isNew)S.ftab='dados'; else if(modo==='nova')S.ftab='nova'; else if(!S._fid||S._fid!==id)S.ftab='tl';
@@ -638,7 +646,7 @@ function openFicha(id,modo){
     (isNew?'':'<div class="badges">'+statusPill(c)+(c.vip==='SIM'?'<span class="pill vip">★ VIP</span>':'')+(c.altaIntegra==='SIM'?'<span class="pill">AltaIntegra</span>':'')+(c.tecnico?'<span class="pill">'+esc(c.tecnico)+'</span>':'')+'</div>')+'</div>'+
     '<button class="x" id="fClose" aria-label="Fechar">'+ic('x')+'</button></div>'+
     (isNew?'':'<div class="stats"><div><b>'+nfmt(vac)+'</b><span>vacas em lactação</span></div><div><b>'+nfmt(lei)+'</b><span>litros/dia</span></div><div><b>'+(vac&&lei?(lei/vac).toFixed(1).replace('.',','):'—')+'</b><span>L/vaca/dia</span></div><div><b>'+(nAno(c,S.ano))+'</b><span>ações em '+S.ano+'</span></div><div><b>'+esc(rel(ultima(c)))+'</b><span>último registro</span></div></div>'+
-      '<div class="act"><button class="btn gold" data-ft="nova">'+ic('plus')+'Registrar ação</button>'+(wa?'<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/55'+esc(wa)+'">'+ic('wa')+'WhatsApp</a><a class="btn ghost" href="tel:+55'+esc(wa)+'">'+ic('phone')+'Ligar</a>':'')+'</div>')+'</div>';
+      '<div class="act"><button class="btn gold" data-ft="nova">'+ic('plus')+'Registrar ação</button>'+(wa?'<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/55'+esc(wa)+'?text='+encodeURIComponent(boasVindas(c))+'" title="Abre o WhatsApp com a mensagem de boas-vindas pronta para revisar">'+ic('wa')+'Boas-vindas</a><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/55'+esc(wa)+'">'+ic('wa')+'WhatsApp</a><a class="btn ghost" href="tel:+55'+esc(wa)+'">'+ic('phone')+'Ligar</a>':'')+'</div>')+'</div>';
   var tabs=isNew?'':'<div class="ftabs">'+[['tl','Linha do tempo ('+acoes.length+')'],['nova','Registrar ação'],['dados','Dados'],['notas','Notas']].map(function(t){return '<button data-ft="'+t[0]+'" class="'+(S.ftab===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div>';
   var body='';
   if(S.ftab==='tl'){

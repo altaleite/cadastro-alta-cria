@@ -20,3 +20,9 @@ O Hub é o lugar onde a equipe cadastra clientes, lança reuniões e envios, ane
 ## Atualizar o servidor
 
 Para atualizar, cole o novo `Code.gs` e vá em **Implantar > Gerenciar implantações**. Edite a implantação, escolha **Nova versão** e clique em **Implantar**. A URL continua a mesma.
+
+## Aviso de cadastro novo
+
+A cada 10 minutos o Hub confere a aba Base. Quando chega cadastro novo, manda um e-mail aos admins ativos com o link da aba Novos. Quem não deve receber vai em `AVISO_NOVOS_EXCLUIR`, no topo do `Code.gs`.
+
+Para ligar, rode a função `instalarAvisos` uma vez no editor do Apps Script e autorize. Na primeira vez ela só marca o que já está pendente, sem mandar e-mail.

@@ -24,6 +24,13 @@ var SEED_EQUIPE = [
 ];
 
 var APP_NAME = 'Alta CRIA Hub';
+var HUB_URL = 'https://altaleite.github.io/cadastro-alta-cria/hub/';
+
+// Admins que NÃO recebem o aviso de cadastro novo (e-mails em minúsculas).
+var AVISO_NOVOS_EXCLUIR = [
+  // 'fulano@altagenetics.com',
+];
+var AVISO_MINUTOS = 10; // de quanto em quanto tempo o Hub confere se chegou cadastro novo
 
 // Planilha que recebe o formulário de cadastro (lida de forma privada pelo Hub).
 var CADASTROS_SHEET_ID = '1OmAP-jbZnD8_GpUUhXBOZb2T_cCzpS2JXv6BJKzNsKA';
@@ -95,7 +102,67 @@ function setup() {
   });
   Logger.log('Planilha: ' + ss.getUrl());
   Logger.log('Pasta de anexos: ' + DriveApp.getFolderById(folderId).getUrl());
+  instalarAvisos();
   Logger.log('Pronto. Agora: Implantar > Nova implantação > App da Web.');
+}
+
+/* ======================= AVISO DE CADASTRO NOVO ======================= */
+
+// Rode uma vez (ou rode o setup de novo). Cria o gatilho que confere a aba Base a cada AVISO_MINUTOS.
+function instalarAvisos() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'verificarCadastros') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('verificarCadastros').timeBased().everyMinutes(AVISO_MINUTOS).create();
+  verificarCadastros(); // na primeira vez só marca o que já está pendente, sem mandar e-mail
+  Logger.log('Aviso de cadastro novo ligado (a cada ' + AVISO_MINUTOS + ' min).');
+}
+
+function destinatariosAviso_() {
+  var fora = AVISO_NOVOS_EXCLUIR.map(function (e) { return String(e).trim().toLowerCase(); });
+  return readRows_('Equipe').filter(function (r) {
+    var em = String(r.email || '').trim().toLowerCase();
+    var at = String(r.ativo || '').toUpperCase();
+    return em && r.perfil === 'admin' && at !== 'NAO' && at !== 'NÃO' && fora.indexOf(em) < 0;
+  }).map(function (r) { return String(r.email).trim().toLowerCase(); });
+}
+
+// Chamado pelo gatilho. Manda um e-mail aos admins com os cadastros que chegaram desde a última conferência.
+function verificarCadastros() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var raw = props.getProperty('AVISADOS');
+    var avisados = raw ? JSON.parse(raw) : null;
+    var pend = candidatos_();
+    var novos = avisados ? pend.filter(function (c) { return avisados.indexOf(c.chave) < 0; }) : [];
+    if (novos.length) {
+      var para = destinatariosAviso_();
+      if (para.length) {
+        var linhas = novos.map(function (c) {
+          var r = c.campos;
+          var onde = [r['Cidade'], r['Estado']].filter(String).join('/');
+          return '• ' + (r['Fazenda'] || '(sem nome da fazenda)') + ' — ' + (r['Nome de faturamento 1'] || '') + (onde ? ' (' + onde + ')' : '');
+        });
+        var assunto = APP_NAME + ': ' + (novos.length === 1 ? 'novo cadastro — ' + (novos[0].campos['Fazenda'] || novos[0].campos['Nome de faturamento 1'])
+          : novos.length + ' novos cadastros');
+        MailApp.sendEmail({
+          to: para.join(','),
+          subject: assunto,
+          body: 'Chegou cadastro novo pelo formulário do Alta CRIA Leite:\n\n' + linhas.join('\n') +
+            '\n\nPara aprovar e escolher o técnico, abra a aba Novos do Hub:\n' + HUB_URL + '#novos\n\n' +
+            'Hoje há ' + pend.length + ' cadastro(s) esperando aprovação.',
+          name: APP_NAME
+        });
+        log_('sistema', 'aviso_cadastro', novos.length + ' novo(s) para ' + para.join(','));
+      }
+    }
+    // Guarda só as chaves que ainda estão pendentes: aprovados e recusados saem da lista sozinhos.
+    props.setProperty('AVISADOS', JSON.stringify(pend.map(function (c) { return c.chave; })));
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ======================= HTTP ======================= */
