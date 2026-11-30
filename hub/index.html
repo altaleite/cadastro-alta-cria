@@ -825,7 +825,7 @@ function vImportar(){
 
 /* ---------- início ---------- */
 S.session=loadSession();
-if(S.session)start(); else $('lEmail').focus();
+if(S.session)start(); else {try{var hint=localStorage.getItem('altaCriaHub.emailHint');if(hint&&!$('lEmail').value)$('lEmail').value=hint;}catch(e){} $('lEmail').focus();}
 })();
 </script>
 </body>
