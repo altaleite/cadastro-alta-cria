@@ -219,6 +219,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .fhero .x{margin-left:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:10px;padding:7px;display:grid;place-items:center}
 .fhero .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .fhero .badges .pill{background:rgba(255,255,255,.14);color:#fff}
+.fhero .badges .vip-tg{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
+.fhero .badges .vip-tg:not(.vip){background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 .fhero .badges .pill.vip{background:var(--gold);color:var(--navy-900)}
 .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:rgba(255,255,255,.14);border-radius:12px;overflow:hidden;margin-top:16px}
 .stats div{background:rgba(10,30,71,.35);padding:10px 12px}
@@ -660,7 +662,7 @@ function openFicha(id,modo){
   var vac=Number(String(c.vacasLact||'').replace(/\D/g,'')),lei=Number(String(c.leiteDia||'').replace(/\D/g,''));
   var hero='<div class="fhero"><div class="top">'+(isNew?'<div class="av2">'+ic('plus',22)+'</div>':'<div class="av2">'+esc(ini(c.fazenda||c.cliente))+'</div>')+
     '<div><h2>'+(isNew?'Novo cliente':esc(c.fazenda||c.cliente))+'</h2><div class="sub">'+(isNew?'Preencha os dados e salve.':esc(c.cliente)+(c.municipio?' · '+esc(c.municipio)+(c.estado?'/'+esc(c.estado):''):'')+' · cód. '+esc(c.id))+'</div>'+
-    (isNew?'':'<div class="badges">'+statusPill(c)+(c.vip==='SIM'?'<span class="pill vip">★ VIP</span>':'')+(c.altaIntegra==='SIM'?'<span class="pill">AltaIntegra</span>':'')+(c.tecnico?'<span class="pill">'+esc(c.tecnico)+'</span>':'')+'</div>')+'</div>'+
+    (isNew?'':'<div class="badges">'+statusPill(c)+'<button class="pill vip-tg'+(c.vip==='SIM'?' vip':'')+'" id="fVip" title="'+(c.vip==='SIM'?'Tirar o VIP':'Marcar como VIP')+'">'+(c.vip==='SIM'?'★ VIP':'☆ Marcar VIP')+'</button>'+(c.altaIntegra==='SIM'?'<span class="pill">AltaIntegra</span>':'')+(c.tecnico?'<span class="pill">'+esc(c.tecnico)+'</span>':'')+'</div>')+'</div>'+
     '<button class="x" id="fClose" aria-label="Fechar">'+ic('x')+'</button></div>'+
     (isNew?'':'<div class="stats"><div><b>'+nfmt(vac)+'</b><span>vacas em lactação</span></div><div><b>'+nfmt(lei)+'</b><span>litros/dia</span></div><div><b>'+(vac&&lei?(lei/vac).toFixed(1).replace('.',','):'—')+'</b><span>L/vaca/dia</span></div><div><b>'+(nAno(c,S.ano))+'</b><span>ações em '+S.ano+'</span></div><div><b>'+esc(rel(ultima(c)))+'</b><span>último registro</span></div></div>'+
       '<div class="act"><button class="btn gold" data-ft="nova">'+ic('plus')+'Registrar ação</button>'+(wa?'<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/55'+esc(wa)+'?text='+encodeURIComponent(boasVindas(c))+'" title="Abre o WhatsApp com a mensagem de boas-vindas pronta para revisar">'+ic('wa')+'Boas-vindas</a><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/55'+esc(wa)+'">'+ic('wa')+'WhatsApp</a><a class="btn ghost" href="tel:+55'+esc(wa)+'">'+ic('phone')+'Ligar</a>':'')+'</div>')+'</div>';
@@ -695,6 +697,10 @@ function openFicha(id,modo){
   $('fichaBody').innerHTML=hero+'<div class="fbody">'+tabs+body+'</div>';
   $('ficha').classList.remove('hidden');document.body.style.overflow='hidden';
   $('fClose').onclick=closeFicha;
+  // VIP: vale no Hub e no dash comercial (o dash lê do Hub ao abrir, e o dash grava aqui quando marca a estrela).
+  if($('fVip'))$('fVip').onclick=function(){var b=this,nv=c.vip==='SIM'?'NÃO':'SIM';b.disabled=true;
+    call('save_cliente',{cliente:{id:c.id,vip:nv}}).then(function(d){b.disabled=false;if(!d.ok){toast(d.message||d.error,'alert');return;}
+      Object.assign(D.byId[c.id],d.cliente);index();toast(nv==='SIM'?'Marcado como VIP.':'VIP retirado.','check');openFicha(c.id);render();});};
   document.querySelectorAll('#fichaBody [data-ft]').forEach(function(b){b.onclick=function(){S.ftab=b.dataset.ft;openFicha(c.id||null);};});
 
   function salvarCli(o,btn,errEl){
