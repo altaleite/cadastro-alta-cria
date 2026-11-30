@@ -136,6 +136,9 @@ body{
 }
 .submit:hover{filter:brightness(.97)}
 .submit:active{transform:scale(.99)}
+.send-err{display:none;background:#fdecec;border:1px solid #f5c2c2;color:#8a1c1c;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin-top:14px}
+.send-err.show{display:block}
+.submit:disabled{opacity:.7;cursor:wait}
 .foot{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:var(--muted);margin-top:13px;text-align:center}
 .foot svg{flex-shrink:0}
 
@@ -270,6 +273,7 @@ body{
     </div>
 
     <button type="submit" class="submit">Enviar cadastro</button>
+    <div class="send-err" id="sendErr" role="alert"></div>
     <div class="foot">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       Seu cadastro entra como pendente e é revisado pela equipe Alta antes de ser ativado.
@@ -392,9 +396,21 @@ body{
     var dados={};new FormData(form).forEach(function(v,k){dados[k]=v;});
     function concluir(){form.style.display='none';document.getElementById('done').classList.add('show');window.scrollTo({top:0,behavior:'smooth'});}
     if(!ENDPOINT){console.log('Cadastro pronto (endpoint não configurado):',dados);concluir();return;}
+    var errBox=document.getElementById('sendErr');
+    function falhou(){
+      btn.disabled=false;btn.textContent='Enviar de novo';
+      errBox.innerHTML='<b>Não conseguimos registrar seu cadastro.</b> Seus dados continuam preenchidos aqui. Confira a internet e toque em <b>Enviar de novo</b>. Se o erro continuar, fale com a equipe Alta.';
+      errBox.classList.add('show');errBox.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+    errBox.classList.remove('show');
     btn.disabled=true;btn.textContent='Enviando…';
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(dados)})
-      .then(concluir).catch(concluir);
+    // Lê a resposta do servidor: só mostra "Cadastro enviado" quando a planilha confirmou a gravação.
+    var ctrl=window.AbortController?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},30000):null;
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(dados),signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){return r.json();})
+      .then(function(res){clearTimeout(timer);if(res&&res.ok)concluir();else falhou();})
+      .catch(function(){clearTimeout(timer);falhou();});
   });
 })();
 </script>
