@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<script src="hub/config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.5.4/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <style>
@@ -116,8 +117,7 @@ tr.click{cursor:pointer}
     <h1>Painel Alta CRIA</h1>
     <p>Acesso restrito à equipe</p>
     <div class="err" id="gerr"></div>
-    <input type="password" id="pw" placeholder="Senha" autocomplete="off">
-    <button id="enter">Entrar</button>
+    <button id="enter">Entrar pelo Alta CRIA Hub</button>
   </div>
 </div>
 
@@ -134,8 +134,9 @@ tr.click{cursor:pointer}
 // ============================================================
 // CONFIG
 // ============================================================
-var DATA_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRHaOqviyz2xcwZWc3kIoLMVgAt8Lukj6QWqvew-mD4ioSlWk7HTbavKK93qXM_iqhOm1VM0SvyveLP/pub?gid=1557689512&single=true&output=csv';
-var SENHA='Alta2026';
+// Os dados vêm do Alta CRIA Hub, com o login da equipe. A planilha não precisa estar publicada na web.
+var DATA_URL='';
+var HUB_SK='altaCriaHub.session';
 // Nomes das colunas do CSV (a leitura é por NOME, não por posição)
 var COLS={fazenda:'Fazenda',codigo:'Código',cidade:'Cidade',estado:'Estado',resp:'Responsável',distrital:'Distrital',regional:'Regional',
   envio:'Envio de dados',leite:'Leite/Dia',vacas:'N Vacas',media:'Média/Vaca',entrada:'Entrada',integra:'Alta Integra',contato:'Contato Alta',
@@ -207,10 +208,23 @@ var SORT={k:'fazenda',asc:true};
 // ENTRADA
 // ============================================================
 var GATE=$('gate');
-function tryEnter(){if($('pw').value===SENHA){GATE.style.display='none';$('app').style.display='block';load();}else{$('gerr').textContent='Senha incorreta.';}}
-$('enter').addEventListener('click',tryEnter);
-$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')tryEnter();});
-$('pw').focus();
+$('enter').addEventListener('click',function(){location.href='hub/';});
+function hubSession(){try{var x=JSON.parse(localStorage.getItem(HUB_SK)||'null');return x&&x.expires>Date.now()?x:null;}catch(e){return null;}}
+(function(){
+  var ses=hubSession();
+  if(!ses||!window.HUB_API_URL)return;
+  GATE.style.display='none';$('app').style.display='block';
+  content('<div class="state"><div class="spin"></div><h2>Carregando dados…</h2></div>');
+  fetch(window.HUB_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'painel_dados',token:ses.token})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.ok){if(d.error==='sessao'){GATE.style.display='';$('app').style.display='none';$('gerr').textContent='Sua sessão expirou. Entre de novo pelo Hub.';return;}
+        content('<div class="state"><h2>Não consegui carregar os dados</h2><p>'+esc(d.message||d.error)+'</p></div>');return;}
+      DATA_URL=URL.createObjectURL(new Blob([Papa.unparse(d.valores)],{type:'text/csv'}));
+      setTimeout(load,0);
+    })
+    .catch(function(){content('<div class="state"><h2>Sem conexão com o servidor</h2><p>Tente de novo em instantes.</p></div>');});
+})();
 
 function content(h){$('content').innerHTML=h;}
 function load(){

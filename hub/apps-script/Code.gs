@@ -24,6 +24,11 @@ var SEED_EQUIPE = [
 ];
 
 var APP_NAME = 'Alta CRIA Hub';
+
+// Planilha que recebe o formulário de cadastro (lida de forma privada pelo Hub).
+var CADASTROS_SHEET_ID = '1OmAP-jbZnD8_GpUUhXBOZb2T_cCzpS2JXv6BJKzNsKA';
+var CADASTROS_ABA_BASE = 'Base';        // onde o formulário grava
+var CADASTROS_GID_PAINEL = 1557689512;  // aba que alimenta o painel do programa
 var SESSION_DAYS = 30;
 var CODE_MINUTES = 10;
 var MAX_CODE_REQUESTS = 5;       // por e-mail, a cada 15 min
@@ -117,6 +122,9 @@ function doPost(e) {
       case 'delete_acao': return json_(deleteAcao_(user, req.id));
       case 'upload_anexo': return json_(uploadAnexo_(user, req));
       case 'get_anexo': return json_(getAnexo_(user, req.fileId));
+      case 'painel_dados': return json_(painelDados_(user));
+      case 'aprovar_candidato': return json_(adminOnly_(user) || aprovarCandidato_(user, req));
+      case 'recusar_candidato': return json_(adminOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(adminOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_(adminOnly_(user) || saveMembro_(user, req.membro));
       case 'import_clientes': return json_(adminOnly_(user) || importClientes_(user, req.rows));
@@ -248,7 +256,118 @@ function bootstrap_(user) {
     .map(function (a) { delete a._row; return a; });
   var equipe = readRows_('Equipe').filter(function (r) { return String(r.ativo).toUpperCase() === 'SIM'; })
     .map(function (r) { return { email: r.email, nome: r.nome, perfil: r.perfil }; });
-  return { ok: true, user: user, clientes: clientes, acoes: acoes, equipe: equipe, tipos: TIPOS_ACAO };
+  var out = { ok: true, user: user, clientes: clientes, acoes: acoes, equipe: equipe, tipos: TIPOS_ACAO };
+  if (user.perfil === 'admin') {
+    try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
+  }
+  return out;
+}
+
+/* ======================= FORMULÁRIO (planilha Cadastros) ======================= */
+
+function baseSheet_() {
+  var sh = SpreadsheetApp.openById(CADASTROS_SHEET_ID).getSheetByName(CADASTROS_ABA_BASE);
+  if (!sh) throw new Error('Aba "' + CADASTROS_ABA_BASE + '" não encontrada na planilha de cadastros.');
+  return sh;
+}
+
+function chave_(r) { return [r['Recebido em'], r['Fazenda'], r['Nome de faturamento 1']].join('|'); }
+
+// Linhas do formulário que ainda não foram validadas nem recusadas.
+function candidatos_() {
+  var v = baseSheet_().getDataRange().getDisplayValues();
+  var h = v[0], out = [];
+  for (var i = 1; i < v.length; i++) {
+    var r = {};
+    h.forEach(function (k, j) { r[k] = v[i][j]; });
+    var st = String(r['Status'] || '').trim().toLowerCase();
+    if (!r['Fazenda'] && !r['Nome de faturamento 1']) continue;
+    if (st === 'validado' || st === 'recusado') continue;
+    out.push({ linha: i + 1, chave: chave_(r), campos: r });
+  }
+  return out;
+}
+
+var UF_ = { 'acre': 'AC', 'alagoas': 'AL', 'amapá': 'AP', 'amazonas': 'AM', 'bahia': 'BA', 'ceará': 'CE', 'distrito federal': 'DF',
+  'espírito santo': 'ES', 'goiás': 'GO', 'maranhão': 'MA', 'mato grosso': 'MT', 'mato grosso do sul': 'MS', 'minas gerais': 'MG',
+  'pará': 'PA', 'paraíba': 'PB', 'paraná': 'PR', 'pernambuco': 'PE', 'piauí': 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN',
+  'rio grande do sul': 'RS', 'rondônia': 'RO', 'roraima': 'RR', 'santa catarina': 'SC', 'são paulo': 'SP', 'sergipe': 'SE', 'tocantins': 'TO' };
+
+function linhaCandidato_(linha, chave) {
+  var sh = baseSheet_();
+  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var vals = sh.getRange(linha, 1, 1, h.length).getDisplayValues()[0];
+  var r = {};
+  h.forEach(function (k, j) { r[k] = vals[j]; });
+  if (chave_(r) !== chave) throw new Error('A planilha mudou. Recarregue o Hub e tente de novo.');
+  return { sh: sh, h: h, r: r };
+}
+
+function setCelula_(c, nome, valor) {
+  var j = c.h.indexOf(nome);
+  if (j >= 0) c.sh.getRange(c.linhaN, j + 1).setValue(valor);
+}
+
+function aprovarCandidato_(user, req) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c = linhaCandidato_(req.linha, req.chave); c.linhaN = req.linha;
+    var r = c.r;
+    var ids = readRows_('Clientes').map(function (x) { return x.id; });
+    var id = String(r['Código'] || '').trim();
+    if (!id || ids.indexOf(id) >= 0) {
+      var max = 0; ids.forEach(function (x) { var n = Number(x); if (n > max) max = n; });
+      id = String(max + 1);
+    }
+    var tec = membro_(req.tecnicoEmail);
+    var known = ['Nome de faturamento 1', 'Fazenda', 'Código', 'Responsável', 'Cidade', 'Estado', 'E-mail proprietário', 'Leite/Dia',
+      'N Vacas', 'Whats 1', 'Cargo Whats 1', 'Número Whats 1', 'Whats 2', 'Cargo Whats 2', 'Número Whats 2', 'Regional', 'Entrada',
+      'Alta Integra', 'Observação', 'Status', 'Situação no Programa'];
+    var extra = {};
+    Object.keys(r).forEach(function (k) { if (known.indexOf(k) < 0 && r[k]) extra[k] = r[k]; });
+    var est = String(r['Estado'] || '').trim();
+    var cli = {
+      id: id, cliente: r['Nome de faturamento 1'], fazenda: r['Fazenda'], municipio: r['Cidade'],
+      estado: UF_[est.toLowerCase()] || est, regional: r['Regional'],
+      tecnico: tec ? tec.nome : (r['Responsável'] || ''), tecnicoEmail: tec ? tec.email : '',
+      status: 'ativo', altaIntegra: r['Alta Integra'], vacasLact: String(r['N Vacas'] || '').replace(/\D/g, ''),
+      leiteDia: String(r['Leite/Dia'] || '').replace(/\D/g, ''), contato1: r['Whats 1'], cargo1: r['Cargo Whats 1'],
+      tel1: r['Número Whats 1'], contato2: r['Whats 2'], cargo2: r['Cargo Whats 2'], tel2: r['Número Whats 2'],
+      email: r['E-mail proprietário'], entrada: r['Entrada'] || Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy'),
+      obs: r['Observação'], dados: JSON.stringify({ formulario: extra, linhaFormulario: req.linha }),
+      atualizadoEm: nowIso_(), atualizadoPor: user.email + ' (aprovação)'
+    };
+    sheet_('Clientes').appendRow(rowArray_('Clientes', cli));
+    // mantém a planilha de cadastros coerente com o fluxo antigo
+    if (!String(r['Código'] || '').trim()) setCelula_(c, 'Código', id);
+    setCelula_(c, 'Status', 'validado');
+    if (!r['Situação no Programa']) setCelula_(c, 'Situação no Programa', 'Ativo');
+    if (tec) setCelula_(c, 'Responsável', tec.nome);
+    log_(user.email, 'candidato_aprovado', id + ' ' + cli.fazenda);
+    if (tec) {
+      try {
+        MailApp.sendEmail({ to: tec.email, subject: APP_NAME + ': novo cliente para você — ' + (cli.fazenda || cli.cliente),
+          htmlBody: '<p>Olá, ' + esc_(tec.nome) + '.</p><p>O cliente <b>' + esc_(cli.fazenda || cli.cliente) + '</b> (' + esc_(cli.municipio) + ') entrou no Alta CRIA e você é o técnico responsável.</p><p>Abra o Hub para ver a ficha e lançar o primeiro contato.</p>' });
+      } catch (e) {}
+    }
+    return { ok: true, cliente: cli };
+  } finally { lock.releaseLock(); }
+}
+
+function recusarCandidato_(user, req) {
+  var c = linhaCandidato_(req.linha, req.chave); c.linhaN = req.linha;
+  setCelula_(c, 'Status', 'recusado');
+  log_(user.email, 'candidato_recusado', req.linha + ' ' + c.r['Fazenda']);
+  return { ok: true };
+}
+
+// Dados do painel do programa, lidos da aba do painel sem publicar a planilha na web.
+function painelDados_(user) {
+  var ss = SpreadsheetApp.openById(CADASTROS_SHEET_ID);
+  var sh = null;
+  ss.getSheets().forEach(function (s) { if (s.getSheetId() === CADASTROS_GID_PAINEL) sh = s; });
+  if (!sh) return { ok: false, error: 'Aba do painel não encontrada na planilha de cadastros.' };
+  return { ok: true, valores: sh.getDataRange().getDisplayValues() };
 }
 
 function saveCliente_(user, c) {
