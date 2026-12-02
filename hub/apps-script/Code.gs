@@ -197,8 +197,7 @@ function doPost(e) {
       case 'list_equipe': return json_(adminOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_(adminOnly_(user) || saveMembro_(user, req.membro));
       case 'import_clientes': return json_(adminOnly_(user) || importClientes_(user, req.rows));
-      case 'base_alta': return json_(baseAlta_(user, req.raw));
-      case 'import_base_alta': return json_(adminOnly_(user) || importBaseAlta_(user, req.csv, req.nome));
+      case 'base_alta': return json_(baseAlta_(user));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
   } catch (err) {
@@ -616,43 +615,21 @@ function importClientes_(user, rows) {
 }
 
 /* ======================= BASE DE CLIENTES DA ALTA ======================= */
-// Lista de todos os clientes da Alta (vendas de 2025 em diante, Power BI + zip distrital),
-// usada na busca do "Novo cliente". Fica num arquivo .csv.gz na pasta privada do Hub.
-// O admin atualiza pela tela Importar com o base_clientes_alta.csv.
-var BASE_ALTA_ARQ = 'base_clientes_alta.csv.gz';
-var BASE_ALTA_COLS = ['cliente', 'cpfCnpj', 'municipio', 'estado', 'regional', 'distrital', 'gerReg', 'vendedor', 'perfil', 'ult', 'valor'];
+// Lista de todos os clientes da Alta (vendas de 2025 em diante), usada na busca do
+// "Novo cliente". Sai sozinha na atualização mensal dos dashs (repo leite-dashs,
+// tools/base_clientes_hub.py + gerar.py) como arquivo criptografado em
+// https://altaleite.github.io/leite-dashs/data/hub/<id>.bin. Aqui fica só o endereço
+// e a chave (fixos), entregues apenas a quem fez login. A cópia com a chave
+// preenchida fica nos arquivos do projeto; no GitHub ela vai vazia.
+var BASE_ALTA_FONTE = { url: '', k: '' };
 
-function baseAlta_(user, raw) {
-  var props = PropertiesService.getScriptProperties();
-  var id = props.getProperty('BASE_ALTA_ID');
-  if (!id) return { ok: true, vazia: true };
-  var info = {};
-  try { info = JSON.parse(props.getProperty('BASE_ALTA_INFO') || '{}'); } catch (e) {}
-  var blob = DriveApp.getFileById(id).getBlob();
-  if (raw) return { ok: true, info: info, csv: Utilities.ungzip(blob.setContentType('application/x-gzip')).getDataAsString('UTF-8') };
-  return { ok: true, info: info, gz: Utilities.base64Encode(blob.getBytes()) };
-}
-
-function importBaseAlta_(user, csv, nome) {
-  if (!csv) return { ok: false, error: 'arquivo vazio' };
-  var head = String(csv).split(/\r?\n/, 1)[0].replace(/^\uFEFF/, '').split(',').map(function (h) { return h.trim(); });
-  var falta = BASE_ALTA_COLS.filter(function (k) { return head.indexOf(k) < 0; });
-  if (falta.length) return { ok: false, error: 'Este não é o base_clientes_alta.csv: faltam as colunas ' + falta.join(', ') + '.' };
-  var n = String(csv).split(/\n/).filter(function (l) { return l.trim(); }).length - 1;
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try {
-    var props = PropertiesService.getScriptProperties();
-    var root = DriveApp.getFolderById(props.getProperty('FOLDER_ID'));
-    var gz = Utilities.gzip(Utilities.newBlob(csv, 'text/csv', 'base.csv'), BASE_ALTA_ARQ);
-    var f = root.createFile(gz);
-    var old = props.getProperty('BASE_ALTA_ID');
-    if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
-    var info = { n: n, em: nowIso_(), por: user.email, arquivo: String(nome || '') };
-    props.setProperty('BASE_ALTA_ID', f.getId());
-    props.setProperty('BASE_ALTA_INFO', JSON.stringify(info));
-    log_(user.email, 'import_base_alta', n + ' clientes ' + info.arquivo);
-    return { ok: true, n: n, info: info };
-  } finally { lock.releaseLock(); }
+function baseAlta_(user) {
+  var f = BASE_ALTA_FONTE;
+  if (!f.url || !f.k) {
+    try { f = JSON.parse(PropertiesService.getScriptProperties().getProperty('BASE_ALTA_FONTE') || '{}'); } catch (e) { f = {}; }
+  }
+  if (!f.url || !f.k) return { ok: true, vazia: true };
+  return { ok: true, fonte: { url: f.url, k: f.k, aad: 'hub' } };
 }
 
 /* ======================= UTIL ======================= */
