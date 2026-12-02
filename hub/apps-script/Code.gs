@@ -392,7 +392,7 @@ function aprovarCandidato_(user, req) {
     var tec = membro_(req.tecnicoEmail);
     var known = ['Nome de faturamento 1', 'Fazenda', 'Código', 'Responsável', 'Cidade', 'Estado', 'E-mail proprietário', 'Leite/Dia',
       'N Vacas', 'Whats 1', 'Cargo Whats 1', 'Número Whats 1', 'Whats 2', 'Cargo Whats 2', 'Número Whats 2', 'Regional', 'Entrada',
-      'Alta Integra', 'Observação', 'Status', 'Situação no Programa'];
+      'Alta Integra', 'Observação', 'Status', 'Situação no Programa', 'CPF/CNPJ'];
     var extra = {};
     Object.keys(r).forEach(function (k) { if (known.indexOf(k) < 0 && r[k]) extra[k] = r[k]; });
     var est = String(r['Estado'] || '').trim();
@@ -404,9 +404,21 @@ function aprovarCandidato_(user, req) {
       leiteDia: String(r['Leite/Dia'] || '').replace(/\D/g, ''), contato1: r['Whats 1'], cargo1: r['Cargo Whats 1'],
       tel1: r['Número Whats 1'], contato2: r['Whats 2'], cargo2: r['Cargo Whats 2'], tel2: r['Número Whats 2'],
       email: r['E-mail proprietário'], entrada: r['Entrada'] || Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy'),
+      cpfCnpj: String(r['CPF/CNPJ'] || '').trim(),
       obs: r['Observação'], dados: JSON.stringify({ formulario: extra, linhaFormulario: req.linha }),
       atualizadoEm: nowIso_(), atualizadoPor: user.email + ' (aprovação)'
     };
+    // Ligação com a base de vendas da Alta, escolhida na tela Novos: traz CPF/CNPJ, distrital,
+    // vendedor etc. É isso que faz o dash CRIA achar as vendas e a carteira do cliente.
+    if (req.base && typeof req.base === 'object') {
+      var b = req.base, dd = JSON.parse(cli.dados);
+      if (b.cpfCnpj) cli.cpfCnpj = String(b.cpfCnpj);
+      if (!cli.regional && b.regional) cli.regional = String(b.regional);
+      if (!cli.municipio && b.municipio) cli.municipio = String(b.municipio);
+      if (!cli.estado && b.estado) cli.estado = String(b.estado);
+      Object.keys(b.dados || {}).forEach(function (k) { if (b.dados[k] !== '' && b.dados[k] != null) dd[k] = String(b.dados[k]); });
+      cli.dados = JSON.stringify(dd);
+    }
     sheet_('Clientes').appendRow(rowArray_('Clientes', cli));
     // mantém a planilha de cadastros coerente com o fluxo antigo
     if (!String(r['Código'] || '').trim()) setCelula_(c, 'Código', id);
@@ -472,7 +484,7 @@ function saveCliente_(user, c) {
     var arr = rowArray_('Clientes', cur);
     if (isNew) sh.appendRow(arr);
     else sh.getRange(cur._row, 1, 1, arr.length).setValues([arr]);
-    log_(user.email, isNew ? 'cliente_novo' : 'cliente_editado', cur.id + ' ' + (isNew ? '' : before.slice(0, 400)));
+    log_(user.email, isNew ? 'cliente_novo' : (cur.status === 'excluido' ? 'cliente_excluido' : 'cliente_editado'), cur.id + ' ' + (isNew ? '' : before.slice(0, 400)));
     delete cur._row;
     return { ok: true, cliente: cur };
   } finally { lock.releaseLock(); }
@@ -555,7 +567,8 @@ function saveMembro_(user, m) {
 }
 
 // Cadastro para o dash comercial do Alta CRIA: só os clientes, sem notas nem ações.
-// O dash chama isto ao abrir, com a sessão do Hub de quem está logado.
+// Caminho antigo (sessão do Hub no navegador). O caminho principal agora é o servidor de
+// login dos dashs, que lê a aba Clientes desta planilha e entrega já cortado por carteira.
 function clientesDash_(user) {
   var clientes = readRows_('Clientes').map(function (c) { delete c._row; delete c.notas; return c; });
   return { ok: true, clientes: clientes, em: nowIso_() };

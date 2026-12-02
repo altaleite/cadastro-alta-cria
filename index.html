@@ -168,6 +168,7 @@ body{
       <div class="shead"><div class="snum">1</div><h2>Dados da fazenda</h2></div>
       <div class="field"><label>Nome da fazenda <span class="req">*</span></label><input name="fazenda" required placeholder="Ex.: Santa Rita"><div class="err">Informe o nome da fazenda.</div></div>
       <div class="field"><label>Nome de faturamento na Alta Brasil <span class="req">*</span></label><input name="faturamento1" required placeholder="Como aparece na nota fiscal"><div class="err">Informe o nome de faturamento.</div></div>
+      <div class="field"><label>CPF ou CNPJ do faturamento <span class="req">*</span></label><input name="cpfCnpj" id="cpfCnpj" required inputmode="numeric" placeholder="O mesmo da nota fiscal da Alta"><div class="err">Informe um CPF (11 números) ou CNPJ (14 números).</div></div>
       <button type="button" class="addlink" id="addFat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Adicionar 2º nome de faturamento</button>
       <div class="field hidden" id="fat2wrap" style="margin-top:13px"><label>2º nome de faturamento <span style="color:#9aa2af;font-weight:400">(opcional)</span></label><input name="faturamento2" placeholder="Segunda razão social"></div>
       <div class="grid2 uf" style="margin-top:15px">
@@ -244,14 +245,14 @@ body{
         <summary>Aviso de privacidade do programa Alta CRIA <span class="aviso-ver">(ler antes de enviar)</span></summary>
         <div class="aviso-body">
           <p><b>Quem trata os dados.</b> [RAZÃO SOCIAL DA ALTA], inscrita no CNPJ [CNPJ], com sede em [ENDEREÇO] ("Alta"), é a controladora dos dados pessoais informados neste formulário, nos termos da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais, LGPD).</p>
-          <p><b>Quais dados.</b> Dados de identificação e contato do(a) proprietário(a), do(a) técnico(a) responsável e das pessoas indicadas para o grupo de WhatsApp (nome, cargo, e-mail e telefone), além de dados da fazenda (nome, nomes de faturamento, cidade, estado e indicadores de produção).</p>
+          <p><b>Quais dados.</b> Dados de identificação e contato do(a) proprietário(a), do(a) técnico(a) responsável e das pessoas indicadas para o grupo de WhatsApp (nome, cargo, e-mail e telefone), além de dados da fazenda (nome, nomes e CPF/CNPJ de faturamento, cidade, estado e indicadores de produção).</p>
           <p><b>Para que usamos.</b> (a) Cadastrar e validar a participação da fazenda no programa Alta CRIA; (b) receber, processar e analisar os dados zootécnicos enviados pela fazenda e devolver relatórios e comparativos; (c) comunicar-nos com os participantes, inclusive pelo grupo de WhatsApp do programa; (d) gestão comercial e de relacionamento da Alta com a fazenda; (e) cumprir obrigações legais e exercer direitos em processos.</p>
           <p><b>Base legal.</b> Execução do contrato ou de procedimentos preliminares relacionados à participação no programa (art. 7º, V), legítimo interesse da Alta em gerir e melhorar o programa e o relacionamento comercial (art. 7º, IX), cumprimento de obrigação legal (art. 7º, II) e exercício regular de direitos (art. 7º, VI). A divulgação do nome e da imagem da fazenda depende do seu consentimento (art. 7º, I), que é opcional e pode ser revogado a qualquer momento, sem prejuízo da participação.</p>
           <p><b>Com quem compartilhamos.</b> Com empresas do grupo [NOME DO GRUPO] e com prestadores de serviço que atuam em nome da Alta (por exemplo, armazenamento em nuvem, planilhas e e-mail, como o Google Workspace, e mensageria, como o WhatsApp), sempre limitados às finalidades acima. Alguns desses fornecedores podem armazenar dados fora do Brasil; nesses casos, a transferência segue o art. 33 da LGPD. Dados individuais da fazenda não são divulgados a outros participantes sem autorização; comparativos entre fazendas são apresentados de forma agregada ou sem identificação. [CONFIRMAR COM A ÁREA RESPONSÁVEL]</p>
           <p><b>Por quanto tempo.</b> Enquanto a fazenda participar do programa e, após a saída, pelo prazo de [PRAZO, ex.: 5 anos] ou pelo prazo exigido em lei, o que for maior. Depois disso, os dados são eliminados ou anonimizados.</p>
           <p><b>Seus direitos.</b> O titular pode, a qualquer momento, pedir confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação de dados desnecessários, portabilidade, informação sobre compartilhamento e revogação do consentimento (art. 18 da LGPD), além de peticionar à ANPD.</p>
           <p><b>Contato do encarregado (DPO).</b> [NOME DO ENCARREGADO], pelo e-mail [E-MAIL DO DPO]. A política de privacidade completa da Alta está em [LINK DA POLÍTICA].</p>
-          <p class="aviso-meta">Versão do aviso: <span id="termosVersao">2026-11</span></p>
+          <p class="aviso-meta">Versão do aviso: <span id="termosVersao">2026-12</span></p>
         </div>
       </details>
 
@@ -269,7 +270,7 @@ body{
         </div>
         <div class="group-err" id="imgErr">Selecione uma opção.</div>
       </div>
-      <input type="hidden" name="termosVersao" value="2026-11">
+      <input type="hidden" name="termosVersao" value="2026-12">
     </div>
 
     <button type="submit" class="submit">Enviar cadastro</button>
@@ -384,6 +385,7 @@ body{
     form.querySelectorAll('input[required],select[required]').forEach(function(el){
       var ok=el.value.trim()!=='';
       if(ok&&el.type==='email')ok=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value.trim());
+      if(ok&&el.name==='cpfCnpj'){var dg=el.value.replace(/\D/g,'');ok=dg.length===11||dg.length===14;}
       if(!ok){var f=el.closest('.field');f.classList.add('invalid');if(!first)first=f;}
     });
     if(!form.querySelector('input[name="envio"]:checked')){document.getElementById('envioErr').classList.add('show');if(!first)first=document.getElementById('envioOpts');}
