@@ -535,6 +535,7 @@ function render(){({dia:vDia,clientes:vClientes,painel:vPainel,novos:vNovos,equi
 function ultima(c){var l=S.data.acoesPor[c.id]||[];return l[0]?l[0].data:'';}
 function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
 function statusPill(c){
+  if(c.status==='excluido')return '<span class="pill off">Excluído</span>';
   if(c.status==='saida')return '<span class="pill off">Saída</span>';
   if(c.status==='candidato')return '<span class="pill warn">Candidato</span>';
   var d=daysSince(ultima(c));
@@ -562,7 +563,7 @@ function vDia(){
   // Admin abre vendo o programa todo; pode trocar para "Só os meus". A escolha fica salva neste navegador.
   if(S.escopo==null){try{S.escopo=localStorage.getItem('altaCriaHub.escopo')||'';}catch(e){S.escopo='';}}
   var todos=adm&&S.escopo!=='meus';
-  var meus=D.clientes.filter(function(c){return c.status!=='saida'&&(todos||String(c.tecnicoEmail).toLowerCase()===me);});
+  var meus=D.clientes.filter(function(c){return c.status!=='saida'&&c.status!=='excluido'&&(todos||String(c.tecnicoEmail).toLowerCase()===me);});
   var semContato=meus.filter(function(c){return daysSince(ultima(c))>90;});
   var minhas=D.acoes.filter(function(a){return (todos||a.autorEmail===me)&&String(a.data).slice(0,4)===ano;});
   var reun=minhas.filter(function(a){return a.tipo.indexOf('Reunião')===0;}).length;
@@ -605,11 +606,12 @@ function vClientes(){
   $('view').innerHTML='<div class="ph"><div><h1>Clientes</h1><p id="cCount"></p></div><div class="act"><button class="btn gold" id="bNovo">'+ic('plus')+'Novo cliente</button></div></div>'+
     '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="fQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
     '<select id="fTec"><option value="">Todos os técnicos</option>'+Object.keys(tecs).sort().map(function(t){return '<option'+(t===f.tec?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
-    '<select id="fSt">'+[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['','Todos']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div><div id="cAlta"></div>';
+    '<select id="fSt">'+[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['excluido','Excluídos'],['','Todos']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div><div id="cAlta"></div>';
   function lista(){
     var q=f.q.toLowerCase();
     var list=D.clientes.filter(function(c){
       if(f.status&&c.status!==f.status)return false;
+      if(!f.status&&c.status==='excluido')return false;
       if(f.tec&&c.tecnico!==f.tec)return false;
       if(q&&[c.cliente,c.fazenda,c.municipio,c.id,c.contato1].join(' ').toLowerCase().indexOf(q)<0)return false;
       return true;}).sort(function(a,b){return (a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
@@ -799,7 +801,7 @@ function openFicha(id,modo){
         '<div class="search">'+ic('search')+'<input id="bQ" autocomplete="off" placeholder="Nome do titular, cidade ou CPF/CNPJ"></div><div class="bsug hidden" id="bSug"></div>'+
         '<div class="muted" id="bInfo" style="font-size:12px;margin-top:8px"></div><div id="bNote"></div></div>':'')+
       '<div class="card"><div class="kv"><div class="field"><label>Técnico responsável</label><select id="cTec">'+tecOpts+'</select></div>'+
-      (S.session.perfil==='admin'?'<div class="field"><label>Situação</label><select id="cStatus">'+[['ativo','Ativo'],['candidato','Candidato'],['saida','Saída']].map(function(o){return '<option value="'+o[0]+'"'+(c.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>':'<div></div>')+
+      (S.session.perfil==='admin'?'<div class="field"><label>Situação</label><select id="cStatus">'+[['ativo','Ativo'],['candidato','Candidato'],['saida','Saída (deixou o programa)'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(c.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><small class="muted" style="display:block;font-size:11.5px;margin-top:4px">Saída: some dos ativos e vai para Saídas no dash. Excluído: some do Hub e do dash.</small></div>':'<div></div>')+
       FIELDS.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]])+'"></div>';}).join('')+'</div>'+
       '<div class="field"><label>Observações</label><textarea data-k="obs">'+esc(c.obs)+'</textarea></div>'+
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn" id="cSave">'+ic('check')+(isNew?'Cadastrar cliente':'Salvar dados')+'</button><span class="err" id="cErr" style="margin:0"></span></div>'+
@@ -882,7 +884,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFicha()
 function readB64(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]);};r.onerror=rej;r.readAsDataURL(f);});}
 
 /* ---------- Novos clientes ---------- */
-var CAMPOS_CAND=['Nome de faturamento 1','Proprietário','Cidade','Estado','Leite/Dia','N Vacas','Envio de dados','Whats 1','Cargo Whats 1','Número Whats 1','Whats 2','Número Whats 2','E-mail proprietário','Técnico','E-mail Técnico','Contato Alta','Responsável','Observação'];
+var CAMPOS_CAND=['Nome de faturamento 1','CPF/CNPJ','Proprietário','Cidade','Estado','Leite/Dia','N Vacas','Envio de dados','Whats 1','Cargo Whats 1','Número Whats 1','Whats 2','Número Whats 2','E-mail proprietário','Técnico','E-mail Técnico','Contato Alta','Responsável','Observação'];
 function vNovos(){
   var D=S.data,L=D.candidatos||[];
   var head='<div class="ph"><div><h1>Novos clientes</h1><p>Cadastros enviados pelo formulário que ainda não foram validados</p></div></div>';
@@ -892,11 +894,25 @@ function vNovos(){
     L.map(function(c,i){var f=c.campos;
       return '<div class="card cand"><div class="head"><div class="av2 g">'+esc(ini(f['Fazenda']||f['Nome de faturamento 1']))+'</div><div><h2 style="font-size:17px">'+esc(f['Fazenda']||f['Nome de faturamento 1'])+'</h2><div class="muted" style="font-size:13px">'+esc(f['Cidade'])+(f['Estado']?' · '+esc(f['Estado']):'')+'</div></div>'+(f['Recebido em']?'<span class="when">recebido em '+esc(f['Recebido em'])+'</span>':'')+'</div>'+
         '<div class="kvv">'+CAMPOS_CAND.filter(function(k){return f[k]&&f[k]!=='.';}).map(function(k){return '<div><span>'+esc(k)+'</span><b>'+esc(f[k])+'</b></div>';}).join('')+'</div>'+
+        '<div class="bsrch" style="margin:12px 0 0"><label style="font-size:12.5px;font-weight:700">Ligar à base de vendas da Alta</label><p class="muted" style="margin:2px 0 8px;font-size:12px">Escolha o cliente na base para o dash CRIA achar as vendas, o CPF/CNPJ e o distrital. Se ainda não compra da Alta, aprove sem ligar.</p>'+
+        '<div style="position:relative"><div class="search">'+ic('search')+'<input id="nQ'+i+'" autocomplete="off" placeholder="Nome do titular, cidade ou CPF/CNPJ" value="'+esc(f['CPF/CNPJ']||f['Nome de faturamento 1']||'')+'"></div><div class="bsug hidden" id="nS'+i+'"></div></div>'+
+        '<div class="muted" id="nI'+i+'" style="font-size:12px;margin-top:6px"></div><div id="nN'+i+'"></div></div>'+
         '<div class="foot"><div class="field"><label>Técnico responsável</label><select id="cT'+i+'">'+tecOpts+'</select></div><button class="btn gold" data-ap="'+i+'">'+ic('check')+'Aprovar</button><button class="btn danger" data-rc="'+i+'">Recusar</button></div><div class="err" id="cE'+i+'"></div></div>';}).join('');
   function done(i,msg){D.candidatos.splice(i,1);toast(msg);badge();vNovos();hydrate($('view'));}
+  var liga={};
+  L.forEach(function(c,i){
+    ligarBusca($('nQ'+i),$('nS'+i),$('nI'+i),function(it){
+      if(it.hub){liga[i]=null;$('nQ'+i).value=it.hub.cliente;
+        $('nN'+i).innerHTML='<div class="bnote warn">'+ic('alert',14)+' <b>'+esc(it.hub.fazenda||it.hub.cliente)+'</b> já está no Hub (código '+esc(it.hub.id)+'). Se for o mesmo cliente, recuse este cadastro para não duplicar.</div>';return;}
+      var r=it.base;$('nQ'+i).value=r.cliente;
+      liga[i]={cpfCnpj:fmtDoc(r.cpfCnpj),regional:r.regional,municipio:r.municipio,estado:r.estado,
+        dados:{distrital:r.distrital,gerReg:r.gerReg,vendedor:r.vendedor,perfil:r.perfil,ultCompra:r.ult,origem:'base de vendas da Alta'}};
+      $('nN'+i).innerHTML='<div class="bnote">'+ic('check',14)+' Ligado a <b>'+esc(r.cliente)+'</b>'+(r.cpfCnpj?' ('+esc(fmtDoc(r.cpfCnpj))+')':'')+(r.distrital?', distrital '+esc(r.distrital):'')+'. Agora é só aprovar.</div>';
+    });
+  });
   document.querySelectorAll('[data-ap]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ap,c=L[i],te=$('cT'+i).value;
     if(!te){$('cE'+i).textContent='Escolha o técnico responsável.';return;}
-    b.disabled=true;call('aprovar_candidato',{linha:c.linha,chave:c.chave,tecnicoEmail:te}).then(function(d){b.disabled=false;
+    b.disabled=true;call('aprovar_candidato',{linha:c.linha,chave:c.chave,tecnicoEmail:te,base:liga[i]||null}).then(function(d){b.disabled=false;
       if(!d.ok){$('cE'+i).textContent=d.message||d.error;return;}D.clientes.push(d.cliente);index();done(i,'Cliente aprovado. O técnico recebeu um e-mail.');});};});
   document.querySelectorAll('[data-rc]').forEach(function(b){b.onclick=function(){var i=+b.dataset.rc,c=L[i];
     if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar recusa';return;}
