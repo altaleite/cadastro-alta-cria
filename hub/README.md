@@ -33,4 +33,4 @@ Ao clicar em **Novo cliente**, a ficha abre com a caixa **Buscar cliente**. Enqu
 
 A busca da aba **Clientes** também mostra, embaixo da lista, os clientes da Alta que ainda não estão no Hub, com o botão **+ Cadastrar**.
 
-A lista fica num arquivo `.csv.gz` na pasta privada do Hub e só é entregue a quem fez login. Para atualizar (uma vez por mês, junto com as vendas), gere o `base_clientes_alta.csv` com `gerar_base_alta.py` (arquivos do projeto, a partir do Power BI e do zip distrital) e envie em **Importar > Base de clientes da Alta**. O envio substitui a lista inteira e não mexe nos clientes do Hub.
+A lista sai sozinha na atualização mensal dos dashs (repo `leite-dashs`: `tools/base_clientes_hub.py` gera o CSV e o `gerar.py` publica em `data/hub/<id>.bin`, criptografado). O Hub baixa esse arquivo e pede a chave ao servidor, que só a entrega a quem fez login. O endereço e a chave ficam em `BASE_ALTA_FONTE`, no `Code.gs` (a cópia preenchida está nos arquivos do projeto; no GitHub vai vazia). Ninguém precisa importar nada.
