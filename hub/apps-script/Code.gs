@@ -197,6 +197,8 @@ function doPost(e) {
       case 'list_equipe': return json_(adminOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_(adminOnly_(user) || saveMembro_(user, req.membro));
       case 'import_clientes': return json_(adminOnly_(user) || importClientes_(user, req.rows));
+      case 'base_alta': return json_(baseAlta_(user, req.raw));
+      case 'import_base_alta': return json_(adminOnly_(user) || importBaseAlta_(user, req.csv, req.nome));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
   } catch (err) {
@@ -456,6 +458,13 @@ function saveCliente_(user, c) {
     }
     var before = JSON.stringify(cur);
     CLIENTE_EDITAVEIS.forEach(function (k) { if (c[k] !== undefined) cur[k] = c[k]; });
+    // Cliente novo escolhido na base da Alta: guarda distrital, vendedor etc. em "dados" (o dash lê daqui).
+    if (isNew && c.dados && typeof c.dados === 'object') {
+      var dd = {};
+      try { dd = JSON.parse(cur.dados || '{}'); } catch (e) {}
+      Object.keys(c.dados).forEach(function (k) { if (c.dados[k] !== '' && c.dados[k] != null) dd[k] = String(c.dados[k]); });
+      cur.dados = JSON.stringify(dd);
+    }
     if (user.perfil === 'admin' && c.status !== undefined) cur.status = c.status;
     if (user.perfil === 'admin' && c.saidaEm !== undefined) cur.saidaEm = c.saidaEm;
     if (user.perfil === 'admin' && c.motivoSaida !== undefined) cur.motivoSaida = c.motivoSaida;
@@ -603,6 +612,46 @@ function importClientes_(user, rows) {
     if (novos.length) sh.getRange(sh.getLastRow() + 1, 1, novos.length, SHEETS.Clientes.length).setValues(novos);
     log_(user.email, 'import_clientes', novos.length + ' novos, ' + atual + ' atualizados');
     return { ok: true, novos: novos.length, atualizados: atual };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= BASE DE CLIENTES DA ALTA ======================= */
+// Lista de todos os clientes da Alta (vendas de 2025 em diante, Power BI + zip distrital),
+// usada na busca do "Novo cliente". Fica num arquivo .csv.gz na pasta privada do Hub.
+// O admin atualiza pela tela Importar com o base_clientes_alta.csv.
+var BASE_ALTA_ARQ = 'base_clientes_alta.csv.gz';
+var BASE_ALTA_COLS = ['cliente', 'cpfCnpj', 'municipio', 'estado', 'regional', 'distrital', 'gerReg', 'vendedor', 'perfil', 'ult', 'valor'];
+
+function baseAlta_(user, raw) {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('BASE_ALTA_ID');
+  if (!id) return { ok: true, vazia: true };
+  var info = {};
+  try { info = JSON.parse(props.getProperty('BASE_ALTA_INFO') || '{}'); } catch (e) {}
+  var blob = DriveApp.getFileById(id).getBlob();
+  if (raw) return { ok: true, info: info, csv: Utilities.ungzip(blob.setContentType('application/x-gzip')).getDataAsString('UTF-8') };
+  return { ok: true, info: info, gz: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function importBaseAlta_(user, csv, nome) {
+  if (!csv) return { ok: false, error: 'arquivo vazio' };
+  var head = String(csv).split(/\r?\n/, 1)[0].replace(/^\uFEFF/, '').split(',').map(function (h) { return h.trim(); });
+  var falta = BASE_ALTA_COLS.filter(function (k) { return head.indexOf(k) < 0; });
+  if (falta.length) return { ok: false, error: 'Este não é o base_clientes_alta.csv: faltam as colunas ' + falta.join(', ') + '.' };
+  var n = String(csv).split(/\n/).filter(function (l) { return l.trim(); }).length - 1;
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var root = DriveApp.getFolderById(props.getProperty('FOLDER_ID'));
+    var gz = Utilities.gzip(Utilities.newBlob(csv, 'text/csv', 'base.csv'), BASE_ALTA_ARQ);
+    var f = root.createFile(gz);
+    var old = props.getProperty('BASE_ALTA_ID');
+    if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
+    var info = { n: n, em: nowIso_(), por: user.email, arquivo: String(nome || '') };
+    props.setProperty('BASE_ALTA_ID', f.getId());
+    props.setProperty('BASE_ALTA_INFO', JSON.stringify(info));
+    log_(user.email, 'import_base_alta', n + ' clientes ' + info.arquivo);
+    return { ok: true, n: n, info: info };
   } finally { lock.releaseLock(); }
 }
 
