@@ -26,3 +26,11 @@ Para atualizar, cole o novo `Code.gs` e vá em **Implantar > Gerenciar implanta�
 A cada 10 minutos o Hub confere a aba Base. Quando chega cadastro novo, manda um e-mail aos admins ativos com o link da aba Novos. Quem não deve receber vai em `AVISO_NOVOS_EXCLUIR`, no topo do `Code.gs`.
 
 Para ligar, rode a função `instalarAvisos` uma vez no editor do Apps Script e autorize. Na primeira vez ela só marca o que já está pendente, sem mandar e-mail.
+
+## Busca de clientes no Novo cliente
+
+Ao clicar em **Novo cliente**, a ficha abre com a caixa **Buscar cliente**. Enquanto a pessoa digita, aparecem os clientes do Hub (marcados "já no Hub") e todos os clientes da Alta com venda de 2025 em diante. Ao escolher um nome da Alta, a ficha já vem com titular, CPF/CNPJ, município, UF e regional, e o distrital, gerente regional, vendedor, perfil e última compra ficam guardados em `dados`. Se o nome já está no Hub, o botão **Abrir ficha** leva à ficha existente.
+
+A busca da aba **Clientes** também mostra, embaixo da lista, os clientes da Alta que ainda não estão no Hub, com o botão **+ Cadastrar**.
+
+A lista fica num arquivo `.csv.gz` na pasta privada do Hub e só é entregue a quem fez login. Para atualizar (uma vez por mês, junto com as vendas), gere o `base_clientes_alta.csv` com `gerar_base_alta.py` (arquivos do projeto, a partir do Power BI e do zip distrital) e envie em **Importar > Base de clientes da Alta**. O envio substitui a lista inteira e não mexe nos clientes do Hub.
