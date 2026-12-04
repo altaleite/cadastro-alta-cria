@@ -461,6 +461,8 @@ function saveCliente_(user, c) {
     var cur = null;
     if (c.id) rows.forEach(function (r) { if (r.id === String(c.id)) cur = r; });
     var isNew = !cur;
+    // Cliente novo só entra pelo formulário, aprovado na tela Novos (aprovarCandidato_).
+    if (isNew) return { ok: false, error: 'Cliente novo só entra pelo formulário (aprovação na aba Novos).' };
     if (isNew) {
       if (!c.cliente) return { ok: false, error: 'Informe o nome do cliente.' };
       var maxId = 0;
