@@ -378,7 +378,6 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
         <button class="tab adm hidden" data-t="novos"><span data-i="inbox"></span>Novos <span class="bd hidden" id="nNovos"></span></button>
         <a class="tab" href="../painel-alta-cria.html"><span data-i="grid"></span>Programa <span data-i="ext"></span></a>
         <button class="tab adm hidden" data-t="equipe"><span data-i="shield"></span>Equipe</button>
-        <button class="tab adm hidden" data-t="importar"><span data-i="upload"></span>Importar</button>
       </nav>
       <div class="user"><a class="portal" href="https://altaleite.github.io/leite-dashs/" title="Voltar à tela inicial dos Dashs Leite">← <span>Dashs Leite</span></a><div class="av" id="uAv"></div><div class="nm"><span id="uNm"></span><small id="uPf"></small></div>
         <button class="out" id="bOut" title="Sair" aria-label="Sair"><span data-i="out"></span></button></div>
@@ -530,7 +529,7 @@ function index(){
 }
 document.querySelectorAll('#tabs button.tab').forEach(function(b){b.onclick=function(){go(b.dataset.t);};});
 function go(t){S.tab=t;document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===t);});render();window.scrollTo(0,0);}
-function render(){({dia:vDia,clientes:vClientes,painel:vPainel,novos:vNovos,equipe:vEquipe,importar:vImportar})[S.tab]();hydrate($('view'));}
+function render(){({dia:vDia,clientes:vClientes,painel:vPainel,novos:vNovos,equipe:vEquipe})[S.tab]();hydrate($('view'));}
 
 function ultima(c){var l=S.data.acoesPor[c.id]||[];return l[0]?l[0].data:'';}
 function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
@@ -930,7 +929,7 @@ function vEquipe(){
 }
 function refresh(cb){call('bootstrap').then(function(d){if(d.ok){S.data=d;index();badge();meuAv();if(cb)cb();}});}
 
-/* ---------- Importar ---------- */
+/* ---------- CSV (base de vendas) ---------- */
 function parseCSV(t){
   var rows=[],row=[],f='',q=false;t=t.replace(/^﻿/,'');
   var l0=t.split('\n')[0];var sep=(l0.split(';').length>l0.split(',').length)?';':',';
@@ -941,22 +940,6 @@ function parseCSV(t){
   if(f||row.length){row.push(f);rows.push(row);}
   var h=rows.shift().map(function(x){return x.trim();});
   return rows.filter(function(r){return r.join('').trim();}).map(function(r){var o={};h.forEach(function(k,j){o[k]=r[j]==null?'':r[j];});return o;});
-}
-function vImportar(){
-  $('view').innerHTML='<div class="ph"><div><h1>Importar clientes</h1><p>Carga inicial ou atualização em massa da base</p></div></div>'+
-    '<div class="card" style="max-width:720px"><label class="drop" style="padding:28px">'+ic('upload',26)+'<div style="margin-top:6px"><b>Escolha o arquivo clientes_import.csv</b></div><div style="font-size:12.5px">clientes com o mesmo código são atualizados, os novos são incluídos. Notas e ações já lançadas não são apagadas.</div><input type="file" id="iFile" accept=".csv,text/csv"></label>'+
-    '<div id="iOut" class="muted" style="margin-top:12px"></div><div class="prog hidden" id="iProg"><span style="width:0"></span></div>'+
-    '<div style="margin-top:14px"><button class="btn" id="iGo" disabled>'+ic('upload')+'Importar</button></div><div class="err" id="iErr"></div></div>';
-  var rows=null;
-  $('iFile').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){rows=parseCSV(t);$('iErr').textContent='';
-    var h=rows.length?Object.keys(rows[0]):[],falta=['id','cliente','fazenda','tecnicoEmail','status'].filter(function(k){return h.indexOf(k)<0;});
-    if(falta.length){rows=null;$('iGo').disabled=true;$('iOut').innerHTML='';$('iErr').innerHTML='O arquivo <b>'+esc(f.name)+'</b> não é o clientes_import.csv: faltam as colunas '+esc(falta.join(', '))+'. Nada foi enviado.';return;}
-    $('iOut').innerHTML='<b>'+rows.length+'</b> clientes no arquivo <b>'+esc(f.name)+'</b>.';$('iGo').disabled=!rows.length;});};
-  $('iGo').onclick=function(){var b=this;b.disabled=true;var tot={n:0,a:0},i=0;$('iProg').classList.remove('hidden');
-    (function next(){$('iProg').firstChild.style.width=Math.round(100*i/rows.length)+'%';
-      if(i>=rows.length){$('iOut').innerHTML='Pronto: <b>'+tot.n+'</b> novos e <b>'+tot.a+'</b> atualizados.';refresh();return;}
-      var chunk=rows.slice(i,i+80);$('iOut').textContent='Enviando '+(i+1)+' a '+(i+chunk.length)+' de '+rows.length+'…';
-      call('import_clientes',{rows:chunk}).then(function(d){if(!d.ok){$('iErr').textContent=d.error;b.disabled=false;return;}tot.n+=d.novos;tot.a+=d.atualizados;i+=80;next();});})();};
 }
 
 /* ---------- início ---------- */
