@@ -603,10 +603,10 @@ function vDia(){
 function vClientes(){
   var D=S.data,f=S.fil;
   var tecs={};D.clientes.forEach(function(c){if(c.tecnico)tecs[c.tecnico]=1;});
-  $('view').innerHTML='<div class="ph"><div><h1>Clientes</h1><p id="cCount"></p></div><div class="act"><button class="btn gold" id="bNovo">'+ic('plus')+'Novo cliente</button></div></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Clientes</h1><p id="cCount"></p></div><div class="act"><span class="muted" style="font-size:12.5px">Cliente novo entra só pelo formulário (aba Novos).</span></div></div>'+
     '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="fQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
     '<select id="fTec"><option value="">Todos os técnicos</option>'+Object.keys(tecs).sort().map(function(t){return '<option'+(t===f.tec?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
-    '<select id="fSt">'+[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['excluido','Excluídos'],['','Todos']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div><div id="cAlta"></div>';
+    '<select id="fSt">'+[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['excluido','Excluídos'],['','Todos']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div>';
   function lista(){
     var q=f.q.toLowerCase();
     var list=D.clientes.filter(function(c){
@@ -617,24 +617,11 @@ function vClientes(){
       return true;}).sort(function(a,b){return (a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
     $('cCount').textContent=list.length+' cliente'+(list.length===1?'':'s')+(f.status==='ativo'?' ativos':'');
     $('cList').innerHTML=tblCli(list);bindRows($('cList'));
-    foraHub(q);
-  }
-  /* Busca também na base de clientes da Alta: quem não está no Hub aparece com o botão Cadastrar. */
-  function foraHub(q){
-    var el=$('cAlta');if(!el)return;
-    if(q.length<3||!S.baseOk){el.innerHTML='';return;}
-    var H=hubPorNome();
-    var r=buscaBase(q,S.baseOk,30).filter(function(it){return it.base&&!it.hub;}).slice(0,6);
-    el.innerHTML=r.length?'<div class="card" style="margin-top:14px"><h2 style="margin-bottom:4px">Na base de vendas da Alta, fora do Hub</h2><p class="muted" style="margin:0 0 8px">Clique para cadastrar já com os dados preenchidos.</p><div class="bsug" style="position:static;box-shadow:none">'+
-      r.map(function(it,i){return '<button type="button" data-b="'+i+'">'+'<span class="tag">+ Cadastrar</span>'+sugHtml(it)+'</button>';}).join('')+'</div></div>':'';
-    el.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){S._preBase=r[Number(b.dataset.b)].base;openFicha(null);};});
   }
   $('fQ').oninput=function(){f.q=this.value;lista();};
   $('fTec').onchange=function(){f.tec=this.value;lista();};
   $('fSt').onchange=function(){f.status=this.value;lista();};
-  $('bNovo').onclick=function(){openFicha(null);};
   lista();
-  carregarBase().then(function(b){S.baseOk=b;if(S.tab==='clientes'&&$('cAlta'))foraHub(f.q.toLowerCase());}).catch(function(){});
 }
 
 /* ---------- Painel ---------- */
