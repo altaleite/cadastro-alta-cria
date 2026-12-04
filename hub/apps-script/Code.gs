@@ -196,7 +196,7 @@ function doPost(e) {
       case 'recusar_candidato': return json_(adminOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(adminOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_(adminOnly_(user) || saveMembro_(user, req.membro));
-      case 'import_clientes': return json_(adminOnly_(user) || importClientes_(user, req.rows));
+      case 'import_clientes': return json_({ ok: false, error: 'Importação desativada: cliente novo só entra pelo formulário.' });
       case 'base_alta': return json_(baseAlta_(user));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
