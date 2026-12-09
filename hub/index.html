@@ -516,6 +516,10 @@ function start(){
     document.querySelectorAll('.adm').forEach(function(x){x.classList.toggle('hidden',d.user.perfil!=='admin');});
     badge(); index(); meuAv(); render();
     if(location.hash==='#novos'&&d.user.perfil==='admin')go('novos');
+    // Link direto vindo do "Leite no celular" (09/12/2026): #ficha=ID abre a ficha do cliente.
+    var dl=/^#ficha=(.+)$/.exec(location.hash||'');
+    if(dl){var fid=decodeURIComponent(dl[1]);if(S.data.byId&&S.data.byId[fid])openFicha(fid);else toast('Cliente não encontrado na sua lista do Hub.','alert');
+      try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
   });
 }
 function meuAv(){var me=S.session.email;$('uAv').innerHTML=avPessoa(S.session.nome,me);$('uAv').title='Trocar minha foto';$('uAv').onclick=function(){trocarFoto(me);};}
