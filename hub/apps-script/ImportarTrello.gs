@@ -101,14 +101,19 @@ function importTrello_(user, req) {
     // dados.trello nos clientes existentes (mantém o resto do JSON)
     var h = cliSh.getRange(1, 1, 1, cliSh.getLastColumn()).getDisplayValues()[0];
     var colDados = h.indexOf('dados') + 1;
-    if (colDados > 0) {
+    if (colDados > 0 && dadosAtualizar.length) {
+      var last = cliSh.getLastRow();
+      var col = cliSh.getRange(2, colDados, last - 1, 1);
+      var vals = col.getDisplayValues();
       dadosAtualizar.forEach(function (id) {
         var c = porId[id], d = {};
         try { d = c.dados ? JSON.parse(c.dados) : {}; } catch (e) { d = { anterior: c.dados }; }
         if (typeof d !== 'object' || d === null || Array.isArray(d)) d = { anterior: d };
         d.trello = extra[id];
-        cliSh.getRange(c._row, colDados).setNumberFormat('@').setValue(JSON.stringify(d));
+        vals[c._row - 2][0] = JSON.stringify(d);
       });
+      col.setNumberFormat('@');
+      col.setValues(vals);
     }
 
     log_(user.email, 'import_trello', JSON.stringify(resumo));
