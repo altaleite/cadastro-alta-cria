@@ -587,7 +587,7 @@ function index(){
   D.notas=D.notas||[];D.prospectos=D.prospectos||[];D.documentos=D.documentos||[];D.questionarios=D.questionarios||{};D.notasPor={};
   D.clientes.forEach(function(c){D.byId[c.id]=c;D.acoesPor[c.id]=[];D.notasPor[c.id]=[];});
   D.notas.forEach(function(n){(D.notasPor[n.clienteId]=D.notasPor[n.clienteId]||[]).push(n);});
-  Object.keys(D.notasPor).forEach(function(k){D.notasPor[k].sort(function(a,b){return (b.data||'').localeCompare(a.data||'')||(b.criadoEm||'').localeCompare(a.criadoEm||'');});});
+  Object.keys(D.notasPor).forEach(function(k){D.notasPor[k].sort(function(a,b){var ta=/^trello-desc-/.test(a.id||'')?1:0,tb=/^trello-desc-/.test(b.id||'')?1:0;return (tb-ta)||(b.data||'').localeCompare(a.data||'')||(b.criadoEm||'').localeCompare(a.criadoEm||'');});});
   D.acoes.forEach(function(a){(D.acoesPor[a.clienteId]=D.acoesPor[a.clienteId]||[]).push(a);});
   Object.keys(D.acoesPor).forEach(function(k){D.acoesPor[k].sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:(a.criadoEm<b.criadoEm?1:-1);});});
 }
