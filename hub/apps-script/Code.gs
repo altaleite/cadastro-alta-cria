@@ -42,31 +42,58 @@ var MAX_CODE_REQUESTS = 5;       // por e-mail, a cada 15 min
 var MAX_CODE_ATTEMPTS = 5;       // tentativas de digitar o código
 var MAX_FILE_MB = 10;
 
+// Quem vê o quê (e-mails em minúsculas). No GitHub ficam vazios; a cópia com os e-mails
+// fica nos arquivos do projeto. Lista vazia = vale para todos os admins (comportamento antigo).
+// ACESSO_TODOS: veem todos os clientes (com filtro por técnico) e aprovam a aba Novos.
+// ACESSO_DONO: únicos que veem o Painel da equipe e a aba Equipe.
+// Os demais (técnicos e admins fora da lista) veem só os clientes e prospectos da própria carteira.
+var ACESSO_TODOS = [];
+var ACESSO_DONO = [];
+
+// Planilha Cadastros, aba "Respostas_26": controle do questionário online (última resposta por código).
+var QUESTIONARIO_GID = 86808134;
+
+// Tipos de ação na ordem em que aparecem no "Registrar ação" (14/12/2026).
 var TIPOS_ACAO = [
-  'Reunião Alta CRIA TÁ ON',
+  'Visita presencial',
+  'Reunião Alta CRIA tá-on',
   'Relatório individual enviado',
-  'Coleta de dados recebida',
-  'Questionário enviado',
-  'Visita',
-  'Contato (WhatsApp/telefone)',
-  'Outro'
+  'Questionário respondido',
+  'Outras ações'
 ];
+// Nomes antigos continuam valendo: são lidos com o nome novo. Coleta e Contato saíram da lista,
+// mas o que já foi lançado com eles continua na linha do tempo.
+var TIPOS_LEGADO = {
+  'Reunião Alta CRIA TÁ ON': 'Reunião Alta CRIA tá-on',
+  'Visita': 'Visita presencial',
+  'Outro': 'Outras ações'
+};
+var MAX_DOC_MB = 20;
 
 var SHEETS = {
   Equipe: ['email', 'nome', 'perfil', 'ativo', 'criadoEm', 'foto'],
   Clientes: ['id', 'cliente', 'fazenda', 'municipio', 'estado', 'regional', 'tecnico', 'tecnicoEmail',
     'status', 'vip', 'altaIntegra', 'vacasLact', 'leiteDia', 'contato1', 'tel1', 'cargo1', 'contato2',
     'tel2', 'cargo2', 'email', 'cpfCnpj', 'entrada', 'saidaEm', 'motivoSaida', 'obs', 'notas', 'dados',
-    'atualizadoEm', 'atualizadoPor'],
+    'atualizadoEm', 'atualizadoPor', 'contatos'],
   Acoes: ['id', 'data', 'clienteId', 'tipo', 'ciclo', 'participantes', 'resumo', 'anexos', 'autorEmail',
-    'autorNome', 'criadoEm', 'excluido'],
+    'autorNome', 'criadoEm', 'excluido', 'detalhes'],
+  // Uma linha = um card de nota na ficha do cliente. origem: hub | trello | observacao | notas antigas
+  Notas: ['id', 'clienteId', 'data', 'texto', 'autorEmail', 'autorNome', 'origem', 'criadoEm', 'excluido'],
+  // status: aberto | formulario (link do formulário enviado) | sem_interesse | convertido
+  Prospectos: ['id', 'nome', 'fazenda', 'telefone', 'municipio', 'estado', 'regional', 'distrital', 'cpfCnpj',
+    'origem', 'tecnico', 'tecnicoEmail', 'status', 'motivo', 'obs', 'statusEm', 'criadoEm', 'criadoPor',
+    'atualizadoEm', 'atualizadoPor'],
+  Documentos: ['id', 'nome', 'descricao', 'fileId', 'arquivo', 'mime', 'tamanho', 'criadoEm', 'criadoPor', 'excluido'],
   Log: ['quando', 'email', 'acao', 'detalhe']
 };
 
 // Campos do cliente que a equipe pode editar pela ficha.
 var CLIENTE_EDITAVEIS = ['cliente', 'fazenda', 'municipio', 'estado', 'regional', 'tecnico', 'tecnicoEmail',
   'vip', 'altaIntegra', 'vacasLact', 'leiteDia', 'contato1', 'tel1', 'cargo1', 'contato2', 'tel2', 'cargo2',
-  'email', 'cpfCnpj', 'entrada', 'obs', 'notas'];
+  'email', 'cpfCnpj', 'entrada', 'obs', 'notas', 'contatos'];
+// Chaves de "dados" que a ficha pode gravar ao ligar o titular à base de vendas da Alta.
+var DADOS_BASE = ['distrital', 'gerReg', 'vendedor', 'perfil', 'ultCompra', 'origem'];
 
 /* ======================= SETUP ======================= */
 
@@ -182,6 +209,7 @@ function doPost(e) {
     var user = auth_(req.token);
     if (!user) return json_({ ok: false, error: 'sessao', message: 'Sessão expirada ou acesso removido. Entre de novo.' });
 
+    garantirEsquema_();
     switch (a) {
       case 'bootstrap': return json_(bootstrap_(user));
       case 'save_cliente': return json_(saveCliente_(user, req.cliente));
@@ -189,13 +217,18 @@ function doPost(e) {
       case 'delete_acao': return json_(deleteAcao_(user, req.id));
       case 'upload_anexo': return json_(uploadAnexo_(user, req));
       case 'get_anexo': return json_(getAnexo_(user, req.fileId));
+      case 'add_nota': return json_(addNota_(user, req.nota));
+      case 'delete_nota': return json_(deleteNota_(user, req.id));
+      case 'save_prospecto': return json_(saveProspecto_(user, req.prospecto));
+      case 'upload_documento': return json_(todosOnly_(user) || uploadDocumento_(user, req));
+      case 'delete_documento': return json_(todosOnly_(user) || deleteDocumento_(user, req.id));
       case 'painel_dados': return json_(painelDados_(user));
       case 'clientes_dash': return json_(clientesDash_(user));
       case 'save_foto': return json_(saveFoto_(user, req.email, req.foto));
-      case 'aprovar_candidato': return json_(adminOnly_(user) || aprovarCandidato_(user, req));
-      case 'recusar_candidato': return json_(adminOnly_(user) || recusarCandidato_(user, req));
-      case 'list_equipe': return json_(adminOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
-      case 'save_membro': return json_(adminOnly_(user) || saveMembro_(user, req.membro));
+      case 'aprovar_candidato': return json_(todosOnly_(user) || aprovarCandidato_(user, req));
+      case 'recusar_candidato': return json_(todosOnly_(user) || recusarCandidato_(user, req));
+      case 'list_equipe': return json_(donoOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
+      case 'save_membro': return json_(donoOnly_(user) || saveMembro_(user, req.membro));
       case 'import_clientes': return json_({ ok: false, error: 'Importação desativada: cliente novo só entra pelo formulário.' });
       case 'base_alta': return json_(baseAlta_(user));
       default: return json_({ ok: false, error: 'ação desconhecida' });
@@ -219,10 +252,18 @@ function membro_(email) {
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i].email).trim().toLowerCase() === email && String(rows[i].ativo).toUpperCase() !== 'NAO'
         && String(rows[i].ativo).toUpperCase() !== 'NÃO') {
-      return { email: email, nome: rows[i].nome, perfil: rows[i].perfil === 'admin' ? 'admin' : 'equipe' };
+      var perfil = rows[i].perfil === 'admin' ? 'admin' : 'equipe';
+      return { email: email, nome: rows[i].nome, perfil: perfil,
+        todos: naLista_(ACESSO_TODOS, email, perfil), dono: naLista_(ACESSO_DONO, email, perfil) };
     }
   }
   return null;
+}
+
+// Lista vazia = vale para os admins (como era antes de 14/12/2026).
+function naLista_(lista, email, perfil) {
+  var l = (lista || []).map(function (e) { return String(e).trim().toLowerCase(); }).filter(String);
+  return l.length ? l.indexOf(email) >= 0 : perfil === 'admin';
 }
 
 function requestCode_(email) {
@@ -268,7 +309,7 @@ function verifyCode_(email, code) {
   var expires = Date.now() + SESSION_DAYS * 864e5;
   var payload = email + '|' + expires;
   log_(email, 'login', '');
-  return { ok: true, token: b64_(payload) + '.' + sign_(payload), email: email, expires: expires, nome: m.nome, perfil: m.perfil };
+  return { ok: true, token: b64_(payload) + '.' + sign_(payload), email: email, expires: expires, nome: m.nome, perfil: m.perfil, todos: m.todos, dono: m.dono };
 }
 
 function auth_(token) {
@@ -284,6 +325,33 @@ function auth_(token) {
 
 function adminOnly_(user) {
   return user.perfil === 'admin' ? null : { ok: false, error: 'Só administradores.' };
+}
+function todosOnly_(user) {
+  return user.todos ? null : { ok: false, error: 'Sem permissão para esta tela.' };
+}
+function donoOnly_(user) {
+  return user.dono ? null : { ok: false, error: 'Sem permissão para esta tela.' };
+}
+
+/* ======================= CARTEIRA ======================= */
+// Técnico (e admin fora de ACESSO_TODOS) vê só os clientes em que é o responsável.
+// Liga pelo e-mail e, nos clientes importados sem e-mail, pelo nome.
+function nomeChave_(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function doTecnico_(user, c) {
+  var em = String(c.tecnicoEmail || '').trim().toLowerCase();
+  if (em) return em === user.email;
+  return !!c.tecnico && nomeChave_(c.tecnico) === nomeChave_(user.nome);
+}
+function clientesVisiveis_(user) {
+  var rows = readRows_('Clientes');
+  return user.todos ? rows : rows.filter(function (c) { return doTecnico_(user, c); });
+}
+function podeCliente_(user, clienteId) {
+  if (user.todos) return true;
+  var id = String(clienteId);
+  return readRows_('Clientes').some(function (c) { return c.id === id && doTecnico_(user, c); });
 }
 
 function sign_(s) {
@@ -316,20 +384,140 @@ function readRows_(name) {
   return out;
 }
 
+// Monta a linha na ordem real do cabeçalho da aba (não depende da ordem de SHEETS).
+var HEAD_CACHE_ = {};
+function cabecalho_(name) {
+  if (!HEAD_CACHE_[name]) {
+    var sh = sheet_(name);
+    HEAD_CACHE_[name] = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getDisplayValues()[0];
+  }
+  return HEAD_CACHE_[name];
+}
 function rowArray_(name, obj) {
-  return SHEETS[name].map(function (k) { return obj[k] == null ? '' : String(obj[k]); });
+  return cabecalho_(name).map(function (k) { return obj[k] == null ? '' : String(obj[k]); });
+}
+function appendObj_(name, obj) {
+  var sh = sheet_(name);
+  var arr = rowArray_(name, obj);
+  var r = sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, arr.length).setNumberFormat('@').setValues([arr]);
+  return r;
 }
 
+// Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
+var ESQUEMA_VERSAO = '2026-12-14';
+function garantirEsquema_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
+    var ss = SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
+    Object.keys(SHEETS).forEach(function (name) {
+      var sh = ss.getSheetByName(name);
+      if (!sh) {
+        sh = ss.insertSheet(name);
+        sh.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold');
+        sh.setFrozenRows(1);
+        sh.getRange(1, 1, sh.getMaxRows(), SHEETS[name].length).setNumberFormat('@');
+        return;
+      }
+      var h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getDisplayValues()[0];
+      SHEETS[name].forEach(function (k) {
+        if (h.indexOf(k) < 0) {
+          var col = h.filter(String).length + 1;
+          if (col > sh.getMaxColumns()) sh.insertColumnAfter(sh.getMaxColumns());
+          sh.getRange(1, col).setValue(k).setFontWeight('bold');
+          sh.getRange(1, col, sh.getMaxRows(), 1).setNumberFormat('@');
+          h[col - 1] = k;
+        }
+      });
+    });
+    HEAD_CACHE_ = {};
+    migrarNotas_();
+    props.setProperty('ESQUEMA', ESQUEMA_VERSAO);
+  } finally { lock.releaseLock(); }
+}
+
+// Observações e o texto antigo da coluna "notas" viram cards na aba Notas (uma vez).
+function migrarNotas_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('NOTAS_MIGRADAS')) return;
+  var ja = {};
+  readRows_('Notas').forEach(function (n) { ja[n.id] = 1; });
+  var novas = [];
+  readRows_('Clientes').forEach(function (c) {
+    var data = String(c.atualizadoEm || '').slice(0, 10) || nowIso_().slice(0, 10);
+    [['obs', 'observacao', 'Observação do cadastro'], ['notas', 'notas antigas', 'Notas antigas']].forEach(function (m) {
+      var t = String(c[m[0]] || '').trim();
+      if (!t || t === '.' || t === '-') return;
+      var id = 'mig-' + m[0] + '-' + c.id;
+      if (ja[id]) return;
+      novas.push({ id: id, clienteId: c.id, data: data, texto: t, autorEmail: '', autorNome: m[2], origem: m[1], criadoEm: nowIso_(), excluido: '' });
+    });
+  });
+  if (novas.length) {
+    var sh = sheet_('Notas');
+    var arr = novas.map(function (n) { return rowArray_('Notas', n); });
+    sh.getRange(sh.getLastRow() + 1, 1, arr.length, arr[0].length).setNumberFormat('@').setValues(arr);
+  }
+  props.setProperty('NOTAS_MIGRADAS', nowIso_() + ' (' + novas.length + ')');
+  log_('sistema', 'notas_migradas', novas.length + ' notas');
+}
+
+function tipoAtual_(t) { return TIPOS_LEGADO[t] || t; }
+
 function bootstrap_(user) {
-  var clientes = readRows_('Clientes').map(function (c) { delete c._row; return c; });
-  var acoes = readRows_('Acoes').filter(function (a) { return a.excluido !== 'SIM'; })
-    .map(function (a) { delete a._row; return a; });
+  var clientes = clientesVisiveis_(user).map(function (c) { delete c._row; return c; });
+  var ids = {};
+  clientes.forEach(function (c) { ids[c.id] = 1; });
+  var acoes = readRows_('Acoes').filter(function (a) { return a.excluido !== 'SIM' && ids[a.clienteId]; })
+    .map(function (a) { delete a._row; a.tipo = tipoAtual_(a.tipo); return a; });
+  var notas = readRows_('Notas').filter(function (n) { return n.excluido !== 'SIM' && ids[n.clienteId]; })
+    .map(function (n) { delete n._row; return n; });
+  var prospectos = readRows_('Prospectos').filter(function (p) {
+    return user.todos || String(p.tecnicoEmail).toLowerCase() === user.email || String(p.criadoPor).toLowerCase() === user.email;
+  }).map(function (p) { delete p._row; return p; });
+  var documentos = readRows_('Documentos').filter(function (d) { return d.excluido !== 'SIM'; })
+    .map(function (d) { delete d._row; return d; });
   var equipe = readRows_('Equipe').filter(function (r) { return String(r.ativo).toUpperCase() === 'SIM'; })
     .map(function (r) { return { email: r.email, nome: r.nome, perfil: r.perfil, foto: r.foto || '' }; });
-  var out = { ok: true, user: user, clientes: clientes, acoes: acoes, equipe: equipe, tipos: TIPOS_ACAO };
-  if (user.perfil === 'admin') {
+  var quest = {};
+  try {
+    var q = questionarios_();
+    Object.keys(q).forEach(function (k) { if (ids[k]) quest[k] = q[k]; });
+  } catch (e) { quest = {}; }
+  var out = { ok: true, user: user, clientes: clientes, acoes: acoes, notas: notas, prospectos: prospectos,
+    documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO };
+  if (user.todos) {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
   }
+  return out;
+}
+
+// Última resposta do questionário online por código do cliente (aba Respostas_26 da planilha Cadastros).
+function questionarios_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('quest');
+  if (hit) return JSON.parse(hit);
+  var sh = null;
+  SpreadsheetApp.openById(CADASTROS_SHEET_ID).getSheets().forEach(function (s) { if (s.getSheetId() === QUESTIONARIO_GID) sh = s; });
+  var out = {};
+  if (sh) {
+    var v = sh.getDataRange().getDisplayValues();
+    var h = v[0].map(function (x) { return String(x).trim(); });
+    var cCod = h.indexOf('codigoAcesso'), cTs = h.indexOf('timestamp');
+    if (cCod >= 0 && cTs >= 0) {
+      for (var i = 1; i < v.length; i++) {
+        var cod = String(v[i][cCod] || '').trim();
+        var m = String(v[i][cTs] || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (!cod || !m) continue;
+        var iso = m[3] + '-' + m[2] + '-' + m[1];
+        if (!out[cod] || out[cod] < iso) out[cod] = iso;
+      }
+    }
+  }
+  cache.put('quest', JSON.stringify(out), 600);
   return out;
 }
 
@@ -419,7 +607,12 @@ function aprovarCandidato_(user, req) {
       Object.keys(b.dados || {}).forEach(function (k) { if (b.dados[k] !== '' && b.dados[k] != null) dd[k] = String(b.dados[k]); });
       cli.dados = JSON.stringify(dd);
     }
-    sheet_('Clientes').appendRow(rowArray_('Clientes', cli));
+    var cts = [[r['Whats 1'], r['Cargo Whats 1'], r['Número Whats 1']], [r['Whats 2'], r['Cargo Whats 2'], r['Número Whats 2']]]
+      .filter(function (x) { return (x[0] && x[0] !== '.') || (x[2] && x[2] !== '.'); })
+      .map(function (x) { return { nome: x[0] || '', funcao: x[1] || '', tel: x[2] || '', email: '' }; });
+    if (r['E-mail proprietário']) cts.push({ nome: r['Proprietário'] || 'Proprietário', funcao: 'Proprietário', tel: '', email: r['E-mail proprietário'] });
+    cli.contatos = JSON.stringify(cts);
+    appendObj_('Clientes', cli);
     // mantém a planilha de cadastros coerente com o fluxo antigo
     if (!String(r['Código'] || '').trim()) setCelula_(c, 'Código', id);
     setCelula_(c, 'Status', 'validado');
@@ -469,8 +662,29 @@ function saveCliente_(user, c) {
       rows.forEach(function (r) { var n = Number(r.id); if (n > maxId) maxId = n; });
       cur = { id: c.id ? String(c.id) : String(maxId + 1), status: 'ativo', dados: '{}' };
     }
+    if (!podeCliente_(user, cur.id)) return { ok: false, error: 'Este cliente não está na sua carteira.' };
     var before = JSON.stringify(cur);
+    if (Array.isArray(c.contatos)) {
+      // Lista de contatos da fazenda; os dois primeiros continuam espelhados em contato1/2 (o dash lê de lá).
+      var lst = c.contatos.map(function (x) {
+        return { nome: String(x.nome || '').trim(), funcao: String(x.funcao || '').trim(), tel: String(x.tel || '').trim(), email: String(x.email || '').trim() };
+      }).filter(function (x) { return x.nome || x.tel || x.email; });
+      c.contatos = JSON.stringify(lst);
+      var a1 = lst[0] || {}, a2 = lst[1] || {};
+      c.contato1 = a1.nome || ''; c.tel1 = a1.tel || ''; c.cargo1 = a1.funcao || '';
+      c.contato2 = a2.nome || ''; c.tel2 = a2.tel || ''; c.cargo2 = a2.funcao || '';
+      if (c.email === undefined) c.email = lst.map(function (x) { return x.email; }).filter(String).join('; ');
+    }
+    ['vacasLact', 'leiteDia'].forEach(function (k) { if (c[k] !== undefined) c[k] = String(c[k]).replace(/\D/g, ''); });
+    if (c.tecnicoEmail !== undefined && !user.todos && user.perfil !== 'admin') { delete c.tecnicoEmail; delete c.tecnico; }
     CLIENTE_EDITAVEIS.forEach(function (k) { if (c[k] !== undefined) cur[k] = c[k]; });
+    // Titular escolhido na base de vendas da Alta: guarda distrital, vendedor etc. em "dados" (o dash lê daqui).
+    if (!isNew && c.dados && typeof c.dados === 'object') {
+      var d0 = {};
+      try { d0 = JSON.parse(cur.dados || '{}'); } catch (e) {}
+      DADOS_BASE.forEach(function (k) { if (c.dados[k] !== '' && c.dados[k] != null) d0[k] = String(c.dados[k]); });
+      cur.dados = JSON.stringify(d0);
+    }
     // Cliente novo escolhido na base da Alta: guarda distrital, vendedor etc. em "dados" (o dash lê daqui).
     if (isNew && c.dados && typeof c.dados === 'object') {
       var dd = {};
@@ -494,13 +708,21 @@ function saveCliente_(user, c) {
 
 function addAcao_(user, a) {
   if (!a || !a.clienteId || !a.tipo || !a.data) return { ok: false, error: 'Informe cliente, tipo e data.' };
+  if (!podeCliente_(user, a.clienteId)) return { ok: false, error: 'Este cliente não está na sua carteira.' };
+  var part = a.participantes;
+  if (Array.isArray(part)) {
+    part = part.map(function (p) { return { nome: String(p.nome || '').trim(), funcao: String(p.funcao || '').trim() }; })
+      .filter(function (p) { return p.nome || p.funcao; });
+    part = part.length ? JSON.stringify(part) : '';
+  }
+  var det = a.detalhes && typeof a.detalhes === 'object' ? JSON.stringify(a.detalhes) : String(a.detalhes || '');
   var obj = {
-    id: Utilities.getUuid(), data: a.data, clienteId: a.clienteId, tipo: a.tipo, ciclo: a.ciclo || '',
-    participantes: a.participantes || '', resumo: a.resumo || '', anexos: JSON.stringify(a.anexos || []),
-    autorEmail: user.email, autorNome: user.nome, criadoEm: nowIso_(), excluido: ''
+    id: Utilities.getUuid(), data: a.data, clienteId: a.clienteId, tipo: tipoAtual_(a.tipo), ciclo: a.ciclo || '',
+    participantes: part || '', resumo: a.resumo || '', anexos: JSON.stringify(a.anexos || []),
+    autorEmail: user.email, autorNome: user.nome, criadoEm: nowIso_(), excluido: '', detalhes: det
   };
-  sheet_('Acoes').appendRow(rowArray_('Acoes', obj));
-  log_(user.email, 'acao_nova', a.clienteId + ' ' + a.tipo);
+  appendObj_('Acoes', obj);
+  log_(user.email, 'acao_nova', a.clienteId + ' ' + obj.tipo);
   return { ok: true, acao: obj };
 }
 
@@ -527,6 +749,7 @@ function clienteFolder_(clienteId) {
 
 function uploadAnexo_(user, req) {
   if (!req.clienteId || !req.nome || !req.base64) return { ok: false, error: 'arquivo inválido' };
+  if (!podeCliente_(user, req.clienteId)) return { ok: false, error: 'Este cliente não está na sua carteira.' };
   var bytes = Utilities.base64Decode(req.base64);
   if (bytes.length > MAX_FILE_MB * 1024 * 1024) return { ok: false, error: 'Arquivo acima de ' + MAX_FILE_MB + ' MB.' };
   var blob = Utilities.newBlob(bytes, req.mime || 'application/octet-stream', req.nome);
@@ -572,7 +795,7 @@ function saveMembro_(user, m) {
 // Caminho antigo (sessão do Hub no navegador). O caminho principal agora é o servidor de
 // login dos dashs, que lê a aba Clientes desta planilha e entrega já cortado por carteira.
 function clientesDash_(user) {
-  var clientes = readRows_('Clientes').map(function (c) { delete c._row; delete c.notas; return c; });
+  var clientes = clientesVisiveis_(user).map(function (c) { delete c._row; delete c.notas; return c; });
   return { ok: true, clientes: clientes, em: nowIso_() };
 }
 
@@ -623,10 +846,100 @@ function importClientes_(user, rows) {
         novos.push(rowArray_('Clientes', r));
       }
     });
-    if (novos.length) sh.getRange(sh.getLastRow() + 1, 1, novos.length, SHEETS.Clientes.length).setValues(novos);
+    if (novos.length) sh.getRange(sh.getLastRow() + 1, 1, novos.length, novos[0].length).setValues(novos);
     log_(user.email, 'import_clientes', novos.length + ' novos, ' + atual + ' atualizados');
     return { ok: true, novos: novos.length, atualizados: atual };
   } finally { lock.releaseLock(); }
+}
+
+/* ======================= NOTAS ======================= */
+// Cada nota é um card na ficha do cliente (aba Notas). Quem escreveu ou um admin pode apagar.
+function addNota_(user, n) {
+  if (!n || !n.clienteId || !String(n.texto || '').trim()) return { ok: false, error: 'Escreva a nota.' };
+  if (!podeCliente_(user, n.clienteId)) return { ok: false, error: 'Este cliente não está na sua carteira.' };
+  var obj = { id: Utilities.getUuid(), clienteId: String(n.clienteId), data: n.data || nowIso_().slice(0, 10),
+    texto: String(n.texto).trim(), autorEmail: user.email, autorNome: user.nome, origem: 'hub', criadoEm: nowIso_(), excluido: '' };
+  appendObj_('Notas', obj);
+  log_(user.email, 'nota_nova', obj.clienteId);
+  return { ok: true, nota: obj };
+}
+function deleteNota_(user, id) {
+  var rows = readRows_('Notas');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].id !== id) continue;
+    if (rows[i].autorEmail !== user.email && user.perfil !== 'admin' && !user.todos) return { ok: false, error: 'Só quem escreveu ou um admin pode apagar.' };
+    sheet_('Notas').getRange(rows[i]._row, cabecalho_('Notas').indexOf('excluido') + 1).setValue('SIM');
+    log_(user.email, 'nota_excluida', id);
+    return { ok: true };
+  }
+  return { ok: false, error: 'Nota não encontrada.' };
+}
+
+/* ======================= PROSPECTOS ======================= */
+// Fazendas em conversa para entrar no Alta CRIA. Quem topar segue o formulário normal (aba Novos).
+var PROSP_CAMPOS = ['nome', 'fazenda', 'telefone', 'municipio', 'estado', 'regional', 'distrital', 'cpfCnpj', 'origem', 'obs'];
+var PROSP_STATUS = ['aberto', 'formulario', 'sem_interesse', 'convertido'];
+function saveProspecto_(user, p) {
+  if (!p) return { ok: false, error: 'sem dados' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var rows = readRows_('Prospectos'), cur = null;
+    if (p.id) rows.forEach(function (r) { if (r.id === String(p.id)) cur = r; });
+    if (p.id && !cur) return { ok: false, error: 'Prospecto não encontrado.' };
+    if (cur && !user.todos && String(cur.tecnicoEmail).toLowerCase() !== user.email && String(cur.criadoPor).toLowerCase() !== user.email)
+      return { ok: false, error: 'Este prospecto é de outro técnico.' };
+    var isNew = !cur;
+    if (isNew) {
+      if (!String(p.nome || '').trim() && !String(p.fazenda || '').trim()) return { ok: false, error: 'Informe o nome do contato ou da fazenda.' };
+      cur = { id: Utilities.getUuid(), status: 'aberto', criadoEm: nowIso_(), criadoPor: user.email, tecnico: user.nome, tecnicoEmail: user.email, statusEm: nowIso_() };
+    }
+    PROSP_CAMPOS.forEach(function (k) { if (p[k] !== undefined) cur[k] = String(p[k] == null ? '' : p[k]).trim(); });
+    if (p.tecnicoEmail !== undefined && user.todos) {
+      var t = membro_(p.tecnicoEmail);
+      cur.tecnicoEmail = t ? t.email : ''; cur.tecnico = t ? t.nome : '';
+    }
+    if (p.status !== undefined && PROSP_STATUS.indexOf(p.status) >= 0 && p.status !== cur.status) {
+      cur.status = p.status; cur.statusEm = nowIso_();
+      if (p.motivo !== undefined) cur.motivo = String(p.motivo || '').trim();
+    }
+    cur.atualizadoEm = nowIso_(); cur.atualizadoPor = user.email;
+    if (isNew) appendObj_('Prospectos', cur);
+    else { var arr = rowArray_('Prospectos', cur); sheet_('Prospectos').getRange(cur._row, 1, 1, arr.length).setNumberFormat('@').setValues([arr]); }
+    log_(user.email, isNew ? 'prospecto_novo' : 'prospecto_editado', cur.id + ' ' + cur.status + ' ' + (cur.fazenda || cur.nome));
+    delete cur._row;
+    return { ok: true, prospecto: cur };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= DOCUMENTOS ======================= */
+// Arquivos do programa para a equipe baixar (planilha de coleta, consulta SQL do Ideagri, apresentação...).
+function documentosFolder_() {
+  var root = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER_ID'));
+  var it = root.getFoldersByName('documentos');
+  return it.hasNext() ? it.next() : root.createFolder('documentos');
+}
+function uploadDocumento_(user, req) {
+  if (!req.arquivo || !req.base64) return { ok: false, error: 'Escolha o arquivo.' };
+  var bytes = Utilities.base64Decode(req.base64);
+  if (bytes.length > MAX_DOC_MB * 1024 * 1024) return { ok: false, error: 'Arquivo acima de ' + MAX_DOC_MB + ' MB.' };
+  var blob = Utilities.newBlob(bytes, req.mime || 'application/octet-stream', req.arquivo);
+  var f = documentosFolder_().createFile(blob);
+  var obj = { id: Utilities.getUuid(), nome: String(req.nome || req.arquivo).trim(), descricao: String(req.descricao || '').trim(),
+    fileId: f.getId(), arquivo: req.arquivo, mime: blob.getContentType(), tamanho: bytes.length, criadoEm: nowIso_(), criadoPor: user.nome || user.email, excluido: '' };
+  appendObj_('Documentos', obj);
+  log_(user.email, 'documento_novo', obj.nome);
+  return { ok: true, documento: obj };
+}
+function deleteDocumento_(user, id) {
+  var rows = readRows_('Documentos');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].id !== id) continue;
+    sheet_('Documentos').getRange(rows[i]._row, cabecalho_('Documentos').indexOf('excluido') + 1).setValue('SIM');
+    try { DriveApp.getFileById(rows[i].fileId).setTrashed(true); } catch (e) {}
+    log_(user.email, 'documento_excluido', rows[i].nome);
+    return { ok: true };
+  }
+  return { ok: false, error: 'Documento não encontrado.' };
 }
 
 /* ======================= BASE DE CLIENTES DA ALTA ======================= */
