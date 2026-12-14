@@ -198,6 +198,7 @@ function doPost(e) {
       case 'save_membro': return json_(adminOnly_(user) || saveMembro_(user, req.membro));
       case 'import_clientes': return json_({ ok: false, error: 'Importação desativada: cliente novo só entra pelo formulário.' });
       case 'base_alta': return json_(baseAlta_(user));
+      case 'import_trello': return json_(adminOnly_(user) || importTrello_(user, req));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
   } catch (err) {
