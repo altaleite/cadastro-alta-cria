@@ -992,7 +992,7 @@ function ligarNova(c){
     var t=nova.tipo,h='',data='<div class="field" style="max-width:240px"><label for="aData">Data</label><input type="date" id="aData" value="'+esc(nova.data||today())+'"></div>';
     var salvar='<div style="display:flex;gap:10px;margin-top:16px;align-items:center"><button class="btn gold" id="aSave">'+ic('check')+'Salvar</button><span class="err" id="aErr" style="margin:0"></span></div>';
     if(t==='Visita presencial')h=data+partHtml()+'<div class="field"><label for="aRes">Resumo da visita</label><textarea id="aRes" placeholder="O que foi visto e conversado">'+esc(nova.resumo)+'</textarea></div><div class="field"><label for="aPts">Principais pontos de atenção</label><textarea id="aPts" placeholder="O que precisa de acompanhamento">'+esc(nova.pontos)+'</textarea></div>'+anexoHtml('Anexar fotos ou relatório')+salvar;
-    else if(t==='Reunião Alta CRIA tá-on')h=data+partHtml()+anexoHtml('Anexar apresentação ou lista de presença')+salvar;
+    else if(t==='Reunião Alta CRIA tá-on')h=data+partHtml()+'<div class="field"><label for="aRes">Principais pontos discutidos</label><textarea id="aRes" placeholder="O que foi apresentado e conversado na reunião">'+esc(nova.resumo)+'</textarea></div>'+anexoHtml('Anexar apresentação ou lista de presença')+salvar;
     else if(t==='Relatório individual enviado')h=data+anexoHtml('Anexar o relatório enviado')+salvar;
     else if(t==='Questionário respondido'){var q=(D.questionarios||{})[c.id];
       h='<div class="qinfo">'+(q?'Último questionário respondido em <b>'+fmtD(q)+'</b>.':'Ainda não há resposta deste cliente no controle do questionário online.')+'<div class="muted" style="font-size:12.5px;margin-top:6px">A data vem sozinha do controle de preenchimento do formulário online (planilha Cadastros, aba Respostas_26), pelo código '+esc(c.id)+'. Não precisa registrar.</div></div>';}
@@ -1021,7 +1021,7 @@ function ligarNova(c){
       var part=nova.part.map(function(p){return {nome:p.nome.trim(),funcao:p.funcao.trim()};}).filter(function(p){return p.nome||p.funcao;});
       var a={clienteId:c.id,tipo:t,data:nova.data,participantes:part,resumo:(nova.resumo||'').trim()};
       if(t==='Visita presencial'&&nova.pontos.trim())a.detalhes={pontos:nova.pontos.trim()};
-      if(t!=='Visita presencial')a.resumo='';
+      if(t!=='Visita presencial'&&t!=='Reunião Alta CRIA tá-on')a.resumo='';
       pedidos=[a];
     }
     b.disabled=true;b.innerHTML=nova.files.length?'Enviando anexos…':'Salvando…';
