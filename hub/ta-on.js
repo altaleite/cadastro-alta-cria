@@ -23,7 +23,7 @@ var COR='#002060', DUR=50;
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 var SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 
-var H, st={cid:'',data:'',hi:'09:00',hf:'09:50',fundo:'',msg:'confirma',q:''};
+var H, st={cid:'',data:'',hi:'09:00',hf:'09:50',fundo:'',msg:'confirma',q:'',ov:{},corpo:null};
 
 function $(id){return document.getElementById(id);}
 function esc(s){return H.esc(s);}
@@ -101,12 +101,12 @@ function desenhar(){
   var c=cli(), fd=F(st.fundo);
   var ctx=cv.getContext('2d');
   if(!fd){ctx.fillStyle='#EEF2F8';ctx.fillRect(0,0,1080,1080);ctx.fillStyle=COR;ctx.font=fonte(36,true);ctx.textAlign='center';ctx.fillText('Escolha a arte do técnico',540,540);ctx.textAlign='left';return Promise.resolve();}
-  var rows=[['Fazenda:',c?(c.fazenda||''):''],['Cliente:',c?(c.cliente||''):''],['Data:',dImg(st.data)],['Horário:',st.hi&&st.hf?st.hi+' às '+st.hf:'']];
+  var rows=LINHAS.map(function(l){return [l[1]+':',val(l[0])];}).filter(function(r){return String(r[1]).trim();});
   var p=(document.fonts&&document.fonts.load)?Promise.all([document.fonts.load(fonte(29,true)),document.fonts.load(fonte(29,false))]).catch(function(){}):Promise.resolve();
   return p.then(function(){return carregar(fd.f);}).then(function(img){
     ctx.drawImage(img,0,0,1080,1080);
     var px=29,blocos,tot;
-    for(;px>=20;px--){blocos=rows.map(function(r){return linhas(ctx,r[0],r[1],fd.w,px);});tot=blocos.reduce(function(s,b){return s+b.l.length;},0);if(tot*px*1.32<=280)break;}
+    for(;px>=20;px--){blocos=rows.map(function(r){return linhas(ctx,r[0],r[1],fd.w,px);});tot=blocos.reduce(function(s,b){return s+b.l.length;},0);if(tot*px*1.32<=300)break;}
     var y=fd.y, lh=Math.round(px*1.32);
     ctx.fillStyle=COR;ctx.textBaseline='top';
     rows.forEach(function(r,i){var b=blocos[i];
@@ -114,6 +114,16 @@ function desenhar(){
       b.l.forEach(function(l){ctx.font=fonte(px,false);ctx.fillText(l.t,fd.x+(l.ind?b.lw:0),y);y+=lh;});});
   }).catch(function(){H.toast('Não consegui carregar a arte do técnico.','alert');});
 }
+// Linhas da imagem: vêm do cadastro/horário, mas o técnico pode editar qualquer uma (Fael 15/12: tudo editável).
+var LINHAS=[['fazenda','Fazenda'],['cliente','Cliente'],['data','Data'],['horario','Horário'],['duracao','Duração']];
+function padrao(k){var c=cli();
+  if(k==='fazenda')return c?(c.fazenda||''):'';
+  if(k==='cliente')return c?(c.cliente||''):'';
+  if(k==='data')return dImg(st.data);
+  if(k==='horario')return st.hi&&st.hf?st.hi+' às '+st.hf:'';
+  if(k==='duracao')return st.fundo==='rafael-azevedo'?'':DUR+' min'; // a arte do Rafael já traz a duração
+  return '';}
+function val(k){return Object.prototype.hasOwnProperty.call(st.ov,k)?st.ov[k]:padrao(k);}
 function blob(){return new Promise(function(ok){$('tCv').toBlob(ok,'image/png');});}
 function arquivo(){var c=cli();return 'Convite tá-on - '+(c?nomeFazenda(c):'fazenda')+' - '+(dBr(st.data).replace(/\//g,'-'))+'.png';}
 function baixar(){desenhar().then(blob).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=arquivo();document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);});}
@@ -136,10 +146,11 @@ function corpoEmail(c){
     'Caso queira convidar alguém para participar, é só reencaminhar este convite. Teremos uma tolerância de 10 minutos para o início da reunião.\n\n'+
     'Nos vemos em breve!\n'+nomeSobrenome(tecNome(c))+'\nAlta CRIA Leite';
 }
+function corpo(c){return st.corpo!=null?st.corpo:corpoEmail(c);}
 function linkOutlook(c){
   var to=emails(c).concat(String(($('tExtras')||{}).value||'').split(/[;,\s]+/).filter(function(e){return /@/.test(e);}));
   var q={path:'/calendar/action/compose',rru:'addevent',subject:'Alta CRIA TÁ-ON – '+nomeFazenda(c),
-    startdt:st.data+'T'+st.hi+':00',enddt:st.data+'T'+st.hf+':00',body:corpoEmail(c),location:'Microsoft Teams',to:to.join(',')};
+    startdt:st.data+'T'+st.hi+':00',enddt:st.data+'T'+st.hf+':00',body:corpo(c),location:'Microsoft Teams',to:to.join(',')};
   return 'https://outlook.office.com/calendar/deeplink/compose?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]);}).join('&');
 }
 
@@ -188,6 +199,9 @@ function render(view){
           '<button class="btn" id="tBaixar"'+(c?'':' disabled')+'>'+ic('down')+'Baixar imagem</button>'+
           '<button class="btn ghost" id="tCopiar"'+(c?'':' disabled')+'>'+ic('copy')+'Copiar imagem</button>'+
           '<button class="btn ghost" id="tShare"'+(c?'':' disabled')+'>'+ic('wa')+'Compartilhar (celular)</button></div>'+
+        (c?'<div style="margin-top:14px"><div class="ch" style="padding:0;margin-bottom:8px"><h2 style="font-size:15px">Textos da imagem</h2><span class="sub">pode editar; linha vazia some da imagem</span>'+
+          '<div class="r"><button class="btn ghost" id="tRest" style="padding:5px 10px;font-size:12.5px">Voltar ao original</button></div></div>'+
+          LINHAS.map(function(l){return '<div class="field" style="margin-bottom:8px"><label>'+l[1]+'</label><input data-ln="'+l[0]+'" value="'+esc(val(l[0]))+'"></div>';}).join('')+'</div>':'')+
       '</div>'+
     '</div>'+
     (c?
@@ -205,6 +219,7 @@ function render(view){
         '<p class="muted" style="font-size:13px;margin:0 0 10px">Título <b>Alta CRIA TÁ-ON – '+esc(nomeFazenda(c))+'</b>, '+esc(dBr(st.data))+' das '+esc(st.hi)+' às '+esc(st.hf)+'.</p>'+
         '<div class="field"><label>E-mails da fazenda</label><div>'+(em.length?esc(em.join(', ')):'<span class="muted">Nenhum e-mail cadastrado na ficha.</span>')+'</div></div>'+
         '<div class="field"><label>E-mails do distrital e do regional</label><input id="tExtras" placeholder="distrital@altagenetics.com, regional@altagenetics.com" value="'+esc(lsGet(extrasKey()))+'"><small class="muted">O Hub lembra estes e-mails para os próximos convites.</small></div>'+
+        '<div class="field"><label>Texto do convite (corpo do e-mail)</label><textarea id="tCorpo" rows="8" style="width:100%">'+esc(corpo(c))+'</textarea></div>'+
         '<ol style="font-size:13px;padding-left:18px;margin:0 0 12px;line-height:1.6"><li>Clique em <b>Abrir no Outlook</b> (o evento abre já preenchido).</li><li>Ligue <b>Reunião do Teams</b>.</li><li>Clique em <b>Copiar imagem</b> aqui e cole (Ctrl+V) no corpo do convite.</li><li>Clique em <b>Enviar</b>.</li></ol>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" id="tOut" target="_blank" rel="noopener">'+ic('ext')+'Abrir no Outlook</a>'+
         '<button class="btn ghost" id="tReg">'+ic('check')+'Registrar reunião na ficha</button></div>'+
@@ -214,11 +229,11 @@ function render(view){
 
   desenhar();
   $('tQ').oninput=function(){st.q=this.value;var p=this.selectionStart;render(view);var q=$('tQ');q.focus();try{q.setSelectionRange(p,p);}catch(e){}};
-  $('tCli').onchange=function(){st.cid=this.value;var x=cli();st.fundo=x?(fundoDe(x.tecnico)||st.fundo):st.fundo;render(view);};
-  $('tData').onchange=function(){st.data=this.value;render(view);};
-  $('tHi').onchange=function(){st.hi=this.value;st.hf=maisMin(this.value,DUR);render(view);};
-  $('tHf').onchange=function(){st.hf=this.value;render(view);};
-  $('tFundo').onchange=function(){st.fundo=this.value;desenhar();};
+  $('tCli').onchange=function(){st.cid=this.value;st.ov={};st.corpo=null;var x=cli();st.fundo=x?(fundoDe(x.tecnico)||st.fundo):st.fundo;render(view);};
+  $('tData').onchange=function(){st.data=this.value;delete st.ov.data;st.corpo=null;render(view);};
+  $('tHi').onchange=function(){st.hi=this.value;st.hf=maisMin(this.value,DUR);delete st.ov.horario;st.corpo=null;render(view);};
+  $('tHf').onchange=function(){st.hf=this.value;delete st.ov.horario;st.corpo=null;render(view);};
+  $('tFundo').onchange=function(){st.fundo=this.value;render(view);};
   $('tBaixar').onclick=baixar;$('tCopiar').onclick=copiarImg;$('tShare').onclick=compartilhar;
   if(!c)return;
   $('tMsg').onchange=function(){st.msg=this.value;render(view);};
@@ -229,7 +244,10 @@ function render(view){
   var out=$('tOut');out.href=linkOutlook(c);
   $('tExtras').oninput=function(){lsSet(extrasKey(),this.value);out.href=linkOutlook(c);};
   $('tReg').onclick=function(){registrar(this);};
+  view.querySelectorAll('[data-ln]').forEach(function(i){i.oninput=function(){st.ov[i.dataset.ln]=i.value;desenhar();};});
+  $('tRest').onclick=function(){st.ov={};render(view);};
+  $('tCorpo').oninput=function(){st.corpo=this.value;out.href=linkOutlook(c);};
 }
 
-window.TaOn={render:render,abrir:function(id){st.cid=id||'';st.fundo='';}};
+window.TaOn={render:render,abrir:function(id){st.cid=id||'';st.fundo='';st.ov={};st.corpo=null;}};
 })();
