@@ -415,6 +415,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
         <button class="tab" data-t="clientes"><span data-i="users"></span>Clientes</button>
         <button class="tab" data-t="prospectos"><span data-i="target"></span>Prospectos</button>
         <button class="tab" data-t="inativos"><span data-i="archive"></span>Inativos</button>
+        <button class="tab" data-t="taon"><span data-i="meet"></span>Tá-on</button>
         <button class="tab" data-t="documentos"><span data-i="doc"></span>Documentos</button>
         <button class="tab dono hidden" data-t="painel"><span data-i="chart"></span>Painel</button>
         <button class="tab todos hidden" data-t="novos"><span data-i="inbox"></span>Novos <span class="bd hidden" id="nNovos"></span></button>
@@ -442,6 +443,7 @@ var $ = function(id){return document.getElementById(id);};
 
 /* ---------- ícones ---------- */
 var IC={
+  down:'<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/>',
   chart:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
@@ -593,7 +595,7 @@ function index(){
 }
 document.querySelectorAll('#tabs button.tab').forEach(function(b){b.onclick=function(){go(b.dataset.t);};});
 function go(t){S.tab=t;document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===t);});render();window.scrollTo(0,0);}
-function render(){var V={dia:vDia,clientes:vClientes,prospectos:vProspectos,inativos:vInativos,documentos:vDocumentos,painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
+function render(){var V={dia:vDia,clientes:vClientes,prospectos:vProspectos,inativos:vInativos,documentos:vDocumentos,taon:function(){if(window.TaOn)window.TaOn.render($('view'));else $('view').innerHTML='<div class="card">Não consegui carregar a tela do tá-on. Recarregue a página.</div>';},painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
 
 function ultima(c){var l=S.data.acoesPor[c.id]||[];var a=l[0]?l[0].data:'',q=(S.data.questionarios||{})[c.id]||'';return q>a?q:a;}
 function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
@@ -1246,5 +1248,6 @@ S.session=loadSession();
 if(S.session)start(); else {try{var hint=localStorage.getItem('altaCriaHub.emailHint');if(hint&&!$('lEmail').value)$('lEmail').value=hint;}catch(e){} $('lEmail').focus();}
 })();
 </script>
+<script src="ta-on.js"></script>
 </body>
 </html>
