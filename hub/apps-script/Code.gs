@@ -642,7 +642,13 @@ function painelDados_(user) {
   var sh = null;
   ss.getSheets().forEach(function (s) { if (s.getSheetId() === CADASTROS_GID_PAINEL) sh = s; });
   if (!sh) return { ok: false, error: 'Aba do painel não encontrada na planilha de cadastros.' };
-  return { ok: true, valores: sh.getDataRange().getDisplayValues() };
+  var v = sh.getDataRange().getDisplayValues();
+  // Cliente excluído no Hub (cadastro errado/teste) some também do Programa, mesmo que a linha continue na planilha Cadastros.
+  var fora = {};
+  readRows_('Clientes').forEach(function (c) { if (c.status === 'excluido') fora[String(c.id).trim()] = 1; });
+  var col = v.length ? v[0].indexOf('Código') : -1;
+  if (col >= 0) v = v.filter(function (r, i) { return i === 0 || !fora[String(r[col]).trim()]; });
+  return { ok: true, valores: v };
 }
 
 function saveCliente_(user, c) {
