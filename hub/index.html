@@ -97,6 +97,7 @@ header.top{position:sticky;top:0;z-index:30;background:linear-gradient(90deg,var
 .trow{display:flex;align-items:center;gap:18px;height:64px}
 .tlogo{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
 .tlogo img{height:40px;width:auto}
+body.int .tlogo img{height:24px;background:#fff;border-radius:7px;padding:5px 10px}
 .tlogo .sep{width:1px;height:26px;background:rgba(255,255,255,.22)}
 .tlogo b{font-family:'Lato',system-ui,sans-serif;font-weight:600;font-size:16px;letter-spacing:.02em}
 nav.tabs{display:flex;gap:2px;margin-left:12px;overflow-x:auto;scrollbar-width:none;flex:1}
@@ -588,6 +589,7 @@ function start(){
     d.clientesCria=d.clientes; d.clientesInt=(d.integra||[]).map(intParaHub);
     var pg='cria';try{pg=localStorage.getItem('altaCriaHub.prog')||'cria';}catch(e){}
     if(/^#integra/.test(location.hash||''))pg='integra';
+    else if(/^#(cria|novos)/.test(location.hash||''))pg='cria';
     setProg(pg,true);
     badge(); meuAv(); render();
     if(location.hash==='#novos'&&d.user.todos)go('novos');
@@ -605,6 +607,9 @@ function intParaHub(c){var o=Object.assign({},c);o.prog='integra';o.fazenda='';o
 function setProg(p,quieto){
   if(p!=='integra')p='cria';S.prog=p;try{localStorage.setItem('altaCriaHub.prog',p);}catch(e){}
   document.body.classList.toggle('int',p==='integra');
+  // Cada programa com a sua cara (Fael, 17/12/2026): logo e título do programa aberto.
+  var lg=document.querySelector('#home img');if(lg){lg.src='assets/'+(p==='integra'?'alta-integra.png':'alta-cria.png');lg.alt=p==='integra'?'Alta Integra':'Alta CRIA';}
+  document.title=(p==='integra'?'Alta Integra':'Alta CRIA')+' Hub';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
   var vale={dia:1,clientes:1,inativos:1,documentos:1};
