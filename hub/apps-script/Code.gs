@@ -1147,3 +1147,10 @@ function importIntegra_(user, lista) {
     return { ok: true, novos: novos, atualizados: atualizados, fotos: fotos };
   } finally { lock.releaseLock(); }
 }
+
+// Rodar UMA vez no editor (17/12/2026): o Google pede a permissão de "conectar a serviço externo",
+// que o login único (entrar_portal) usa para conferir a sessão dos Dashs Leite.
+function autorizarLoginDashs() {
+  var r = UrlFetchApp.fetch(LOGIN_DASHS_URL, { muteHttpExceptions: true });
+  Logger.log('Login dos Dashs respondeu: ' + r.getResponseCode());
+}
