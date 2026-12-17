@@ -85,8 +85,21 @@ var SHEETS = {
     'origem', 'tecnico', 'tecnicoEmail', 'status', 'motivo', 'obs', 'statusEm', 'criadoEm', 'criadoPor',
     'atualizadoEm', 'atualizadoPor'],
   Documentos: ['id', 'nome', 'descricao', 'fileId', 'arquivo', 'mime', 'tamanho', 'criadoEm', 'criadoPor', 'excluido'],
-  Log: ['quando', 'email', 'acao', 'detalhe']
+  Log: ['quando', 'email', 'acao', 'detalhe'],
+  // Alta Integra no Hub (prioridade 4 da auditoria, Fael 17/12/2026): um cliente por linha, id INT-n.
+  // stake = stakeholding (JSON, sem as fotos); fotos ficam na aba IntegraFotos (uma por célula, limite de 50 mil caracteres).
+  Integra: ['id', 'cliente', 'categoria', 'municipio', 'estado', 'regional', 'distrital', 'tecnico', 'tecnicoEmail', 'status',
+    'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1', 'contato2', 'tel2', 'cargo2', 'compraContato', 'compraTel',
+    'refAlta', 'refTel', 'altaCria', 'advGenetica', 'software', 'monitoramento', 'obs', 'logo', 'stake', 'dados',
+    'saidaEm', 'motivoSaida', 'atualizadoEm', 'atualizadoPor'],
+  IntegraFotos: ['clienteId', 'pessoaId', 'foto', 'atualizadoEm']
 };
+// Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico, distrital, regional nem situação.
+var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
+  'contato2', 'tel2', 'cargo2', 'compraContato', 'compraTel', 'refAlta', 'refTel', 'altaCria', 'advGenetica', 'software',
+  'monitoramento', 'obs'];
+var INTEGRA_GESTAO = ['regional', 'distrital', 'tecnico', 'tecnicoEmail', 'status', 'saidaEm', 'motivoSaida'];
+var INTEGRA_STATUS = ['ativo', 'saida', 'prospecto', 'excluido'];
 
 // Campos do cliente que a equipe pode editar pela ficha.
 var CLIENTE_EDITAVEIS = ['cliente', 'fazenda', 'municipio', 'estado', 'regional', 'tecnico', 'tecnicoEmail',
@@ -231,6 +244,9 @@ function doPost(e) {
       case 'save_membro': return json_(donoOnly_(user) || saveMembro_(user, req.membro));
       case 'import_clientes': return json_({ ok: false, error: 'Importação desativada: cliente novo só entra pelo formulário.' });
       case 'base_alta': return json_(baseAlta_(user));
+      case 'get_integra': return json_(getIntegra_(user, req.id));
+      case 'save_integra': return json_(saveIntegra_(user, req.cliente));
+      case 'import_integra': return json_(donoOnly_(user) || importIntegra_(user, req.clientes));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
   } catch (err) {
@@ -351,6 +367,7 @@ function clientesVisiveis_(user) {
 function podeCliente_(user, clienteId) {
   if (user.todos) return true;
   var id = String(clienteId);
+  if (id.indexOf('INT-') === 0) return podeIntegra_(user, id);
   return readRows_('Clientes').some(function (c) { return c.id === id && doTecnico_(user, c); });
 }
 
@@ -405,7 +422,7 @@ function appendObj_(name, obj) {
 }
 
 // Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
-var ESQUEMA_VERSAO = '2026-12-14';
+var ESQUEMA_VERSAO = '2026-12-17';
 function garantirEsquema_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
@@ -471,6 +488,8 @@ function bootstrap_(user) {
   var clientes = clientesVisiveis_(user).map(function (c) { delete c._row; return c; });
   var ids = {};
   clientes.forEach(function (c) { ids[c.id] = 1; });
+  var integra = integraVisiveis_(user).filter(function (c) { return c.status !== 'excluido'; }).map(integraLeve_);
+  integra.forEach(function (c) { ids[c.id] = 1; });
   var acoes = readRows_('Acoes').filter(function (a) { return a.excluido !== 'SIM' && ids[a.clienteId]; })
     .map(function (a) { delete a._row; a.tipo = tipoAtual_(a.tipo); return a; });
   var notas = readRows_('Notas').filter(function (n) { return n.excluido !== 'SIM' && ids[n.clienteId]; })
@@ -488,7 +507,7 @@ function bootstrap_(user) {
     Object.keys(q).forEach(function (k) { if (ids[k]) quest[k] = q[k]; });
   } catch (e) { quest = {}; }
   var out = { ok: true, user: user, clientes: clientes, acoes: acoes, notas: notas, prospectos: prospectos,
-    documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO };
+    documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra };
   if (user.todos) {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
   }
@@ -973,3 +992,133 @@ function log_(email, acao, detalhe) {
 }
 function nowIso_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo', "yyyy-MM-dd'T'HH:mm:ss"); }
 function esc_(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+/* ======================= ALTA INTEGRA ======================= */
+// Prioridade 4 da auditoria (Fael, 17/12/2026): tudo de cliente no Hub. O mesmo Hub tem a chave
+// Alta CRIA | Alta Integra no topo. A ficha do Integra (dados, logo, stakeholding) é editada só aqui;
+// o dash Alta Integra lê esta aba pelo servidor de login dos dashs (ação hub_integra) e fica só leitura.
+// Carteira: técnico vê os clientes em que é o técnico (e-mail ou nome, com as grafias do nome);
+// ACESSO_TODOS vê todos.
+function nomeBate_(a, b) {
+  var fora = { de: 1, da: 1, do: 1, dos: 1, das: 1, e: 1 };
+  var ta = nomeChave_(a).split(' ').filter(function (x) { return x && !fora[x]; });
+  var tb = nomeChave_(b).split(' ').filter(function (x) { return x && !fora[x]; });
+  if (!ta.length || !tb.length || ta[0] !== tb[0]) return false;
+  var curto = ta.length <= tb.length ? ta : tb, longo = curto === ta ? tb : ta;
+  return curto.every(function (x) { return longo.indexOf(x) >= 0; });
+}
+function doTecnicoIntegra_(user, c) {
+  var em = String(c.tecnicoEmail || '').trim().toLowerCase();
+  if (em) return em === user.email;
+  return !!c.tecnico && nomeBate_(c.tecnico, user.nome);
+}
+function integraVisiveis_(user) {
+  var rows = readRows_('Integra');
+  return user.todos ? rows : rows.filter(function (c) { return doTecnicoIntegra_(user, c); });
+}
+function podeIntegra_(user, id) {
+  if (user.todos) return true;
+  return readRows_('Integra').some(function (c) { return c.id === String(id) && doTecnicoIntegra_(user, c); });
+}
+// Lista sem logo nem stakeholding (a ficha busca com get_integra), para o bootstrap continuar leve.
+function integraLeve_(c) {
+  var o = {};
+  Object.keys(c).forEach(function (k) { if (k !== '_row' && k !== 'logo' && k !== 'stake') o[k] = c[k]; });
+  o.temLogo = c.logo ? 'SIM' : '';
+  try { o.nStake = (JSON.parse(c.stake || '[]') || []).length; } catch (e) { o.nStake = 0; }
+  return o;
+}
+function integraFotos_(id) {
+  var out = {};
+  readRows_('IntegraFotos').forEach(function (f) { if (f.clienteId === String(id) && f.foto) out[f.pessoaId] = f.foto; });
+  return out;
+}
+function getIntegra_(user, id) {
+  var c = null;
+  readRows_('Integra').forEach(function (r) { if (r.id === String(id)) c = r; });
+  if (!c || !(user.todos || doTecnicoIntegra_(user, c))) return { ok: false, error: 'Este cliente não está na sua carteira.' };
+  delete c._row;
+  return { ok: true, cliente: c, fotos: integraFotos_(id) };
+}
+function limpaStake_(lst) {
+  if (!Array.isArray(lst)) return [];
+  return lst.map(function (p) {
+    var o = {};
+    ['id', 'nome', 'cargo', 'papel', 'rel', 'tel', 'email', 'li', 'pai'].forEach(function (k) { o[k] = String(p[k] == null ? '' : p[k]).trim(); });
+    if (Array.isArray(p.papeis)) o.papeis = p.papeis.map(String);
+    if (!o.id) o.id = 'sk' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
+    return o;
+  }).filter(function (p) { return p.nome; });
+}
+function gravaFotos_(id, fotos) {
+  if (!fotos || typeof fotos !== 'object') return;
+  var sh = sheet_('IntegraFotos'), rows = readRows_('IntegraFotos'), quando = nowIso_();
+  Object.keys(fotos).forEach(function (pid) {
+    var f = String(fotos[pid] || '');
+    if (f && (f.indexOf('data:image/') !== 0 || f.length > 48000)) throw new Error('Foto grande demais ou inválida (' + pid + ').');
+    var cur = null;
+    rows.forEach(function (r) { if (r.clienteId === String(id) && r.pessoaId === pid) cur = r; });
+    var o = { clienteId: String(id), pessoaId: pid, foto: f, atualizadoEm: quando };
+    if (cur) sh.getRange(cur._row, 1, 1, cabecalho_('IntegraFotos').length).setValues([rowArray_('IntegraFotos', o)]);
+    else if (f) appendObj_('IntegraFotos', o);
+  });
+}
+function saveIntegra_(user, c) {
+  if (!c || !c.id) return { ok: false, error: 'sem dados' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var cur = null;
+    readRows_('Integra').forEach(function (r) { if (r.id === String(c.id)) cur = r; });
+    if (!cur) return { ok: false, error: 'Cliente do Integra não encontrado.' };
+    if (!(user.todos || doTecnicoIntegra_(user, cur))) return { ok: false, error: 'Este cliente não está na sua carteira.' };
+    var before = JSON.stringify(cur).slice(0, 400);
+    INTEGRA_EDITAVEIS.forEach(function (k) { if (c[k] !== undefined) cur[k] = String(c[k]); });
+    if (user.todos) INTEGRA_GESTAO.forEach(function (k) { if (c[k] !== undefined) cur[k] = String(c[k]); });
+    if (INTEGRA_STATUS.indexOf(cur.status) < 0) cur.status = 'ativo';
+    if (c.logo !== undefined) {
+      var lg = String(c.logo || '');
+      if (lg && (lg.indexOf('data:image/') !== 0 || lg.length > 48000)) return { ok: false, error: 'Logo grande demais ou inválida.' };
+      cur.logo = lg;
+    }
+    if (c.stake !== undefined) cur.stake = JSON.stringify(limpaStake_(c.stake));
+    if (cur.stake.length > 48000) return { ok: false, error: 'Stakeholding grande demais.' };
+    gravaFotos_(cur.id, c.fotos);
+    cur.atualizadoEm = nowIso_(); cur.atualizadoPor = user.email;
+    var arr = rowArray_('Integra', cur);
+    sheet_('Integra').getRange(cur._row, 1, 1, arr.length).setValues([arr]);
+    log_(user.email, 'integra_editado', cur.id + ' ' + before);
+    delete cur._row;
+    return { ok: true, cliente: cur, leve: integraLeve_(cur) };
+  } finally { lock.releaseLock(); }
+}
+// Carga (e recarga) do cadastro que estava no dash Alta Integra. Só o dono do Hub. Junta pelo nome do cliente:
+// quem já está no Hub é atualizado, quem não está entra com id novo. Nada é apagado.
+function importIntegra_(user, lista) {
+  if (!Array.isArray(lista) || !lista.length) return { ok: false, error: 'lista vazia' };
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = sheet_('Integra'), rows = readRows_('Integra'), porNome = {}, maxId = 0, quando = nowIso_();
+    rows.forEach(function (r) { porNome[nomeChave_(r.cliente)] = r; var n = Number(String(r.id).replace('INT-', '')); if (n > maxId) maxId = n; });
+    var novos = 0, atualizados = 0, fotos = 0;
+    lista.forEach(function (x) {
+      if (!x || !x.cliente) return;
+      var cur = porNome[nomeChave_(x.cliente)], novo = !cur;
+      if (novo) { cur = { id: 'INT-' + (++maxId) }; porNome[nomeChave_(x.cliente)] = cur; }
+      INTEGRA_EDITAVEIS.concat(INTEGRA_GESTAO).forEach(function (k) { if (x[k] != null) cur[k] = String(x[k]); });
+      if (INTEGRA_STATUS.indexOf(cur.status) < 0) cur.status = 'ativo';
+      cur.logo = String(x.logo || cur.logo || '');
+      if (cur.logo.length > 48000) cur.logo = '';
+      var st = Array.isArray(x.stake) ? x.stake : [], fs = {};
+      st.forEach(function (p) { if (p && p.id && p.foto) fs[p.id] = p.foto; });
+      cur.stake = JSON.stringify(limpaStake_(st));
+      cur.dados = JSON.stringify(x.dados || {});
+      cur.atualizadoEm = quando; cur.atualizadoPor = user.email + ' (carga do dash)';
+      var arr = rowArray_('Integra', cur);
+      if (novo) { cur._row = appendObj_('Integra', cur); novos++; } else { sh.getRange(cur._row, 1, 1, arr.length).setValues([arr]); atualizados++; }
+      Object.keys(fs).forEach(function (k) { if (fs[k].length > 48000) delete fs[k]; });
+      gravaFotos_(cur.id, fs); fotos += Object.keys(fs).length;
+    });
+    log_(user.email, 'integra_importado', novos + ' novos, ' + atualizados + ' atualizados, ' + fotos + ' fotos');
+    return { ok: true, novos: novos, atualizados: atualizados, fotos: fotos };
+  } finally { lock.releaseLock(); }
+}
