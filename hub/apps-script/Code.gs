@@ -37,6 +37,9 @@ var CADASTROS_SHEET_ID = '1OmAP-jbZnD8_GpUUhXBOZb2T_cCzpS2JXv6BJKzNsKA';
 var CADASTROS_ABA_BASE = 'Base';        // onde o formulário grava
 var CADASTROS_GID_PAINEL = 1557689512;  // aba que alimenta o painel do programa
 var SESSION_DAYS = 30;
+// Login único (prioridade 5, Fael 17/12/2026): quem já entrou nos Dashs Leite entra no Hub sem novo código.
+// O Hub pergunta ao servidor de login dos Dashs se a sessão é válida; a lista da Equipe do Hub continua valendo.
+var LOGIN_DASHS_URL = 'https://script.google.com/macros/s/AKfycbz3AFkhkV-6zqH6Z9mn8LjglCoDiAxBHgOdRBYc5-hhJyJYOVJD4wC2QI8bn-JHgwgF/exec';
 var CODE_MINUTES = 10;
 var MAX_CODE_REQUESTS = 5;       // por e-mail, a cada 15 min
 var MAX_CODE_ATTEMPTS = 5;       // tentativas de digitar o código
@@ -218,6 +221,7 @@ function doPost(e) {
     var a = req.action;
     if (a === 'request_code') return json_(requestCode_(req.email));
     if (a === 'verify_code') return json_(verifyCode_(req.email, req.code));
+    if (a === 'entrar_portal') return json_(entrarPortal_(req.email, req.ptoken, req.pexpires));
 
     var user = auth_(req.token);
     if (!user) return json_({ ok: false, error: 'sessao', message: 'Sessão expirada ou acesso removido. Entre de novo.' });
@@ -322,10 +326,31 @@ function verifyCode_(email, code) {
   cache.remove('cd:' + email);
   var m = membro_(email);
   if (!m) return { ok: false, error: 'Acesso não autorizado.' };
-  var expires = Date.now() + SESSION_DAYS * 864e5;
-  var payload = email + '|' + expires;
   log_(email, 'login', '');
-  return { ok: true, token: b64_(payload) + '.' + sign_(payload), email: email, expires: expires, nome: m.nome, perfil: m.perfil, todos: m.todos, dono: m.dono };
+  return sessaoHub_(m);
+}
+
+function sessaoHub_(m) {
+  var expires = Date.now() + SESSION_DAYS * 864e5;
+  var payload = m.email + '|' + expires;
+  return { ok: true, token: b64_(payload) + '.' + sign_(payload), email: m.email, expires: expires, nome: m.nome, perfil: m.perfil, todos: m.todos, dono: m.dono };
+}
+
+// Sessão dos Dashs Leite -> sessão do Hub. O servidor dos Dashs confere a assinatura e se a pessoa está ativa;
+// aqui só entra quem também está na Equipe do Hub (mesma regra do código por e-mail).
+function entrarPortal_(email, ptoken, pexpires) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email || !ptoken || !(Number(pexpires) > Date.now())) return { ok: false, error: 'Sem sessão dos Dashs.' };
+  var m = membro_(email);
+  if (!m) return { ok: false, error: 'fora_equipe' };
+  var r;
+  try {
+    r = JSON.parse(UrlFetchApp.fetch(LOGIN_DASHS_URL + '?action=verify&email=' + encodeURIComponent(email) +
+      '&token=' + encodeURIComponent(ptoken) + '&expires=' + encodeURIComponent(pexpires), { muteHttpExceptions: true }).getContentText());
+  } catch (e) { return { ok: false, error: 'Login dos Dashs fora do ar.' }; }
+  if (!r || !r.ok) return { ok: false, error: 'Sessão dos Dashs inválida.' };
+  log_(email, 'login', 'pelos Dashs Leite');
+  return sessaoHub_(m);
 }
 
 function auth_(token) {

@@ -1349,7 +1349,18 @@ window.HubAPI={call:call,data:function(){return S.data;},clientes:function(){ret
 
 /* ---------- início ---------- */
 S.session=loadSession();
-if(S.session)start(); else {try{var hint=localStorage.getItem('altaCriaHub.emailHint');if(hint&&!$('lEmail').value)$('lEmail').value=hint;}catch(e){} $('lEmail').focus();}
+function telaLogin(){try{var hint=localStorage.getItem('altaCriaHub.emailHint');if(hint&&!$('lEmail').value)$('lEmail').value=hint;}catch(e){} $('lEmail').focus();}
+// Login único (17/12/2026): com sessão aberta nos Dashs Leite (mesmo site), entra sem pedir código.
+function sessaoPortal(){try{var p=JSON.parse(localStorage.getItem('leiteDashs.session')||'null');if(p&&p.email&&p.token&&Number(p.expires)>Date.now())return p;}catch(e){}return null;}
+if(S.session)start();
+else{var P=sessaoPortal();
+  if(!P)telaLogin();
+  else{$('lErr').textContent='Entrando com a sua sessão dos Dashs Leite…';
+    call('entrar_portal',{email:String(P.email).toLowerCase(),ptoken:P.token,pexpires:P.expires}).then(function(d){
+      $('lErr').textContent='';
+      if(d.ok){S.session={token:d.token,email:d.email,expires:d.expires,nome:d.nome,perfil:d.perfil};saveSession(S.session);start();return;}
+      if(d.error==='fora_equipe')$('lErr').textContent='Seu e-mail não está na equipe do Hub. Fale com o Rafael.';
+      $('lEmail').value=String(P.email).toLowerCase();telaLogin();});}}
 })();
 </script>
 <script src="ta-on.js"></script>
