@@ -1032,6 +1032,44 @@ function nomeBate_(a, b) {
   var curto = ta.length <= tb.length ? ta : tb, longo = curto === ta ? tb : ta;
   return curto.every(function (x) { return longo.indexOf(x) >= 0; });
 }
+// Nome do técnico sempre completo, igual à aba Equipe, e com o e-mail (Fael, 21/12/2026).
+// Acha a pessoa pelo e-mail ou pelo nome (grafias curtas, ex. "Paula Tiveron" = "Paula Marques Tiveron").
+function tecnicoDaEquipe_(nome, email) {
+  var eq = readRows_('Equipe'), em = String(email || '').trim().toLowerCase(), achou = null;
+  if (em) eq.forEach(function (m) { if (!achou && String(m.email).trim().toLowerCase() === em) achou = m; });
+  if (!achou && nome) {
+    var bate = eq.filter(function (m) { return nomeBate_(nome, m.nome); });
+    if (bate.length === 1) achou = bate[0];
+  }
+  return achou ? { nome: String(achou.nome).trim(), email: String(achou.email).trim().toLowerCase() } : null;
+}
+function padronizaTecnico_(c) {
+  if (!c || !(c.tecnico || c.tecnicoEmail)) return false;
+  var t = tecnicoDaEquipe_(c.tecnico, c.tecnicoEmail);
+  if (!t || (c.tecnico === t.nome && String(c.tecnicoEmail || '').toLowerCase() === t.email)) return false;
+  c.tecnico = t.nome; c.tecnicoEmail = t.email;
+  return true;
+}
+// Rodar no editor (uma vez): troca o técnico pelo nome completo da Equipe e grava o e-mail
+// nas abas Integra, Clientes e Prospectos. Só mexe nas colunas tecnico/tecnicoEmail.
+function padronizarNomesTecnicos() {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var res = {};
+    ['Integra', 'Clientes', 'Prospectos'].forEach(function (aba) {
+      var sh = sheet_(aba), cab = cabecalho_(aba), cT = cab.indexOf('tecnico') + 1, cE = cab.indexOf('tecnicoEmail') + 1, n = 0, sem = {};
+      if (!cT || !cE) return;
+      readRows_(aba).forEach(function (r) {
+        if (padronizaTecnico_(r)) { sh.getRange(r._row, cT).setValue(r.tecnico); sh.getRange(r._row, cE).setValue(r.tecnicoEmail); n++; }
+        else if (r.tecnico && !r.tecnicoEmail) sem[r.tecnico] = 1;
+      });
+      res[aba] = n + ' corrigidos' + (Object.keys(sem).length ? '; sem par na Equipe: ' + Object.keys(sem).join(', ') : '');
+    });
+    log_('editor', 'padronizar_tecnicos', JSON.stringify(res));
+    Logger.log(JSON.stringify(res, null, 1));
+    return res;
+  } finally { lock.releaseLock(); }
+}
 function doTecnicoIntegra_(user, c) {
   var em = String(c.tecnicoEmail || '').trim().toLowerCase();
   if (em) return em === user.email;
@@ -1100,6 +1138,7 @@ function saveIntegra_(user, c) {
     INTEGRA_EDITAVEIS.forEach(function (k) { if (c[k] !== undefined) cur[k] = String(c[k]); });
     if (user.todos) INTEGRA_GESTAO.forEach(function (k) { if (c[k] !== undefined) cur[k] = String(c[k]); });
     if (INTEGRA_STATUS.indexOf(cur.status) < 0) cur.status = 'ativo';
+    padronizaTecnico_(cur);
     if (c.logo !== undefined) {
       var lg = String(c.logo || '');
       if (lg && (lg.indexOf('data:image/') !== 0 || lg.length > 48000)) return { ok: false, error: 'Logo grande demais ou inválida.' };
@@ -1131,6 +1170,7 @@ function importIntegra_(user, lista) {
       if (novo) { cur = { id: 'INT-' + (++maxId) }; porNome[nomeChave_(x.cliente)] = cur; }
       INTEGRA_EDITAVEIS.concat(INTEGRA_GESTAO).forEach(function (k) { if (x[k] != null) cur[k] = String(x[k]); });
       if (INTEGRA_STATUS.indexOf(cur.status) < 0) cur.status = 'ativo';
+      padronizaTecnico_(cur);
       cur.logo = String(x.logo || cur.logo || '');
       if (cur.logo.length > 48000) cur.logo = '';
       var st = Array.isArray(x.stake) ? x.stake : [], fs = {};
