@@ -254,6 +254,7 @@ function doPost(e) {
       case 'save_integra': return json_(saveIntegra_(user, req.cliente));
       case 'novo_integra': return json_(novoIntegra_(user, req.cliente));
       case 'import_integra': return json_(donoOnly_(user) || importIntegra_(user, req.clientes));
+      case 'import_trello_integra': return json_(donoOnly_(user) || importTrelloIntegra_(user, req));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
   } catch (err) {
@@ -1358,6 +1359,81 @@ function importIntegra_(user, lista) {
     });
     log_(user.email, 'integra_importado', novos + ' novos, ' + atualizados + ' atualizados, ' + fotos + ' fotos');
     return { ok: true, novos: novos, atualizados: atualizados, fotos: fotos };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= TRELLO DO ALTA INTEGRA (21/12/2026) ======================= */
+// Importação única do Trello "AltaIntegra" (pedido do Fael 21/12/2026, igual à do Alta CRIA em 14/12).
+// O navegador do dono lê o Trello, casa cada card com o cliente INT-n e manda:
+//  - notas: comentários de 2026 e a descrição do card (id "trello-desc-<card>", que a ficha põe no topo),
+//    origem "trello"; id fixo, então rodar de novo não duplica;
+//  - novos: cards sem cliente no Hub viram cliente do Integra (prospecto do piloto Rio Verde ou saída antiga);
+//    a chave "ref" liga as notas ao id INT-n criado aqui;
+//  - dadosTrello: { 'INT-n': {cards:[{url,lista,etiquetas}]} } guardado em dados.trello.
+// req.dryRun = true só conta.
+function importTrelloIntegra_(user, req) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Servidor ocupado, tente de novo.' };
+  try {
+    var notas = req.notas || [], novos = req.novos || [], extra = req.dadosTrello || {}, agora = nowIso_();
+    var sh = sheet_('Integra'), rows = readRows_('Integra'), porId = {}, porRef = {}, maxId = 0;
+    rows.forEach(function (r) {
+      porId[String(r.id)] = r;
+      var n = Number(String(r.id).replace('INT-', '')); if (n > maxId) maxId = n;
+      var d = {}; try { d = JSON.parse(r.dados || '{}') || {}; } catch (e) {}
+      if (d.trelloRef) porRef[d.trelloRef] = r.id;
+    });
+    var cria = {}; readRows_('Clientes').forEach(function (c) { cria[String(c.id)] = 1; });
+    // clientes novos (só os que ainda não foram criados por esta importação)
+    var criar = novos.filter(function (x) { return x && x.ref && x.cliente && !porRef[x.ref]; });
+    var linhas = criar.map(function (x) {
+      var id = 'INT-' + (++maxId); porRef[x.ref] = id;
+      var st = INTEGRA_STATUS.indexOf(x.status) >= 0 ? x.status : 'prospecto';
+      var d = { trelloRef: x.ref, trello: x.trello || {}, origem: 'trello' };
+      if (st === 'prospecto') d.prospectoEm = String(x.desde || agora).slice(0, 10);
+      return { id: id, cliente: String(x.cliente), municipio: x.municipio || '', estado: x.estado || '', regional: x.regional || '',
+        tecnico: x.tecnico || '', tecnicoEmail: String(x.tecnicoEmail || '').toLowerCase(), status: st, obs: x.obs || '',
+        dados: JSON.stringify(d), stake: '[]', logo: '', saidaEm: x.saidaEm || '', motivoSaida: x.motivoSaida || '',
+        atualizadoEm: agora, atualizadoPor: user.email + ' (Trello)' };
+    });
+    // notas
+    var existentes = {}; readRows_('Notas').forEach(function (n) { existentes[n.id] = 1; });
+    var semCliente = 0, jaGravadas = 0;
+    var novasNotas = notas.map(function (n) {
+      if (!n || !n.id) return null;
+      if (existentes[n.id]) { jaGravadas++; return null; }
+      var cid = n.ref ? porRef[n.ref] : String(n.clienteId || '');
+      if (!cid || !(porId[cid] || cria[cid] || linhas.some(function (l) { return l.id === cid; }))) { semCliente++; return null; }
+      existentes[n.id] = 1;
+      return { id: n.id, clienteId: cid, data: n.data || '', texto: n.texto || '', autorEmail: n.autorEmail || '',
+        autorNome: n.autorNome || '', origem: 'trello', criadoEm: agora, excluido: '' };
+    }).filter(Boolean);
+    var atualizar = Object.keys(extra).filter(function (id) { return porId[id]; });
+    var resumo = { ok: true, dryRun: !!req.dryRun, clientesNovos: linhas.length, notasRecebidas: notas.length,
+      notasNovas: novasNotas.length, notasJaGravadas: jaGravadas, notasSemCliente: semCliente, clientesComDadosTrello: atualizar.length,
+      novos: linhas.map(function (l) { return l.id + ' ' + l.cliente + ' (' + l.status + ')'; }) };
+    if (req.dryRun) return resumo;
+
+    if (linhas.length) {
+      var arrs = linhas.map(function (l) { return rowArray_('Integra', l); });
+      sh.getRange(sh.getLastRow() + 1, 1, arrs.length, arrs[0].length).setNumberFormat('@').setValues(arrs);
+    }
+    if (novasNotas.length) {
+      var nSh = sheet_('Notas'), nArr = novasNotas.map(function (n) { return rowArray_('Notas', n); });
+      nSh.getRange(nSh.getLastRow() + 1, 1, nArr.length, nArr[0].length).setNumberFormat('@').setValues(nArr);
+    }
+    var col = cabecalho_('Integra').indexOf('dados') + 1;
+    if (col > 0 && atualizar.length) {
+      atualizar.forEach(function (id) {
+        var c = porId[id], d = {};
+        try { d = c.dados ? JSON.parse(c.dados) : {}; } catch (e) { d = { anterior: c.dados }; }
+        if (typeof d !== 'object' || d === null || Array.isArray(d)) d = { anterior: d };
+        d.trello = extra[id];
+        sh.getRange(c._row, col).setNumberFormat('@').setValue(JSON.stringify(d));
+      });
+    }
+    log_(user.email, 'import_trello_integra', JSON.stringify({ novos: linhas.length, notas: novasNotas.length, dados: atualizar.length }));
+    return resumo;
   } finally { lock.releaseLock(); }
 }
 
