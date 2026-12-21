@@ -102,7 +102,7 @@ var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLa
   'contato2', 'tel2', 'cargo2', 'compraContato', 'compraTel', 'refAlta', 'refTel', 'altaCria', 'advGenetica', 'software',
   'monitoramento', 'obs'];
 var INTEGRA_GESTAO = ['regional', 'distrital', 'tecnico', 'tecnicoEmail', 'status', 'saidaEm', 'motivoSaida'];
-var INTEGRA_STATUS = ['ativo', 'saida', 'prospecto', 'excluido'];
+var INTEGRA_STATUS = ['ativo', 'saida', 'prospecto', 'sem_interesse', 'excluido'];
 
 // Campos do cliente que a equipe pode editar pela ficha.
 var CLIENTE_EDITAVEIS = ['cliente', 'fazenda', 'municipio', 'estado', 'regional', 'tecnico', 'tecnicoEmail',
@@ -250,6 +250,7 @@ function doPost(e) {
       case 'base_alta': return json_(baseAlta_(user));
       case 'get_integra': return json_(getIntegra_(user, req.id));
       case 'save_integra': return json_(saveIntegra_(user, req.cliente));
+      case 'novo_integra': return json_(novoIntegra_(user, req.cliente));
       case 'import_integra': return json_(donoOnly_(user) || importIntegra_(user, req.clientes));
       default: return json_({ ok: false, error: 'ação desconhecida' });
     }
@@ -1114,6 +1115,34 @@ function saveIntegra_(user, c) {
     log_(user.email, 'integra_editado', cur.id + ' ' + before);
     delete cur._row;
     return { ok: true, cliente: cur, leve: integraLeve_(cur) };
+  } finally { lock.releaseLock(); }
+}
+// Prospecto novo do Alta Integra (21/12/2026, Fael: o Hub centraliza prospectos e novos clientes do Integra).
+// Qualquer um da equipe inclui; fica na carteira de quem incluiu (Rafael/Ana podem indicar o técnico).
+// Passar para cliente ativo ou marcar sem interesse segue com ACESSO_TODOS (save_integra, campo status).
+function novoIntegra_(user, c) {
+  if (!c || !String(c.cliente || '').trim()) return { ok: false, error: 'Informe o nome do cliente.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var rows = readRows_('Integra'), maxId = 0, k = nomeChave_(c.cliente), dup = null;
+    rows.forEach(function (r) {
+      var n = Number(String(r.id).replace('INT-', '')); if (n > maxId) maxId = n;
+      if (r.status !== 'excluido' && nomeChave_(r.cliente) === k) dup = r;
+    });
+    if (dup) return { ok: false, error: String(dup.cliente) + ' já está no Alta Integra (' + (dup.status === 'ativo' ? 'cliente ativo' : dup.status === 'prospecto' ? 'prospecto' : dup.status) + ').' };
+    var o = { id: 'INT-' + (maxId + 1), status: 'prospecto' };
+    INTEGRA_EDITAVEIS.forEach(function (kk) { if (c[kk] != null) o[kk] = String(c[kk]).trim(); });
+    ['regional', 'distrital'].forEach(function (kk) { if (c[kk] != null) o[kk] = String(c[kk]).trim(); });
+    if (user.todos && c.tecnicoEmail) { o.tecnicoEmail = String(c.tecnicoEmail).trim().toLowerCase(); o.tecnico = String(c.tecnico || '').trim(); }
+    else { o.tecnicoEmail = user.email; o.tecnico = user.nome || ''; }
+    var d = {};
+    ['cpfCnpj', 'origem', 'gerReg', 'vendedor', 'perfil', 'ultCompra'].forEach(function (kk) { if (c[kk]) d[kk] = String(c[kk]); });
+    d.prospectoEm = nowIso_().slice(0, 10); d.incluidoPor = user.email;
+    o.dados = JSON.stringify(d); o.stake = '[]'; o.logo = '';
+    o.atualizadoEm = nowIso_(); o.atualizadoPor = user.email;
+    appendObj_('Integra', o);
+    log_(user.email, 'integra_prospecto', o.id + ' ' + o.cliente);
+    return { ok: true, cliente: o, leve: integraLeve_(o) };
   } finally { lock.releaseLock(); }
 }
 // Carga (e recarga) do cadastro que estava no dash Alta Integra. Só o dono do Hub. Junta pelo nome do cliente:

@@ -368,6 +368,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 .prog button{border:0;background:transparent;color:#fff;font:700 12.5px/28px Lato,system-ui,sans-serif;height:28px;padding:0 12px;border-radius:999px;cursor:pointer;opacity:.8;white-space:nowrap}
 .prog button.on{background:#fff;color:#153D88;opacity:1}
 body.int .so-cria{display:none !important}
+body:not(.int) .so-int{display:none !important}
 .ilogo{max-height:56px;max-width:140px;border-radius:8px;background:#fff;padding:4px}
 .skrow{display:grid;grid-template-columns:44px 1.2fr 1fr .9fr .9fr 1fr 1.2fr 30px;gap:6px;align-items:center;margin-bottom:6px}
 .skrow input,.skrow select{min-width:0}
@@ -453,7 +454,8 @@ body.int .brand h1 em,body.int .brand li .ic{color:#5AA8FF}
       <nav class="tabs" id="tabs">
         <button class="tab on" data-t="dia"><span data-i="home"></span>Meu dia</button>
         <button class="tab" data-t="clientes"><span data-i="users"></span>Clientes</button>
-        <button class="tab so-cria" data-t="prospectos"><span data-i="target"></span>Prospectos</button>
+        <button class="tab" data-t="prospectos"><span data-i="target"></span>Prospectos</button>
+        <button class="tab todos hidden so-int" data-t="sugestoes"><span data-i="trend"></span>Novos clientes</button>
         <button class="tab" data-t="inativos"><span data-i="archive"></span>Inativos</button>
         <button class="tab so-cria" data-t="taon"><span data-i="meet"></span>Tá-on</button>
         <button class="tab" data-t="documentos"><span data-i="doc"></span>Documentos</button>
@@ -646,7 +648,8 @@ function setProg(p,quieto){
   var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=p==='integra'?'#041A3A':'#0F2C66';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
-  var vale={dia:1,clientes:1,inativos:1,documentos:1};
+  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1};
+  if(p!=='integra'&&S.tab==='sugestoes')S.tab='dia';
   if(p==='integra'&&!vale[S.tab])S.tab='clientes';
   document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab);});
   if(!quieto){closeFicha&&$('ficha')&&!$('ficha').classList.contains('hidden')&&closeFicha();render();window.scrollTo(0,0);}
@@ -666,7 +669,7 @@ function index(){
 }
 document.querySelectorAll('#tabs button.tab').forEach(function(b){b.onclick=function(){go(b.dataset.t);};});
 function go(t){S.tab=t;document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===t);});render();window.scrollTo(0,0);}
-function render(){var V={dia:vDia,clientes:vClientes,prospectos:vProspectos,inativos:vInativos,documentos:vDocumentos,taon:function(){if(window.TaOn)window.TaOn.render($('view'));else $('view').innerHTML='<div class="card">Não consegui carregar a tela do tá-on. Recarregue a página.</div>';},painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
+function render(){var V={dia:vDia,clientes:vClientes,prospectos:function(){(S.prog==='integra'?vProspInt:vProspectos)();},sugestoes:vSugInt,inativos:vInativos,documentos:vDocumentos,taon:function(){if(window.TaOn)window.TaOn.render($('view'));else $('view').innerHTML='<div class="card">Não consegui carregar a tela do tá-on. Recarregue a página.</div>';},painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
 
 function ultima(c){var l=S.data.acoesPor[c.id]||[];var a=l[0]?l[0].data:'',q=(S.data.questionarios||{})[c.id]||'';return q>a?q:a;}
 function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
@@ -675,6 +678,7 @@ function statusPill(c){
   if(c.status==='saida')return '<span class="pill off">Saída</span>';
   if(c.status==='candidato')return '<span class="pill warn">Candidato</span>';
   if(c.status==='prospecto')return '<span class="pill warn">Prospecto</span>';
+  if(c.status==='sem_interesse')return '<span class="pill off">Sem interesse</span>';
   var d=daysSince(ultima(c));
   if(d===Infinity)return '<span class="pill warn">Sem registro</span>';
   if(d>90)return '<span class="pill bad">'+d+' dias sem contato</span>';
@@ -695,7 +699,7 @@ function bindRows(root){(root||document).querySelectorAll('[data-id]').forEach(f
 function kpi(icn,c,cb,v,l,s){return '<div class="kpi" style="--c:'+c+';--cb:'+cb+'"><div class="h"><span class="ic">'+ic(icn,16)+'</span>'+l+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';}
 
 /* ---------- Meu dia ---------- */
-function ativosDe(list){return list.filter(function(c){return c.status!=='saida'&&c.status!=='excluido'&&c.status!=='prospecto';});}
+function ativosDe(list){return list.filter(function(c){return c.status!=='saida'&&c.status!=='excluido'&&c.status!=='prospecto'&&c.status!=='sem_interesse';});}
 // Lista de técnicos que aparecem no filtro (quem tem cliente no Hub).
 function tecnicosDosClientes(){var m={};S.data.clientes.forEach(function(c){if(c.tecnico)m[c.tecnico]=c.tecnicoEmail||m[c.tecnico]||'';});return Object.keys(m).sort(function(a,b){return a.localeCompare(b);});}
 function filtroTecHtml(id,val,rotTodos){return '<select id="'+id+'" style="width:auto;min-width:200px">'+'<option value="">'+esc(rotTodos||'Todos os técnicos')+'</option>'+tecnicosDosClientes().map(function(t){return '<option'+(t===val?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>';}
@@ -748,7 +752,7 @@ function vClientes(){
   $('view').innerHTML='<div class="ph"><div><h1>Clientes'+(S.prog==='integra'?' Alta Integra':'')+'</h1><p id="cCount"></p></div><div class="act"><span class="muted" style="font-size:12.5px">'+(S.prog==='integra'?'Ficha, logo e stakeholding do Integra são editados só aqui (o dash Alta Integra mostra o que está no Hub).':'Cliente novo entra só pelo formulário (aba Novos).')+'</span></div></div>'+
     '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="fQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
     (S.session.todos?filtroTecHtml('fTec',f.tec):'')+
-    '<select id="fSt">'+(S.prog==='integra'?[['ativo','Ativos'],['prospecto','Prospectos'],['saida','Saídas'],['','Todos']]:[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['','Todos']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div>';
+    '<select id="fSt">'+(S.prog==='integra'?[['ativo','Ativos'],['saida','Saídas'],['','Todos']]:[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['','Todos']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div>';
   function lista(){
     var q=f.q.toLowerCase();
     var list=D.clientes.filter(function(c){
@@ -1073,7 +1077,7 @@ function fichaIntegra(c){
     box.innerHTML='<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><div id="iLogo">'+(logo?'<img class="ilogo" src="'+esc(logo)+'" alt="Logo">':'<span class="muted">Sem logo</span>')+'</div>'+
       '<label class="btn sm ghost">'+ic('upload',15)+'Trocar logo<input type="file" accept="image/*" hidden id="iLogoF"></label>'+(logo?'<button class="btn sm ghost" type="button" id="iLogoX">Tirar logo</button>':'')+'</div>'+
       '<div class="kv">'+(todos?INT_GESTAO.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-fi="'+f[0]+'" value="'+esc(x[f[0]])+'"></div>';}).join('')+
-        '<div class="field"><label>Situação</label><select data-fi="status">'+[['ativo','Ativo no programa'],['prospecto','Prospecto'],['saida','Saída'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'
+        '<div class="field"><label>Situação</label><select data-fi="status">'+[['ativo','Ativo no programa'],['prospecto','Prospecto'],['sem_interesse','Prospecto sem interesse'],['saida','Saída'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'
         :'<div class="field"><label>Técnico</label><input disabled value="'+esc(x.tecnico)+'"></div><div class="field"><label>Distrital</label><input disabled value="'+esc(x.distrital)+'"></div>')+
       INT_CAMPOS.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-fi="'+f[0]+'" value="'+esc(x[f[0]])+'"></div>';}).join('')+
       '<div class="field"><label>Vacas em lactação</label><input data-in="vacasLact" inputmode="numeric" value="'+esc(milhar(x.vacasLact))+'"></div>'+
@@ -1246,15 +1250,134 @@ function vProspectos(){
   lista();
 }
 
+
+/* ---------- Alta Integra: Prospectos e Novos clientes (21/12/2026) ----------
+   Fael: o Hub centraliza o cadastro do Integra (prospectos, novos clientes, clientes com ficha e stakeholding);
+   o dash Alta Integra só recebe do Hub quem está ativo e mostra os resultados comerciais.
+   Prospecto = linha da aba Integra com status "prospecto". Passar para cliente/sem interesse: Rafael e Ana. */
+function intLocal(leve){var c=intParaHub(leve),L=S.data.clientesInt,i=L.findIndex(function(x){return x.id===c.id;});if(i>=0)L[i]=c;else L.push(c);
+  if(S.prog==='integra')S.data.clientes=L;index();return c;}
+function intStatus(id,status,motivo){var o={id:id,status:status};if(status==='sem_interesse'){o.motivoSaida=motivo||'';o.saidaEm=new Date().toISOString().slice(0,10);}
+  return call('save_integra',{cliente:o}).then(function(r){if(!r.ok){toast(r.message||r.error,'alert');return r;}intLocal(r.leve);return r;});}
+function novoInt(o){return call('novo_integra',{cliente:o}).then(function(r){if(!r.ok){toast(r.message||r.error,'alert');return r;}intLocal(r.leve);return r;});}
+function vProspInt(){
+  var D=S.data,todos=!!S.session.todos,f=S.pifil=S.pifil||{q:''};
+  $('view').innerHTML='<div class="ph"><div><h1>Prospectos Alta Integra</h1><p>Clientes em conversa para entrar no projeto. Abra a ficha para completar dados, logo e stakeholding.'+(todos?' Quando fechar, use <b>Passar para cliente</b>.':' Quando fechar, avise Rafael ou Ana para passar para cliente.')+'</p></div>'+
+    '<div class="act">'+(todos?'<button class="btn ghost" id="piSug">'+ic('trend')+'Ver sugestões</button>':'')+'<button class="btn gold" id="piNovo">'+ic('plus')+'Novo prospecto</button></div></div>'+
+    '<div id="piForm"></div><div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="piQ" placeholder="Buscar cliente, cidade, distrital ou técnico" value="'+esc(f.q)+'"></div></div><div id="piList"></div></div>';
+  function lista(){
+    var q=nrm(f.q);
+    var L=D.clientes.filter(function(c){return c.status==='prospecto';}).filter(function(c){return !q||nrm([c.cliente,c.municipio,c.estado,c.regional,c.distrital,c.tecnico].join(' ')).indexOf(q)>=0;})
+      .sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
+    $('piList').innerHTML=L.length?'<div class="cards">'+L.map(function(c){var dd=jsonOu(c.dados,{});
+      return '<div class="pcard"><div class="t click" data-id="'+esc(c.id)+'" style="cursor:pointer">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc([c.municipio,c.estado].filter(Boolean).join('/'))+'</span></div></div>'+
+        '<div class="kv3">'+[['Regional',c.regional],['Distrital',c.distrital],['Técnico',c.tecnico],['Vacas',Number(soDig(c.vacasLact))?nfmt(c.vacasLact):''],['Pessoas no stakeholding',c.nStake||''],['Prospecto desde',dd.prospectoEm&&fmtD(dd.prospectoEm)]].filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div>'+
+        '<div class="bts"><button class="btn sm ghost" data-pio="'+esc(c.id)+'">'+ic('doc',15)+'Abrir ficha</button>'+
+        (todos?'<button class="btn sm" data-pia="'+esc(c.id)+'">'+ic('check',15)+'Passar para cliente</button><button class="btn sm danger" data-pin="'+esc(c.id)+'">Sem interesse</button>':'')+'</div>'+
+        (todos?'<div data-pinb="'+esc(c.id)+'" class="hidden"><div class="field" style="margin:4px 0 8px"><label>Motivo (opcional)</label><input data-pim placeholder="Ex.: fechou com outra empresa"></div><button class="btn sm danger" data-piok="'+esc(c.id)+'">Confirmar: sem interesse</button></div>':'')+'</div>';}).join('')+'</div>'
+      :'<div class="empty"><div class="ic">'+ic('target')+'</div>'+(f.q?'Nenhum prospecto nesta busca.':'Nenhum prospecto do Alta Integra. Clique em <b>Novo prospecto</b>'+(todos?' ou veja as sugestões em <b>Novos clientes</b>':'')+'.')+'</div>';
+    hydrate($('piList'));bindRows($('piList'));
+    document.querySelectorAll('[data-pio]').forEach(function(b){b.onclick=function(){openFicha(b.dataset.pio);};});
+    document.querySelectorAll('[data-pia]').forEach(function(b){b.onclick=function(){
+      if(b.dataset.ok!=='1'){b.dataset.ok='1';b.innerHTML=ic('check',15)+'Confirmar: entrou no projeto';return;}
+      b.disabled=true;intStatus(b.dataset.pia,'ativo').then(function(r){if(r.ok){toast('Passou para cliente do Alta Integra.');lista();}else b.disabled=false;});};});
+    document.querySelectorAll('[data-pin]').forEach(function(b){b.onclick=function(){document.querySelector('[data-pinb="'+b.dataset.pin+'"]').classList.toggle('hidden');};});
+    document.querySelectorAll('[data-piok]').forEach(function(b){b.onclick=function(){b.disabled=true;
+      intStatus(b.dataset.piok,'sem_interesse',b.parentNode.querySelector('[data-pim]').value.trim()).then(function(r){if(r.ok){toast('Movido para Inativos (sem interesse).');lista();}else b.disabled=false;});};});
+  }
+  function form(){
+    S._piBase=null;
+    $('piForm').innerHTML='<div class="card"><div class="ch"><h2>Novo prospecto Alta Integra</h2></div>'+
+      '<div class="field bsrch"><label for="piNome">Cliente</label><div style="position:relative"><div class="search">'+ic('search')+'<input id="piNome" autocomplete="off" placeholder="Digite para buscar na lista de clientes da Alta, ou escreva o nome"></div><div class="bsug hidden" id="piSugB"></div></div><div class="muted" id="piInfo" style="font-size:12px;margin-top:6px"></div><div id="piNote"></div></div>'+
+      '<div class="f3">'+[['municipio','Município'],['estado','UF'],['regional','Regional'],['distrital','Distrital'],['contato1','Contato'],['tel1','Telefone']].map(function(x){return '<div class="field"><label>'+x[1]+'</label><input data-pk="'+x[0]+'"'+(x[0]==='tel1'?' inputmode="tel"':'')+'></div>';}).join('')+
+      '<div class="field"><label>Vacas em lactação</label><input data-pk="vacasLact" inputmode="numeric"></div></div>'+
+      (todos?'<div class="field"><label>Técnico responsável</label><select id="piTec"><option value="">Eu mesmo</option>'+(D.equipe||[]).filter(function(m){return String(m.ativo).toUpperCase()==='SIM';}).map(function(m){return '<option value="'+esc(m.email)+'">'+esc(m.nome)+'</option>';}).join('')+'</select></div>':'')+
+      '<div class="field"><label>Observação</label><textarea data-pk="obs" style="min-height:70px"></textarea></div>'+
+      '<div style="display:flex;gap:10px;align-items:center"><button class="btn gold" id="piSave">'+ic('check')+'Incluir prospecto</button><button class="btn ghost" id="piCancel">Cancelar</button><span class="err" id="piErr" style="margin:0"></span></div></div>';
+    hydrate($('piForm'));
+    ligarBusca($('piNome'),$('piSugB'),$('piInfo'),function(it){
+      var r=it.base;if(!r){$('piNome').value=it.hub.cliente;$('piNote').innerHTML='<div class="bnote warn">'+ic('alert',14)+' <b>'+esc(it.hub.cliente)+'</b> já está no Alta Integra.</div>';return;}
+      $('piNome').value=r.cliente;
+      var set=function(k,v){var el=document.querySelector('#piForm [data-pk="'+k+'"]');if(el&&v)el.value=v;};
+      set('municipio',r.municipio);set('estado',r.estado);set('regional',r.regional);set('distrital',r.distrital);
+      S._piBase={cpfCnpj:r.cpfCnpj,origem:'base de vendas da Alta',gerReg:r.gerReg,vendedor:r.vendedor,perfil:r.perfil,ultCompra:r.ult};
+      $('piNote').innerHTML='<div class="bnote">'+ic('check',14)+' Cliente da Alta: cidade, UF, regional e distrital preenchidos.'+(it.hub?' Atenção: já está no Alta Integra.':'')+'</div>';
+    });
+    $('piCancel').onclick=function(){$('piForm').innerHTML='';};
+    $('piSave').onclick=function(){var b=this,o={cliente:$('piNome').value.trim()};
+      document.querySelectorAll('#piForm [data-pk]').forEach(function(i){o[i.dataset.pk]=i.dataset.pk==='vacasLact'?soDig(i.value):i.value.trim();});
+      if(S._piBase)Object.assign(o,S._piBase);else o.origem='manual';
+      if($('piTec')&&$('piTec').value){o.tecnicoEmail=$('piTec').value;o.tecnico=$('piTec').selectedOptions[0].textContent;}
+      if(!o.cliente){$('piErr').textContent='Informe o cliente.';return;}
+      b.disabled=true;novoInt(o).then(function(r){b.disabled=false;if(r.ok){toast('Prospecto incluído.');$('piForm').innerHTML='';lista();}});};
+    $('piNome').focus();window.scrollTo(0,0);
+  }
+  $('piNovo').onclick=form;
+  if($('piSug'))$('piSug').onclick=function(){go('sugestoes');};
+  $('piQ').oninput=function(){f.q=this.value;lista();};
+  lista();
+}
+/* Novos clientes do Alta Integra: sugestões de entrada a partir da base de vendas da Alta (a mesma da busca do
+   Novo cliente, atualizada com os dashs todo mês). Mesmas regras da aba "Novos clientes" que estava no dash:
+   ranking pelo faturamento, perfil Leite e Ambos, PF/PJ, sem órgãos públicos e sem revendas. Só Rafael e Ana. */
+var AN_INST=/\b(SECRETARIA|PREFEITURA|GOVERNO|MUNICIPIO|MINISTERIO|UNIVERSIDADE|UNIV|FACULDADE|ESCOLA|COLEGIO|INSTITUTO|INST|FUNDACAO|EMBRAPA|EPAMIG|EMATER|EMPAER|CODEVASF|ASSISTENCIA TECNICA E EXTENSAO|EMP ASSIST|CIA DE DESENVOLVIMENTO|SINDICATO|ASSOCIACAO|SENAR|SENAI|SEBRAE|CEFET|IFET|ESTADO DE|DEPARTAMENTO|CAMARA|HOSPITAL|IGREJA|DIOCESE|CONGREGACAO|PENITENCIARIA|EXERCITO|POLICIA|CONSORCIO)\b/;
+var AN_REV=/\b(COOPERATIVA|COOP|INSEMINACAO|GENETICA|REPRODUCAO|DISTRIBUIDORA|COMERCIO|COMERCIAL|REVENDA|PRODUTOS AGROPECUARIOS|AGRO COM|ATACADO)\b/;
+function brl(v){return 'R$ '+Math.round(Number(v)||0).toLocaleString('pt-BR');}
+function vSugInt(){
+  if(!S.session.todos){go('prospectos');return;}
+  var f=S.sgf=S.sgf||{n:50,perfil:'LA',tipo:'TODOS',inst:true,rev:true,reg:'',dist:'',q:''};
+  $('view').innerHTML='<div class="ph"><div><h1>Novos clientes Alta Integra</h1><p>Sugestões de entrada: clientes da Alta que ainda não estão no projeto, do maior para o menor faturamento. Use <b>Levar para Prospectos</b> para começar a conversa.</p></div></div>'+
+    '<div class="card"><div id="sgCtl" class="toolbar" style="align-items:flex-end"></div><div id="sgObs" class="muted" style="font-size:12.5px;margin:-4px 0 12px"></div><div id="sgList"><div class="loading"><div class="spin"></div>Carregando a base de vendas da Alta…</div></div></div>';
+  carregarBase().then(function(B){
+    if(S.tab!=='sugestoes')return;
+    if(!B.rows.length){$('sgList').innerHTML='<div class="empty">A base de vendas da Alta ainda não foi publicada.</div>';return;}
+    var regs={},dists={};B.rows.forEach(function(r){if(r.regional)regs[r.regional]=1;if(r.distrital)dists[r.distrital]=1;});
+    var so=function(id,lbl,obj,cur){return '<div class="field" style="margin:0"><label>'+lbl+'</label><select id="'+id+'"><option value="">Todas</option>'+Object.keys(obj).sort().map(function(v){return '<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></div>';};
+    var sel=function(id,lbl,ops,cur){return '<div class="field" style="margin:0"><label>'+lbl+'</label><select id="'+id+'">'+ops.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';};
+    $('sgCtl').innerHTML='<div class="search" style="flex:1;min-width:200px">'+ic('search')+'<input id="sgQ" placeholder="Buscar cliente ou cidade" value="'+esc(f.q)+'"></div>'+
+      so('sgReg','Regional',regs,f.reg)+so('sgDist','Distrital',dists,f.dist)+
+      sel('sgPerfil','Perfil',[['LA','Leite e Ambos'],['CORTE','Só Corte'],['TODOS','Todos']],f.perfil)+
+      sel('sgTipo','Tipo',[['TODOS','Todos'],['PF','Pessoa física (CPF)'],['PJ','Pessoa jurídica (CNPJ)']],f.tipo)+
+      '<div class="field" style="margin:0;width:110px"><label>Nº de clientes</label><input id="sgN" type="number" min="10" max="500" value="'+f.n+'"></div>'+
+      '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="sgInst" style="width:auto"'+(f.inst?' checked':'')+'>ocultar órgãos públicos, institutos e fundações</label>'+
+      '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="sgRev" style="width:auto"'+(f.rev?' checked':'')+'>ocultar revendas e cooperativas</label>';
+    $('sgObs').innerHTML='Faturamento = vendas desde jan/2025 até '+esc(fmtD(B.info&&B.info.ult))+' (Power BI + vendas por distrital, a mesma base dos dashs). Ficam de fora os clientes que já estão no Alta Integra (ativos, prospectos, saídas ou sem interesse). O filtro de órgãos e revendas é por palavras no nome e pode errar.';
+    function lista(){
+      var H={};S.data.clientesInt.forEach(function(c){if(c.status!=='excluido'){H[nrm(c.cliente)]=c;var d=String((jsonOu(c.dados,{})||{}).cpfCnpj||'').replace(/\D/g,'');if(d)H['#'+d]=c;}});
+      var q=nrm(f.q);
+      var L=B.rows.filter(function(r){
+        if(noHub(r,H))return false;
+        if(f.reg&&r.regional!==f.reg)return false;if(f.dist&&r.distrital!==f.dist)return false;
+        var pf=String(r.perfil||'').toUpperCase();
+        if(f.perfil==='LA'&&pf==='CORTE')return false;if(f.perfil==='CORTE'&&pf!=='CORTE')return false;
+        if(f.tipo==='PF'&&r._d.length!==11)return false;if(f.tipo==='PJ'&&r._d.length!==14)return false;
+        if(f.inst&&AN_INST.test(r._n))return false;if(f.rev&&AN_REV.test(r._n))return false;
+        if(q&&(r._n+' '+nrm(r.municipio)).indexOf(q)<0)return false;
+        return true;}).sort(function(a,b){return b.valor-a.valor;}).slice(0,Math.max(10,Math.min(500,Number(f.n)||50)));
+      $('sgList').innerHTML=L.length?'<div class="tblw"><table class="t"><thead><tr><th>#</th><th>Cliente</th><th>Cidade</th><th>Regional</th><th>Distrital</th><th>Perfil</th><th class="n">Faturamento desde jan/25</th><th>Última compra</th><th></th></tr></thead><tbody>'+
+        L.map(function(r,i){return '<tr><td class="n">'+(i+1)+'</td><td><b>'+esc(r.cliente)+'</b>'+(r._d?'<div class="muted" style="font-size:12px">'+esc(fmtDoc(r._d))+'</div>':'')+'</td><td>'+esc([r.municipio,r.estado].filter(Boolean).join('/'))+'</td><td>'+esc(r.regional)+'</td><td>'+esc(r.distrital)+'</td><td>'+esc(r.perfil||'—')+'</td>'+
+          '<td class="n">'+brl(r.valor)+'</td><td>'+esc(r.ult?fmtD(r.ult):'—')+'</td><td class="n"><button class="btn sm gold" data-sg="'+i+'">'+ic('plus',14)+'Levar para Prospectos</button></td></tr>';}).join('')+'</tbody></table></div>'
+        :'<div class="empty">Nenhum cliente com esses filtros.</div>';
+      hydrate($('sgList'));
+      document.querySelectorAll('[data-sg]').forEach(function(b){b.onclick=function(){var r=L[Number(b.dataset.sg)];b.disabled=true;
+        novoInt({cliente:r.cliente,municipio:r.municipio,estado:r.estado,regional:r.regional,distrital:r.distrital,cpfCnpj:r._d,origem:'Novos clientes (base de vendas)',gerReg:r.gerReg,vendedor:r.vendedor,perfil:r.perfil,ultCompra:r.ult})
+          .then(function(x){if(x.ok){toast(r.cliente+' foi para Prospectos.');var tr=b.closest('tr');if(tr)tr.style.opacity='.45';b.outerHTML='<span class="pill ok">Em Prospectos</span>';}else b.disabled=false;});};});
+    }
+    var liga=function(id,k,tipo){var el=$(id);el[tipo==='cb'?'onchange':(tipo==='txt'?'oninput':'onchange')]=function(){f[k]=tipo==='cb'?el.checked:el.value;lista();};};
+    liga('sgQ','q','txt');liga('sgReg','reg');liga('sgDist','dist');liga('sgPerfil','perfil');liga('sgTipo','tipo');liga('sgN','n');liga('sgInst','inst','cb');liga('sgRev','rev','cb');
+    lista();
+  }).catch(function(e){$('sgList').innerHTML='<div class="err">Não consegui abrir a base de vendas: '+esc(e.message)+'</div>';});
+}
 /* ---------- Inativos: clientes que saíram do programa + prospectos sem interesse ---------- */
 function vInativos(){
   var D=S.data,f=S.ifil=S.ifil||{q:''};
-  $('view').innerHTML='<div class="ph"><div><h1>Inativos</h1><p>Clientes que saíram do programa e prospectos sem interesse.</p></div></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Inativos</h1><p>Clientes que saíram do '+(S.prog==='integra'?'Alta Integra':'programa')+' e prospectos sem interesse.</p></div></div>'+
     '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="iQ" placeholder="Buscar fazenda, titular, cidade ou motivo" value="'+esc(f.q)+'"></div></div><div id="iList"></div></div>';
   function lista(){
     var q=nrm(f.q);
     var sai=D.clientes.filter(function(c){return c.status==='saida';}).filter(function(c){return !q||nrm([c.fazenda,c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.id].join(' ')).indexOf(q)>=0;})
       .sort(function(a,b){return (a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
+    if(S.prog==='integra')return listaInt(q);
     var sem=D.prospectos.filter(function(p){return p.status==='sem_interesse';}).filter(function(p){return !q||nrm([p.nome,p.fazenda,p.municipio,p.motivo,p.tecnico].join(' ')).indexOf(q)>=0;})
       .sort(function(a,b){return (b.statusEm||'').localeCompare(a.statusEm||'');});
     $('iList').innerHTML='<div class="ch"><h2>Saíram do programa</h2><span class="sub">'+sai.length+'</span></div>'+
@@ -1270,6 +1393,19 @@ function vInativos(){
         :'<div class="empty">Nenhum prospecto sem interesse'+(q?' nesta busca':'')+'.</div>');
     hydrate($('iList'));bindRows($('iList'));
     document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){b.disabled=true;salvarProsp({id:b.dataset.pv,status:'aberto',motivo:''},function(){toast('Voltou para Prospectos.');lista();});};});
+  }
+  // Alta Integra (21/12/2026): saídas e prospectos sem interesse do próprio Integra.
+  function listaInt(q){
+    var bate=function(c){return !q||nrm([c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.distrital,c.id].join(' ')).indexOf(q)>=0;};
+    var sai=D.clientes.filter(function(c){return c.status==='saida'&&bate(c);}).sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
+    var sem=D.clientes.filter(function(c){return c.status==='sem_interesse'&&bate(c);}).sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
+    var card=function(c,kv){return '<div class="pcard click" data-id="'+esc(c.id)+'"><div class="t">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc([c.municipio,c.estado].filter(Boolean).join('/'))+'</span></div></div>'+
+      '<div class="kv3">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div></div>';};
+    $('iList').innerHTML='<div class="ch"><h2>Saíram do Alta Integra</h2><span class="sub">'+sai.length+'</span></div>'+
+      (sai.length?'<div class="cards">'+sai.map(function(c){return card(c,[['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhuma saída'+(q?' nesta busca':'')+'.</div>')+
+      '<div class="ch" style="margin-top:22px"><h2>Prospectos sem interesse</h2><span class="sub">'+sem.length+'</span></div>'+
+      (sem.length?'<div class="cards">'+sem.map(function(c){return card(c,[['Motivo',c.motivoSaida],['Desde',c.saidaEm&&fmtD(c.saidaEm)],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhum prospecto sem interesse'+(q?' nesta busca':'')+'.</div>');
+    hydrate($('iList'));bindRows($('iList'));
   }
   $('iQ').oninput=function(){f.q=this.value;lista();};
   lista();
