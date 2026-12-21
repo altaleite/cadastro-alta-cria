@@ -1041,7 +1041,8 @@ function nomeBate_(a, b) {
 /* ===== Pessoas e acesso ao Hub (Fael, 21/12/2026) =====
  * Nome completo, e-mail e foto vêm do cadastro da Equipe Leite (Gestão do Leite: planilha de dados da Gestão,
  * aba "central", chaves team/<id>). Quem entra no Hub vem da coluna "hub" (Admin / Usuário) da planilha de
- * Acessos dos Dashs, com ativo diferente de NÃO. A aba Equipe do Hub vira só um espelho, refeito a cada 15 min.
+ * Acessos dos Dashs. Só ela decide o Hub: o "ativo" dessa planilha vale só para os dashs (Fael 21/12: Reginaldo segue
+ * no Hub com ativo NÃO nos dashs). A aba Equipe do Hub vira só um espelho, refeito a cada 15 min.
  * Uma vez no editor: pôr as propriedades GESTAO_PLANILHA_ID e ACESSOS_PLANILHA_ID, rodar criarColunaHubNosAcessos()
  * (cria a coluna hub com quem já tinha acesso) e depois configurarEquipeLeite() (liga a sincronização). */
 function equipeLeite_() {
@@ -1066,13 +1067,12 @@ function abaAcessos_() {
 // email -> { perfil: 'admin' | 'equipe', nome }. null se a coluna hub ainda não existe (aí ninguém perde acesso).
 function acessosHub_() {
   var v = abaAcessos_().getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim().toLowerCase(); });
-  var cE = h.indexOf('email'), cN = h.indexOf('nome'), cA = h.indexOf('ativo'), cH = h.indexOf('hub');
+  var cE = h.indexOf('email'), cN = h.indexOf('nome'), cH = h.indexOf('hub');
   if (cE < 0 || cH < 0) return null;
   var out = {};
   for (var i = 1; i < v.length; i++) {
     var em = String(v[i][cE] || '').trim().toLowerCase(), hub = String(v[i][cH] || '').trim().toLowerCase();
-    var ativo = cA < 0 ? 'sim' : String(v[i][cA] || '').trim().toLowerCase();
-    if (!em || !hub || ativo === 'não' || ativo === 'nao') continue;
+    if (!em || !hub) continue;
     out[em] = { perfil: hub === 'admin' ? 'admin' : 'equipe', nome: cN < 0 ? '' : String(v[i][cN] || '').trim() };
   }
   return out;
