@@ -241,11 +241,12 @@ function doPost(e) {
       case 'delete_documento': return json_(todosOnly_(user) || deleteDocumento_(user, req.id));
       case 'painel_dados': return json_(painelDados_(user));
       case 'clientes_dash': return json_(clientesDash_(user));
-      case 'save_foto': return json_(saveFoto_(user, req.email, req.foto));
+      // 21/12/2026: pessoas e fotos vêm da Equipe Leite; acesso ao Hub pela coluna hub da planilha de Acessos.
+      case 'save_foto': return json_({ ok: false, error: 'A foto agora é trocada na Equipe Leite (Gestão do Leite).' });
       case 'aprovar_candidato': return json_(todosOnly_(user) || aprovarCandidato_(user, req));
       case 'recusar_candidato': return json_(todosOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(donoOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
-      case 'save_membro': return json_(donoOnly_(user) || saveMembro_(user, req.membro));
+      case 'save_membro': return json_({ ok: false, error: 'O acesso ao Hub agora é pela coluna hub da planilha de Acessos dos Dashs.' });
       case 'import_clientes': return json_({ ok: false, error: 'Importação desativada: cliente novo só entra pelo formulário.' });
       case 'base_alta': return json_(baseAlta_(user));
       case 'get_integra': return json_(getIntegra_(user, req.id));
@@ -1037,11 +1038,12 @@ function nomeBate_(a, b) {
   var curto = ta.length <= tb.length ? ta : tb, longo = curto === ta ? tb : ta;
   return curto.every(function (x) { return longo.indexOf(x) >= 0; });
 }
-/* ===== Equipe Leite = fonte única de pessoas (Fael, 21/12/2026) =====
- * Nome completo, e-mail e foto vêm do cadastro da Equipe Leite (Gestão do Leite, aba "central" da planilha
- * de dados da Gestão, chaves team/<id>). O Hub só copia para a própria aba Equipe, que fica como espelho.
- * Uma vez no editor: rode configurarEquipeLeite() depois de pôr a propriedade GESTAO_PLANILHA_ID
- * (Configurações do projeto > Propriedades do script). Ela instala a sincronização de hora em hora. */
+/* ===== Pessoas e acesso ao Hub (Fael, 21/12/2026) =====
+ * Nome completo, e-mail e foto vêm do cadastro da Equipe Leite (Gestão do Leite: planilha de dados da Gestão,
+ * aba "central", chaves team/<id>). Quem entra no Hub vem da coluna "hub" (Admin / Usuário) da planilha de
+ * Acessos dos Dashs, com ativo diferente de NÃO. A aba Equipe do Hub vira só um espelho, refeito a cada 15 min.
+ * Uma vez no editor: pôr as propriedades GESTAO_PLANILHA_ID e ACESSOS_PLANILHA_ID, rodar criarColunaHubNosAcessos()
+ * (cria a coluna hub com quem já tinha acesso) e depois configurarEquipeLeite() (liga a sincronização). */
 function equipeLeite_() {
   var id = PropertiesService.getScriptProperties().getProperty('GESTAO_PLANILHA_ID');
   if (!id) throw new Error('Falta a propriedade GESTAO_PLANILHA_ID (planilha de dados da Gestão do Leite).');
@@ -1056,29 +1058,78 @@ function equipeLeite_() {
   });
   return out;
 }
-// Atualiza nome e foto de quem já está na aba Equipe do Hub com os dados da Equipe Leite.
-// Não dá nem tira acesso ao Hub: só corrige nome/foto. Depois padroniza os técnicos dos clientes.
+function abaAcessos_() {
+  var id = PropertiesService.getScriptProperties().getProperty('ACESSOS_PLANILHA_ID');
+  if (!id) throw new Error('Falta a propriedade ACESSOS_PLANILHA_ID (planilha de Acessos dos Dashs).');
+  return SpreadsheetApp.openById(id).getSheetByName('Acessos');
+}
+// email -> { perfil: 'admin' | 'equipe', nome }. null se a coluna hub ainda não existe (aí ninguém perde acesso).
+function acessosHub_() {
+  var v = abaAcessos_().getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim().toLowerCase(); });
+  var cE = h.indexOf('email'), cN = h.indexOf('nome'), cA = h.indexOf('ativo'), cH = h.indexOf('hub');
+  if (cE < 0 || cH < 0) return null;
+  var out = {};
+  for (var i = 1; i < v.length; i++) {
+    var em = String(v[i][cE] || '').trim().toLowerCase(), hub = String(v[i][cH] || '').trim().toLowerCase();
+    var ativo = cA < 0 ? 'sim' : String(v[i][cA] || '').trim().toLowerCase();
+    if (!em || !hub || ativo === 'não' || ativo === 'nao') continue;
+    out[em] = { perfil: hub === 'admin' ? 'admin' : 'equipe', nome: cN < 0 ? '' : String(v[i][cN] || '').trim() };
+  }
+  return out;
+}
+// Refaz o espelho (aba Equipe do Hub): acesso pela planilha de Acessos; nome e foto pela Equipe Leite.
+// Ninguém é apagado: quem sai da coluna hub fica com ativo NÃO. Depois padroniza os técnicos dos clientes.
 function sincronizarEquipeLeite() {
-  var leite = {}, n = 0;
+  var leite = {}, n = 0, acc = acessosHub_();
   equipeLeite_().forEach(function (p) { leite[p.email] = p; });
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    var sh = sheet_('Equipe'), cab = cabecalho_('Equipe'), cN = cab.indexOf('nome') + 1, cF = cab.indexOf('foto') + 1;
-    readRows_('Equipe').forEach(function (m) {
-      var p = leite[String(m.email).trim().toLowerCase()];
-      if (!p) return;
-      if (cN && p.nome && m.nome !== p.nome) { sh.getRange(m._row, cN).setValue(p.nome); n++; }
-      if (cF && p.foto && m.foto !== p.foto) { sh.getRange(m._row, cF).setNumberFormat('@').setValue(p.foto); n++; }
+    var sh = sheet_('Equipe'), cab = cabecalho_('Equipe'), rows = readRows_('Equipe'), vistos = {};
+    var col = function (k) { return cab.indexOf(k) + 1; };
+    var poe = function (r, k, val) { if (col(k) && String(r[k] || '') !== String(val)) { var c = sh.getRange(r._row, col(k)); if (k === 'foto') c.setNumberFormat('@'); c.setValue(val); n++; } };
+    rows.forEach(function (m) {
+      var em = String(m.email).trim().toLowerCase(), p = leite[em];
+      vistos[em] = 1;
+      if (p && p.nome) poe(m, 'nome', p.nome);
+      if (p && p.foto) poe(m, 'foto', p.foto);
+      if (acc) {
+        var a = acc[em];
+        poe(m, 'ativo', a ? 'SIM' : 'NÃO');
+        if (a) poe(m, 'perfil', a.perfil);
+      }
+    });
+    if (acc) Object.keys(acc).forEach(function (em) {
+      if (vistos[em]) return;
+      var p = leite[em] || {};
+      appendObj_('Equipe', { email: em, nome: p.nome || acc[em].nome || em, perfil: acc[em].perfil, ativo: 'SIM', criadoEm: nowIso_(), foto: p.foto || '' });
+      n++;
     });
   } finally { lock.releaseLock(); }
   EQUIPE_CACHE_ = null;
   var tec = padronizarNomesTecnicos();
-  log_('sistema', 'sync_equipe_leite', n + ' campos; ' + JSON.stringify(tec));
-  return { campos: n, tecnicos: tec };
+  log_('sistema', 'sync_equipe', n + ' campos; ' + JSON.stringify(tec));
+  return { campos: n, acessoPelaPlanilha: !!acc, tecnicos: tec };
+}
+// Uma vez: cria a coluna hub na planilha de Acessos com quem hoje está ativo na aba Equipe do Hub.
+function criarColunaHubNosAcessos() {
+  var sh = abaAcessos_(), v = sh.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim().toLowerCase(); });
+  if (h.indexOf('hub') >= 0) { Logger.log('A coluna hub já existe.'); return; }
+  var cE = h.indexOf('email'), col = h.length + 1, hub = {}, falta = [];
+  readRows_('Equipe').forEach(function (m) {
+    if (String(m.ativo).toUpperCase() === 'SIM') hub[String(m.email).trim().toLowerCase()] = m.perfil === 'admin' ? 'Admin' : 'Usuário';
+  });
+  sh.getRange(1, col).setValue('hub').setFontWeight('bold');
+  var vals = [];
+  for (var i = 1; i < v.length; i++) { var em = String(v[i][cE] || '').trim().toLowerCase(); vals.push([hub[em] || '']); if (hub[em]) delete hub[em]; }
+  if (vals.length) sh.getRange(2, col, vals.length, 1).setValues(vals);
+  sh.getRange(2, col, Math.max(1, sh.getMaxRows() - 1), 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['Admin', 'Usuário'], true).setAllowInvalid(false).build());
+  falta = Object.keys(hub);
+  Logger.log('Coluna hub criada. Sem linha na planilha de Acessos (ficam sem acesso ao Hub): ' + (falta.join(', ') || 'ninguém'));
 }
 function configurarEquipeLeite() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sincronizarEquipeLeite') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('sincronizarEquipeLeite').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('sincronizarEquipeLeite').timeBased().everyMinutes(15).create();
   Logger.log(JSON.stringify(sincronizarEquipeLeite()));
 }
 

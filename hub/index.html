@@ -506,7 +506,6 @@ body.int .brand h1 em,body.int .brand li .ic{color:#5AA8FF}
         <button class="tab dono hidden so-cria" data-t="painel"><span data-i="chart"></span>Painel</button>
         <button class="tab todos hidden so-cria" data-t="novos"><span data-i="inbox"></span>Novos <span class="bd hidden" id="nNovos"></span></button>
         <a class="tab so-cria" href="../painel-alta-cria.html"><span data-i="grid"></span>Programa <span data-i="ext"></span></a>
-        <button class="tab dono hidden" data-t="equipe"><span data-i="shield"></span>Equipe</button>
       </nav>
       <div class="user"><a class="portal" href="https://altaleite.github.io/leite-dashs/" title="Voltar para a tela inicial">← Dashs Leite</a><div class="av" id="uAv"></div><div class="nm"><span id="uNm"></span><small id="uPf"></small></div>
         <button class="out" id="bOut" title="Sair" aria-label="Sair"><span data-i="out"></span></button></div>
@@ -694,14 +693,14 @@ function setProg(p,quieto){
   var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=p==='integra'?'#041A3A':'#0F2C66';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
-  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1,equipe:1};
+  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1};
   if(p!=='integra'&&S.tab==='sugestoes')S.tab='dia';
   if(p==='integra'&&!vale[S.tab])S.tab='clientes';
   document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab);});
   if(!quieto){closeFicha&&$('ficha')&&!$('ficha').classList.contains('hidden')&&closeFicha();render();window.scrollTo(0,0);}
 }
 document.querySelectorAll('#prog button').forEach(function(b){b.onclick=function(){setProg(b.dataset.p);try{history.replaceState(null,'',location.pathname+location.search+'#'+S.prog);}catch(e){}};});
-function meuAv(){var me=S.session.email;try{var mf=S.fotos[String(me).toLowerCase()];if(mf)localStorage.setItem('altaLeite.minhaFoto',JSON.stringify({email:String(me).toLowerCase(),foto:mf,em:0}));}catch(e){}/* foto também no canto do portal Dashs Leite (21/12/2026) */$('uAv').innerHTML=avPessoa(S.session.nome,me);$('uAv').title='Trocar minha foto';$('uAv').onclick=function(){trocarFoto(me);};}
+function meuAv(){var me=S.session.email;try{var mf=S.fotos[String(me).toLowerCase()];if(mf)localStorage.setItem('altaLeite.minhaFoto',JSON.stringify({email:String(me).toLowerCase(),foto:mf,em:0}));}catch(e){}/* foto também no canto do portal Dashs Leite (21/12/2026) */$('uAv').innerHTML=avPessoa(S.session.nome,me);$('uAv').title='A foto vem da Equipe Leite (Gestão do Leite)';$('uAv').onclick=null;}
 function badge(){var nc=(S.data.candidatos||[]).length;$('nNovos').textContent=nc;$('nNovos').classList.toggle('hidden',!nc);}
 function index(){
   var D=S.data; D.byId={}; D.acoesPor={}; S.fotos={};
