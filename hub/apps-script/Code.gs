@@ -718,7 +718,11 @@ function saveCliente_(user, c) {
     if (Array.isArray(c.contatos)) {
       // Lista de contatos da fazenda; os dois primeiros continuam espelhados em contato1/2 (o dash lê de lá).
       var lst = c.contatos.map(function (x) {
-        return { nome: String(x.nome || '').trim(), funcao: String(x.funcao || '').trim(), tel: String(x.tel || '').trim(), email: String(x.email || '').trim() };
+        // 21/12/2026: aba Pessoas da ficha guarda também papel(is), relação com a Alta, LinkedIn e a quem reporta.
+        var o = { nome: String(x.nome || '').trim(), funcao: String(x.funcao || '').trim(), tel: String(x.tel || '').trim(), email: String(x.email || '').trim() };
+        ['id', 'rel', 'li', 'pai'].forEach(function (k) { if (x[k]) o[k] = String(x[k]).trim(); });
+        if (Array.isArray(x.papeis) && x.papeis.length) o.papeis = x.papeis.map(String).slice(0, 6);
+        return o;
       }).filter(function (x) { return x.nome || x.tel || x.email; });
       c.contatos = JSON.stringify(lst);
       var a1 = lst[0] || {}, a2 = lst[1] || {};
