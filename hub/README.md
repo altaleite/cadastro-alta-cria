@@ -42,6 +42,6 @@ O `hub/apps-script/Backup.gs` fica no mesmo projeto do Apps Script do Hub, como 
 - copia a planilha do Hub e a planilha Cadastros (formulário) para a pasta **Alta CRIA Hub — Backups (privado)** no Drive da conta dona do script;
 - copia para `anexos/` os anexos e documentos novos do Hub, então um arquivo apagado no Hub continua guardado;
 - guarda uma cópia por dia dos últimos 30 dias e a do dia 1 de cada mês por 12 meses;
-- manda e-mail para a conta dona do script se der erro.
+- manda e-mail para quem está em `ACESSO_DONO` (no `Code.gs`) se der erro.
 
 Para ligar, rode `instalarBackup` uma vez no editor (cria o gatilho e já faz o primeiro backup). `statusBackup` mostra o último backup e o link da pasta. Não precisa de nova implantação, porque o gatilho roda direto no projeto.
