@@ -597,7 +597,9 @@ function rel(s){var d=daysSince(s);if(d===Infinity)return 'sem registro';if(d<=0
 function ini(s){s=String(s||'').replace(/^(fazenda|faz\.?|sítio|sitio|granja|estância|estancia)\s+/i,'').trim();var p=s.split(/[\s\-]+/).filter(function(x){return x&&x.length>1;});return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase();}
 function nfmt(v){var n=Number(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(n)&&n?n.toLocaleString('pt-BR',{maximumFractionDigits:0}):'—';}
 // Fotos da equipe: por e-mail e por nome (as ações guardam o nome de quem lançou).
-function fotoDe(k){var F=S.fotos||{};return k?F[String(k).trim().toLowerCase()]||'':'';}
+/* Foto por e-mail, nome completo ou primeiro+último nome sem acento (21/12/2026: no Integra o técnico vem só como "Paula Tiveron", sem e-mail; na Equipe é "Paula Marques Tiveron"). */
+function chavePessoa(n){var p=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[\s.]+/).filter(function(x){return x.length>2||(x.length>1&&!/^(de|da|do|di|du|e)$/.test(x));});return p.length?'~'+p[0]+(p.length>1?' '+p[p.length-1]:''):'';}
+function fotoDe(k){var F=S.fotos||{};if(!k)return '';k=String(k).trim();return F[k.toLowerCase()]||(k.indexOf('@')<0&&F[chavePessoa(k)])||'';}
 function avPessoa(nome,email){var f=fotoDe(email)||fotoDe(nome);return f?'<img src="'+esc(f)+'" alt="">':esc(ini(nome||email));}
 function reduzFoto(file){return new Promise(function(ok,no){var img=new Image(),u=URL.createObjectURL(file);
   img.onload=function(){var n=128,c=document.createElement('canvas');c.width=c.height=n;var m=Math.min(img.width,img.height);
@@ -703,7 +705,7 @@ function meuAv(){var me=S.session.email;try{var mf=S.fotos[String(me).toLowerCas
 function badge(){var nc=(S.data.candidatos||[]).length;$('nNovos').textContent=nc;$('nNovos').classList.toggle('hidden',!nc);}
 function index(){
   var D=S.data; D.byId={}; D.acoesPor={}; S.fotos={};
-  (D.equipe||[]).forEach(function(m){if(m.foto){S.fotos[String(m.email).toLowerCase()]=m.foto;S.fotos[String(m.nome).trim().toLowerCase()]=m.foto;}});
+  (D.equipe||[]).forEach(function(m){if(m.foto){S.fotos[String(m.email).toLowerCase()]=m.foto;S.fotos[String(m.nome).trim().toLowerCase()]=m.foto;[chavePessoa(m.nome),chavePessoa(String(m.email).split('@')[0])].forEach(function(ck){if(ck&&!S.fotos[ck])S.fotos[ck]=m.foto;});}});
   D.notas=D.notas||[];D.prospectos=D.prospectos||[];D.documentos=D.documentos||[];D.questionarios=D.questionarios||{};D.notasPor={};
   D.clientes.forEach(function(c){D.byId[c.id]=c;D.acoesPor[c.id]=[];D.notasPor[c.id]=[];});
   D.notas.forEach(function(n){(D.notasPor[n.clienteId]=D.notasPor[n.clienteId]||[]).push(n);});
