@@ -642,6 +642,7 @@ function setProg(p,quieto){
   document.querySelectorAll('.mHub').forEach(function(x){x.textContent=nm+' Hub';});
   document.querySelectorAll('.mProg').forEach(function(x){x.textContent='Programa '+nm+' Leite';});
   document.querySelectorAll('.mEquipe').forEach(function(x){x.textContent='Acesso restrito à equipe do '+nm+'.';});
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='assets/'+(p==='integra'?'icone-integra.png':'icone.png');});
   var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=p==='integra'?'#041A3A':'#0F2C66';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
