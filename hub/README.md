@@ -34,3 +34,14 @@ Ao clicar em **Novo cliente**, a ficha abre com a caixa **Buscar cliente**. Enqu
 A busca da aba **Clientes** também mostra, embaixo da lista, os clientes da Alta que ainda não estão no Hub, com o botão **+ Cadastrar**.
 
 A lista sai sozinha na atualização mensal dos dashs (repo `leite-dashs`: `tools/base_clientes_hub.py` gera o CSV e o `gerar.py` publica em `data/hub/<id>.bin`, criptografado). O Hub baixa esse arquivo e pede a chave ao servidor, que só a entrega a quem fez login. O endereço e a chave ficam em `BASE_ALTA_FONTE`, no `Code.gs` (a cópia preenchida está nos arquivos do projeto; no GitHub vai vazia). Ninguém precisa importar nada.
+
+## Backup automático
+
+O `hub/apps-script/Backup.gs` fica no mesmo projeto do Apps Script do Hub, como um arquivo a mais (no editor: **+** ao lado de "Arquivos" > **Script** > `Backup`). Todo dia, por volta das 3h, ele:
+
+- copia a planilha do Hub e a planilha Cadastros (formulário) para a pasta **Alta CRIA Hub — Backups (privado)** no Drive da conta dona do script;
+- copia para `anexos/` os anexos e documentos novos do Hub, então um arquivo apagado no Hub continua guardado;
+- guarda uma cópia por dia dos últimos 30 dias e a do dia 1 de cada mês por 12 meses;
+- manda e-mail para a conta dona do script se der erro.
+
+Para ligar, rode `instalarBackup` uma vez no editor (cria o gatilho e já faz o primeiro backup). `statusBackup` mostra o último backup e o link da pasta. Não precisa de nova implantação, porque o gatilho roda direto no projeto.
