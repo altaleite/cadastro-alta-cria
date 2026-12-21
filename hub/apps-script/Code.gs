@@ -1039,8 +1039,9 @@ function nomeBate_(a, b) {
 }
 // Nome do técnico sempre completo, igual à aba Equipe, e com o e-mail (Fael, 21/12/2026).
 // Acha a pessoa pelo e-mail ou pelo nome (grafias curtas, ex. "Paula Tiveron" = "Paula Marques Tiveron").
+var EQUIPE_CACHE_ = null; // lida uma vez por execução (a correção em lote chamava a cada linha)
 function tecnicoDaEquipe_(nome, email) {
-  var eq = readRows_('Equipe'), em = String(email || '').trim().toLowerCase(), achou = null;
+  var eq = EQUIPE_CACHE_ || (EQUIPE_CACHE_ = readRows_('Equipe')), em = String(email || '').trim().toLowerCase(), achou = null;
   if (em) eq.forEach(function (m) { if (!achou && String(m.email).trim().toLowerCase() === em) achou = m; });
   if (!achou && nome) {
     var bate = eq.filter(function (m) { return nomeBate_(nome, m.nome); });

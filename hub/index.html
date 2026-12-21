@@ -94,13 +94,13 @@ textarea{min-height:96px;resize:vertical}
 /* ---------- topo ---------- */
 header.top{position:sticky;top:0;z-index:30;background:linear-gradient(90deg,var(--navy-900),var(--navy) 70%);color:#fff;box-shadow:0 2px 0 var(--gold)}
 .tw{max-width:1280px;margin:0 auto;padding:0 20px}
-.trow{display:flex;align-items:center;gap:18px;height:64px}
+.trow{display:flex;align-items:center;gap:18px;min-height:64px}
 .tlogo{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
 .tlogo img{height:40px;width:auto}
 body.int .tlogo img{height:24px;background:#fff;border-radius:7px;padding:5px 10px}
 .tlogo .sep{width:1px;height:26px;background:rgba(255,255,255,.22)}
 .tlogo b{font-family:'Lato',system-ui,sans-serif;font-weight:600;font-size:16px;letter-spacing:.02em}
-nav.tabs{display:flex;gap:2px;margin-left:12px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav.tabs{display:flex;flex-wrap:wrap;gap:2px;margin-left:12px;overflow-x:auto;scrollbar-width:none;flex:1}
 nav.tabs::-webkit-scrollbar{display:none}
 .tab{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:9px;border:0;background:transparent;color:#C9D4EC;font-weight:600;font-size:13.5px;white-space:nowrap;text-decoration:none}
 .tab:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -120,7 +120,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 @media(max-width:1420px){.tab>span[data-i]:first-child{display:none}}
 @media(max-width:1000px){
   .trow{flex-wrap:wrap;height:auto;padding:10px 0 0;gap:10px}
-  nav.tabs{order:3;flex-basis:100%;margin:0 -4px;padding-bottom:8px}
+  nav.tabs{order:3;flex-basis:100%;margin:0 -4px;padding-bottom:8px;flex-wrap:nowrap}
   .user .nm{display:none}
   .tlogo img{height:34px}
 }
@@ -694,7 +694,7 @@ function setProg(p,quieto){
   var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=p==='integra'?'#041A3A':'#0F2C66';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
-  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1};
+  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1,equipe:1};
   if(p!=='integra'&&S.tab==='sugestoes')S.tab='dia';
   if(p==='integra'&&!vale[S.tab])S.tab='clientes';
   document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab);});
