@@ -1037,6 +1037,51 @@ function nomeBate_(a, b) {
   var curto = ta.length <= tb.length ? ta : tb, longo = curto === ta ? tb : ta;
   return curto.every(function (x) { return longo.indexOf(x) >= 0; });
 }
+/* ===== Equipe Leite = fonte única de pessoas (Fael, 21/12/2026) =====
+ * Nome completo, e-mail e foto vêm do cadastro da Equipe Leite (Gestão do Leite, aba "central" da planilha
+ * de dados da Gestão, chaves team/<id>). O Hub só copia para a própria aba Equipe, que fica como espelho.
+ * Uma vez no editor: rode configurarEquipeLeite() depois de pôr a propriedade GESTAO_PLANILHA_ID
+ * (Configurações do projeto > Propriedades do script). Ela instala a sincronização de hora em hora. */
+function equipeLeite_() {
+  var id = PropertiesService.getScriptProperties().getProperty('GESTAO_PLANILHA_ID');
+  if (!id) throw new Error('Falta a propriedade GESTAO_PLANILHA_ID (planilha de dados da Gestão do Leite).');
+  var v = SpreadsheetApp.openById(id).getSheetByName('central').getDataRange().getValues(), out = [];
+  v.forEach(function (r) {
+    if (String(r[0]).indexOf('team/') !== 0) return;
+    try {
+      var p = JSON.parse(r[1]);
+      if (p && !p.deletedAt && p.email) out.push({ email: String(p.email).trim().toLowerCase(), nome: String(p.name || '').trim(),
+        cargo: String(p.role || ''), ativo: p.status !== 'Inativo', foto: String(p.foto || '') });
+    } catch (e) {}
+  });
+  return out;
+}
+// Atualiza nome e foto de quem já está na aba Equipe do Hub com os dados da Equipe Leite.
+// Não dá nem tira acesso ao Hub: só corrige nome/foto. Depois padroniza os técnicos dos clientes.
+function sincronizarEquipeLeite() {
+  var leite = {}, n = 0;
+  equipeLeite_().forEach(function (p) { leite[p.email] = p; });
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = sheet_('Equipe'), cab = cabecalho_('Equipe'), cN = cab.indexOf('nome') + 1, cF = cab.indexOf('foto') + 1;
+    readRows_('Equipe').forEach(function (m) {
+      var p = leite[String(m.email).trim().toLowerCase()];
+      if (!p) return;
+      if (cN && p.nome && m.nome !== p.nome) { sh.getRange(m._row, cN).setValue(p.nome); n++; }
+      if (cF && p.foto && m.foto !== p.foto) { sh.getRange(m._row, cF).setNumberFormat('@').setValue(p.foto); n++; }
+    });
+  } finally { lock.releaseLock(); }
+  EQUIPE_CACHE_ = null;
+  var tec = padronizarNomesTecnicos();
+  log_('sistema', 'sync_equipe_leite', n + ' campos; ' + JSON.stringify(tec));
+  return { campos: n, tecnicos: tec };
+}
+function configurarEquipeLeite() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sincronizarEquipeLeite') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sincronizarEquipeLeite').timeBased().everyHours(1).create();
+  Logger.log(JSON.stringify(sincronizarEquipeLeite()));
+}
+
 // Nome do técnico sempre completo, igual à aba Equipe, e com o e-mail (Fael, 21/12/2026).
 // Acha a pessoa pelo e-mail ou pelo nome (grafias curtas, ex. "Paula Tiveron" = "Paula Marques Tiveron").
 var EQUIPE_CACHE_ = null; // lida uma vez por execução (a correção em lote chamava a cada linha)
