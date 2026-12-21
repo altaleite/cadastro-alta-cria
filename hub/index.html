@@ -652,7 +652,7 @@ function setProg(p,quieto){
   if(!quieto){closeFicha&&$('ficha')&&!$('ficha').classList.contains('hidden')&&closeFicha();render();window.scrollTo(0,0);}
 }
 document.querySelectorAll('#prog button').forEach(function(b){b.onclick=function(){setProg(b.dataset.p);try{history.replaceState(null,'',location.pathname+location.search+'#'+S.prog);}catch(e){}};});
-function meuAv(){var me=S.session.email;$('uAv').innerHTML=avPessoa(S.session.nome,me);$('uAv').title='Trocar minha foto';$('uAv').onclick=function(){trocarFoto(me);};}
+function meuAv(){var me=S.session.email;try{var mf=S.fotos[String(me).toLowerCase()];if(mf)localStorage.setItem('altaLeite.minhaFoto',JSON.stringify({email:String(me).toLowerCase(),foto:mf,em:0}));}catch(e){}/* foto também no canto do portal Dashs Leite (21/12/2026) */$('uAv').innerHTML=avPessoa(S.session.nome,me);$('uAv').title='Trocar minha foto';$('uAv').onclick=function(){trocarFoto(me);};}
 function badge(){var nc=(S.data.candidatos||[]).length;$('nNovos').textContent=nc;$('nNovos').classList.toggle('hidden',!nc);}
 function index(){
   var D=S.data; D.byId={}; D.acoesPor={}; S.fotos={};
