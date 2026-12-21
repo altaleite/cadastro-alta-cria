@@ -112,9 +112,10 @@ nav.tabs::-webkit-scrollbar{display:none}
 .user .nm small{display:block;color:#9FB0D4;font-size:11.5px}
 .user .out{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:9px;padding:7px;display:grid;place-items:center}
 .user .out:hover{background:rgba(255,255,255,.16)}
-.user .portal{color:#fff;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
-.user .portal:hover{background:rgba(255,255,255,.16)}
-@media(max-width:1200px){.user .portal span{display:none}}
+/* Botão de voltar ao portal: padrão único em todas as telas (Fael 21/12/2026) = pílula azul no canto direito do topo. */
+.user .portal{display:inline-flex;align-items:center;gap:6px;flex:none;background:#153D88;color:#fff;font:700 13.5px/1 Lato,system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);text-decoration:none;white-space:nowrap;cursor:pointer}
+.user .portal:hover{background:#0d1e3d}
+@media(max-width:640px){.user .portal{padding:9px 12px;font-size:12.5px}}
 @media(max-width:1480px){.user .nm{display:none}.tab svg.i{width:16px;height:16px}}
 @media(max-width:1420px){.tab>span[data-i]:first-child{display:none}}
 @media(max-width:1000px){
@@ -396,8 +397,8 @@ body.int .tab.on{background:var(--navy-50);color:var(--navy-900);box-shadow:inse
 body.int .prog{background:var(--navy-50)}
 body.int .prog button{color:var(--navy-900)}
 body.int .prog button.on{background:var(--navy-900);color:#fff}
-body.int .user .portal,body.int .user .out{color:var(--navy-900);background:#fff;border-color:var(--line)}
-body.int .user .portal:hover,body.int .user .out:hover{background:var(--navy-50)}
+body.int .user .out{color:var(--navy-900);background:#fff;border-color:var(--line)}
+body.int .user .out:hover{background:var(--navy-50)}
 body.int .user .nm small{color:var(--muted)}
 body.int .brand img.logo{height:58px;filter:brightness(0) invert(1)}
 body.int .spin{border-top-color:var(--gold)}
@@ -464,7 +465,7 @@ body.int .brand h1 em,body.int .brand li .ic{color:#5AA8FF}
         <a class="tab so-cria" href="../painel-alta-cria.html"><span data-i="grid"></span>Programa <span data-i="ext"></span></a>
         <button class="tab dono hidden" data-t="equipe"><span data-i="shield"></span>Equipe</button>
       </nav>
-      <div class="user"><a class="portal" href="https://altaleite.github.io/leite-dashs/" title="Voltar à tela inicial dos Dashs Leite">← <span>Dashs Leite</span></a><div class="av" id="uAv"></div><div class="nm"><span id="uNm"></span><small id="uPf"></small></div>
+      <div class="user"><a class="portal" href="https://altaleite.github.io/leite-dashs/" title="Voltar para a tela inicial">← Dashs Leite</a><div class="av" id="uAv"></div><div class="nm"><span id="uNm"></span><small id="uPf"></small></div>
         <button class="out" id="bOut" title="Sair" aria-label="Sair"><span data-i="out"></span></button></div>
     </div>
   </header>

@@ -36,8 +36,9 @@ button{font:inherit}
 .head h1{font-family:'Lato',system-ui,sans-serif;color:#fff;font-size:19px;font-weight:900;margin:0}
 .head p{color:#c4d0e8;font-size:13px;margin:2px 0 0}
 .head .upd{margin-left:auto;color:#9fb2d6;font-size:12px;text-align:right}
-.head .voltar{color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);white-space:nowrap;position:relative;z-index:1}
-.head .voltar:hover{background:rgba(255,255,255,.2)}
+/* Botão de voltar: mesmo padrão do portal e do Hub (Fael 21/12/2026). Aqui volta ao Hub. */
+.head .voltar{display:inline-flex;align-items:center;gap:6px;flex:none;background:#153D88;color:#fff;font:700 13.5px/1 Lato,system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);text-decoration:none;white-space:nowrap;cursor:pointer;position:relative;z-index:1}
+.head .voltar:hover{background:#0d1e3d}
 
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0 8px}
 .fl{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
