@@ -11,7 +11,7 @@
  *      então um anexo apagado no Hub continua guardado no backup;
  *   3. apaga cópias de planilha velhas: fica 1 por dia nos últimos 30 dias e
  *      a do dia 1 de cada mês por 12 meses;
- *   4. se der erro, manda e-mail para a conta dona do script.
+ *   4. se der erro, manda e-mail para quem está em ACESSO_DONO (Code.gs).
  *
  * Ligar (uma vez): escolha a função instalarBackup e clique em Executar.
  * Ela cria o gatilho diário e já roda o primeiro backup.
@@ -69,7 +69,9 @@ function backupHub() {
     res.erro = String(err && err.message || err);
     props.setProperty('BACKUP_ULTIMO', JSON.stringify(res));
     try {
-      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Alta CRIA Hub: o backup de hoje falhou',
+      // ACESSO_DONO fica no Code.gs (preenchido só na cópia publicada). Sem pedir permissão nova ao Google.
+      var para = (typeof ACESSO_DONO !== 'undefined' && ACESSO_DONO.length) ? ACESSO_DONO : destinatariosAviso_();
+      if (para.length) MailApp.sendEmail(para.join(','), 'Alta CRIA Hub: o backup de hoje falhou',
         'O backup automático do Hub falhou em ' + res.quando + '.\n\nErro: ' + res.erro +
         '\n\nOs dados do Hub não foram afetados. Se repetir amanhã, peça ao Claude para olhar.');
     } catch (e) {}
