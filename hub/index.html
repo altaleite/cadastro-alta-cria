@@ -15,7 +15,7 @@
 <style>
 :root{
   --navy:#143C89;--navy-700:#0F2C66;--navy-900:#0A1E47;--navy-50:#EEF2FA;--navy-100:#DCE4F4;
-  --gold:#F9B000;--gold-600:#E0A100;--gold-700:#B97D00;--gold-50:#FFF7E0;
+  --gold:#F9B000;--gold-rgb:249,176,0;--gold-600:#E0A100;--gold-700:#B97D00;--gold-50:#FFF7E0;
   --gray:#BDBFC1;--ink:#1B2433;--ink-2:#3B4556;--muted:#667085;--line:#E4E8F0;--line-2:#EEF1F6;
   --bg:#F4F6FA;--card:#FFFFFF;
   --ok:#1E7B34;--ok-50:#E8F5EC;--warn:#A35F00;--warn-50:#FFF4DE;--bad:#B42318;--bad-50:#FDECEA;--off:#6B7280;--off-50:#F1F2F4;
@@ -38,7 +38,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;background:var(--navy);color:#fff;transition:background .15s,box-shadow .15s,transform .05s;white-space:nowrap}
 .btn:hover{background:var(--navy-700)}
 .btn:active{transform:translateY(1px)}
-.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid rgba(249,176,0,.45);outline-offset:2px}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid rgba(var(--gold-rgb),.45);outline-offset:2px}
 .btn.gold{background:var(--gold);color:var(--navy-900)}
 .btn.gold:hover{background:var(--gold-600)}
 .btn.ghost{background:#fff;color:var(--ink-2);border-color:var(--line)}
@@ -58,16 +58,16 @@ textarea{min-height:96px;resize:vertical}
 /* ---------- login ---------- */
 #login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
 .brand{position:relative;overflow:hidden;color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;
-  background:radial-gradient(1200px 600px at -10% 110%,rgba(249,176,0,.18),transparent 60%),linear-gradient(160deg,var(--navy) 0%,var(--navy-700) 55%,var(--navy-900) 100%)}
+  background:radial-gradient(1200px 600px at -10% 110%,rgba(var(--gold-rgb),.18),transparent 60%),linear-gradient(160deg,var(--navy) 0%,var(--navy-700) 55%,var(--navy-900) 100%)}
 .brand .dia{position:absolute;width:520px;height:520px;transform:rotate(45deg);border:2px solid rgba(255,255,255,.07);right:-180px;top:-160px;border-radius:28px}
-.brand .dia.b{width:360px;height:360px;right:-60px;top:120px;border-color:rgba(249,176,0,.18)}
+.brand .dia.b{width:360px;height:360px;right:-60px;top:120px;border-color:rgba(var(--gold-rgb),.18)}
 .brand .dia.c{width:260px;height:260px;left:-120px;bottom:-110px;background:rgba(255,255,255,.04);border:0}
 .brand img.logo{height:92px;width:auto;position:relative;align-self:flex-start;object-fit:contain}
 .brand h1{font-size:38px;line-height:1.15;font-weight:700;max-width:520px;position:relative}
 .brand h1 em{font-style:normal;color:var(--gold)}
 .brand ul{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;position:relative}
 .brand li{display:flex;gap:12px;align-items:flex-start;color:#D6DFF2;font-size:15px}
-.brand li .ic{width:34px;height:34px;border-radius:10px;background:rgba(249,176,0,.14);color:var(--gold);display:grid;place-items:center;flex:none}
+.brand li .ic{width:34px;height:34px;border-radius:10px;background:rgba(var(--gold-rgb),.14);color:var(--gold);display:grid;place-items:center;flex:none}
 .brand .foot{display:flex;align-items:center;gap:10px;color:#9FB0D4;font-size:12px;position:relative}
 .brand .foot img{height:18px;opacity:.9}
 .lside{display:flex;align-items:center;justify-content:center;padding:32px 20px;background:#fff}
@@ -153,9 +153,9 @@ footer.bot img{height:16px}
 .kpi .s{font-size:12.5px;color:var(--muted);margin-top:2px}
 
 .hero{position:relative;overflow:hidden;border-radius:18px;padding:24px 26px;color:#fff;margin-bottom:18px;
-  background:radial-gradient(700px 300px at 100% 0%,rgba(249,176,0,.22),transparent 60%),linear-gradient(120deg,var(--navy-900),var(--navy))}
+  background:radial-gradient(700px 300px at 100% 0%,rgba(var(--gold-rgb),.22),transparent 60%),linear-gradient(120deg,var(--navy-900),var(--navy))}
 .hero .dia{position:absolute;width:260px;height:260px;transform:rotate(45deg);border:2px solid rgba(255,255,255,.08);right:40px;top:-120px;border-radius:24px}
-.hero .dia.b{width:160px;height:160px;right:-30px;top:40px;border-color:rgba(249,176,0,.25)}
+.hero .dia.b{width:160px;height:160px;right:-30px;top:40px;border-color:rgba(var(--gold-rgb),.25)}
 .hero small{color:#B9C7E6;font-weight:600}
 .hero h1{font-size:28px;margin:2px 0 6px}
 .hero p{margin:0;color:#D6DFF2;max-width:640px}
@@ -215,7 +215,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 #ficha .panel{background:var(--bg);width:100%;max-width:860px;height:100%;overflow:auto;box-shadow:var(--sh-lg);animation:sl .2s ease}
 @keyframes sl{from{transform:translateX(30px);opacity:.6}}
 @media(prefers-reduced-motion:reduce){#ficha,#ficha .panel{animation:none}}
-.fhero{position:relative;overflow:hidden;color:#fff;padding:22px 24px 20px;background:radial-gradient(500px 220px at 100% 0%,rgba(249,176,0,.25),transparent 60%),linear-gradient(120deg,var(--navy-900),var(--navy))}
+.fhero{position:relative;overflow:hidden;color:#fff;padding:22px 24px 20px;background:radial-gradient(500px 220px at 100% 0%,rgba(var(--gold-rgb),.25),transparent 60%),linear-gradient(120deg,var(--navy-900),var(--navy))}
 .fhero .top{display:flex;gap:12px;align-items:flex-start}
 .fhero .av2{width:52px;height:52px;border-radius:14px;font-size:18px;background:var(--gold);color:var(--navy-900)}
 .fhero h2{font-size:22px;line-height:1.2}
@@ -374,6 +374,33 @@ body.int .so-cria{display:none !important}
 .skft{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#E8EEF7;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:#5b6b7c;overflow:hidden}
 .skft img{width:100%;height:100%;object-fit:cover}
 @media (max-width:820px){.skrow{grid-template-columns:44px 1fr 1fr;}.prog button{padding:6px 9px}}
+
+/* Cara própria do Alta Integra (21/12/2026, Fael: "o integra não tem laranja").
+   Cores do logo Alta INTEGRA: marinho #041A3A e azul #016FD8. Topo claro (o logo é escuro),
+   detalhes em azul e quadrados no lugar dos losangos do CRIA. */
+body.int{
+  --navy:#0B3A7A;--navy-700:#082B5E;--navy-900:#041A3A;--navy-50:#EAF2FC;--navy-100:#D3E4F8;
+  --gold:#016FD8;--gold-rgb:1,111,216;--gold-600:#015FBC;--gold-700:#014F9E;--gold-50:#E6F1FC;
+  --s2:#0EA5B7;--s4:#3B5BDB;--bg:#F3F6FB;--warn:#5B4BC4;--warn-50:#EFEDFB}
+body.int .btn.gold,body.int .tab .bd,body.int .user .av,body.int .fhero .av2,body.int .fhero .badges .pill.vip{color:#fff}
+body.int .btn.gold:hover{background:var(--gold-600)}
+body.int .dia{transform:none!important;border-radius:10px!important}
+body.int header.top{background:#fff;color:var(--navy-900);box-shadow:0 1px 0 var(--line),0 3px 0 var(--gold)}
+body.int .tlogo{color:var(--navy-900)}
+body.int .tlogo img{height:26px;background:none;border-radius:0;padding:0}
+body.int .tlogo .sep{background:var(--line)}
+body.int .tab{color:#3B4A63}
+body.int .tab:hover{background:var(--navy-50);color:var(--navy-900)}
+body.int .tab.on{background:var(--navy-50);color:var(--navy-900);box-shadow:inset 0 -2px 0 var(--gold)}
+body.int .prog{background:var(--navy-50)}
+body.int .prog button{color:var(--navy-900)}
+body.int .prog button.on{background:var(--navy-900);color:#fff}
+body.int .user .portal,body.int .user .out{color:var(--navy-900);background:#fff;border-color:var(--line)}
+body.int .user .portal:hover,body.int .user .out:hover{background:var(--navy-50)}
+body.int .user .nm small{color:var(--muted)}
+body.int .brand img.logo{height:58px;filter:brightness(0) invert(1)}
+body.int .spin{border-top-color:var(--gold)}
+body.int .brand h1 em,body.int .brand li .ic{color:#5AA8FF}
 </style>
 </head>
 <body>
@@ -382,7 +409,7 @@ body.int .so-cria{display:none !important}
 <section id="login">
   <div class="brand">
     <div class="dia"></div><div class="dia b"></div><div class="dia c"></div>
-    <img class="logo" src="assets/alta-cria.png" alt="Alta CRIA">
+    <img class="logo" id="lgLogin" src="assets/alta-cria.png" alt="Alta CRIA">
     <div>
       <h1>Cada cliente, cada reunião, <em>em um só lugar.</em></h1>
       <ul>
@@ -391,13 +418,13 @@ body.int .so-cria{display:none !important}
         <li><span class="ic" data-i="chart"></span><span>Acompanhe as ações por técnico e a cobertura do programa no ano.</span></li>
       </ul>
     </div>
-    <div class="foot"><img src="assets/alta-branca.png" alt="Alta"> Programa Alta CRIA Leite</div>
+    <div class="foot"><img src="assets/alta-branca.png" alt="Alta"> <span class="mProg">Programa Alta CRIA Leite</span></div>
   </div>
   <div class="lside">
     <div class="lcard">
       <div class="steps"><span class="on" id="st1"></span><span id="st2"></span></div>
       <div id="stepEmail">
-        <div class="kicker">Alta CRIA Hub</div>
+        <div class="kicker mHub">Alta CRIA Hub</div>
         <h2>Entrar</h2>
         <p>Use o seu e-mail da Alta. Enviamos um código de acesso para ele.</p>
         <div class="field"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="email" placeholder="nome@altagenetics.com"></div>
@@ -412,7 +439,7 @@ body.int .so-cria{display:none !important}
         <button class="linkbtn" id="bBack">Usar outro e-mail</button>
       </div>
       <div class="err" id="lErr"></div>
-      <div class="mini"><span data-i="lock"></span>Acesso restrito à equipe do Alta CRIA.</div>
+      <div class="mini"><span data-i="lock"></span><span class="mEquipe">Acesso restrito à equipe do Alta CRIA.</span></div>
     </div>
   </div>
 </section>
@@ -440,7 +467,7 @@ body.int .so-cria{display:none !important}
     </div>
   </header>
   <main id="view"><div class="loading"><div class="spin"></div>Carregando…</div></main>
-  <footer class="bot"><img src="assets/alta-azul.png" alt="Alta"> Alta CRIA Hub · Programa Alta CRIA Leite</footer>
+  <footer class="bot"><img src="assets/alta-azul.png" alt="Alta"> <span class="mHub">Alta CRIA Hub</span> · <span class="mProg">Programa Alta CRIA Leite</span></footer>
 </section>
 
 <div id="ficha" class="hidden"><div class="panel" id="fichaBody" role="dialog" aria-modal="true"></div></div>
@@ -587,10 +614,7 @@ function start(){
     document.querySelectorAll('.todos').forEach(function(x){x.classList.toggle('hidden',!d.user.todos);});
     document.querySelectorAll('.dono').forEach(function(x){x.classList.toggle('hidden',!d.user.dono);});
     d.clientesCria=d.clientes; d.clientesInt=(d.integra||[]).map(intParaHub);
-    var pg='cria';try{pg=localStorage.getItem('altaCriaHub.prog')||'cria';}catch(e){}
-    if(/^#integra/.test(location.hash||''))pg='integra';
-    else if(/^#(cria|novos)/.test(location.hash||''))pg='cria';
-    setProg(pg,true);
+    setProg(progInicial(),true);
     badge(); meuAv(); render();
     if(location.hash==='#novos'&&d.user.todos)go('novos');
     // Link direto vindo do "Leite no celular" (09/12/2026): #ficha=ID abre a ficha do cliente.
@@ -604,12 +628,21 @@ function start(){
 function intParaHub(c){var o=Object.assign({},c);o.prog='integra';o.fazenda='';o.vip='';o.leiteDia='';
   if(!o.contatos){var l=[];[['contato1','tel1','cargo1'],['contato2','tel2','cargo2'],['compraContato','compraTel','']].forEach(function(k){if(o[k[0]])l.push({nome:o[k[0]],tel:o[k[1]]||'',funcao:k[2]?(o[k[2]]||''):'Compras',email:''});});o.contatos=JSON.stringify(l);}
   return o;}
+// Programa decidido logo ao abrir (21/12/2026): quem entra pelo Integra já vê a cara do Integra no login e no
+// "Carregando…", sem passar pela tela do CRIA.
+function progInicial(){var pg='cria';try{pg=localStorage.getItem('altaCriaHub.prog')||'cria';}catch(e){}
+  if(/^#integra/.test(location.hash||''))pg='integra';else if(/^#(cria|novos)/.test(location.hash||''))pg='cria';return pg;}
 function setProg(p,quieto){
   if(p!=='integra')p='cria';S.prog=p;try{localStorage.setItem('altaCriaHub.prog',p);}catch(e){}
   document.body.classList.toggle('int',p==='integra');
   // Cada programa com a sua cara (Fael, 17/12/2026): logo e título do programa aberto.
-  var lg=document.querySelector('#home img');if(lg){lg.src='assets/'+(p==='integra'?'alta-integra.png':'alta-cria.png');lg.alt=p==='integra'?'Alta Integra':'Alta CRIA';}
-  document.title=(p==='integra'?'Alta Integra':'Alta CRIA')+' Hub';
+  var nm=p==='integra'?'Alta Integra':'Alta CRIA';
+  ['#home img','#lgLogin'].forEach(function(q){var lg=document.querySelector(q);if(lg){lg.src='assets/'+(p==='integra'?'alta-integra.png':'alta-cria.png');lg.alt=nm;}});
+  document.title=nm+' Hub';
+  document.querySelectorAll('.mHub').forEach(function(x){x.textContent=nm+' Hub';});
+  document.querySelectorAll('.mProg').forEach(function(x){x.textContent='Programa '+nm+' Leite';});
+  document.querySelectorAll('.mEquipe').forEach(function(x){x.textContent='Acesso restrito à equipe do '+nm+'.';});
+  var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=p==='integra'?'#041A3A':'#0F2C66';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
   var vale={dia:1,clientes:1,inativos:1,documentos:1};
@@ -617,7 +650,7 @@ function setProg(p,quieto){
   document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab);});
   if(!quieto){closeFicha&&$('ficha')&&!$('ficha').classList.contains('hidden')&&closeFicha();render();window.scrollTo(0,0);}
 }
-document.querySelectorAll('#prog button').forEach(function(b){b.onclick=function(){setProg(b.dataset.p);};});
+document.querySelectorAll('#prog button').forEach(function(b){b.onclick=function(){setProg(b.dataset.p);try{history.replaceState(null,'',location.pathname+location.search+'#'+S.prog);}catch(e){}};});
 function meuAv(){var me=S.session.email;$('uAv').innerHTML=avPessoa(S.session.nome,me);$('uAv').title='Trocar minha foto';$('uAv').onclick=function(){trocarFoto(me);};}
 function badge(){var nc=(S.data.candidatos||[]).length;$('nNovos').textContent=nc;$('nNovos').classList.toggle('hidden',!nc);}
 function index(){
@@ -673,7 +706,8 @@ function vDia(){
   var ids={};meus.forEach(function(c){ids[c.id]=1;});
   var semContato=meus.filter(function(c){return daysSince(ultima(c))>90;});
   var minhas=D.acoes.filter(function(a){return ids[a.clienteId]&&String(a.data).slice(0,4)===ano;});
-  var reun=minhas.filter(function(a){return a.tipo.indexOf('Reunião')===0;}).length;
+  var integ=S.prog==='integra';
+  var reun=minhas.filter(function(a){return integ?/^Visita/.test(a.tipo):a.tipo.indexOf('Reunião')===0;}).length;
   var cob=meus.filter(function(c){return nAno(c,ano)>0;}).length;
   meus.sort(function(a,b){return daysSince(ultima(b))-daysSince(ultima(a));});
   var recentes=D.acoes.filter(function(a){return ids[a.clienteId];}).sort(function(a,b){return (b.criadoEm||'').localeCompare(a.criadoEm||'');}).slice(0,7);
@@ -687,7 +721,7 @@ function vDia(){
     '<div class="kpis">'+
       kpi('users','var(--navy)','var(--navy-50)',meus.length,todos?'Clientes':'Meus clientes','ativos no programa')+
       kpi('trend','var(--s3)','#E3F4F1',minhas.length,'Ações em '+ano,'nos clientes '+(todos&&!ft?'do programa':'da carteira'))+
-      kpi('meet','var(--gold-600)','var(--gold-50)',reun,'Reuniões em '+ano,'reuniões tá-on')+
+      (integ?kpi('pin','var(--gold-600)','var(--gold-50)',reun,'Visitas em '+ano,'visitas presenciais'):kpi('meet','var(--gold-600)','var(--gold-50)',reun,'Reuniões em '+ano,'reuniões tá-on'))+
       kpi('alert','var(--bad)','var(--bad-50)',semContato.length,'Sem contato','há mais de 90 dias')+'</div>'+
     '<div class="grid g2">'+
       '<div class="card"><div class="ch"><h2>Prioridades</h2><span class="sub">quem está há mais tempo sem registro</span><div class="r"><span class="pill">'+cob+' de '+meus.length+' com ação em '+ano+'</span></div></div>'+
@@ -1348,6 +1382,7 @@ window.HubAPI={call:call,data:function(){return S.data;},clientes:function(){ret
   contatosDe:contatosDe,openFicha:openFicha,toast:toast,refresh:refresh,index:index,esc:esc,ic:ic};
 
 /* ---------- início ---------- */
+setProg(progInicial(),true);
 S.session=loadSession();
 function telaLogin(){try{var hint=localStorage.getItem('altaCriaHub.emailHint');if(hint&&!$('lEmail').value)$('lEmail').value=hint;}catch(e){} $('lEmail').focus();}
 // Login único (17/12/2026): com sessão aberta nos Dashs Leite (mesmo site), entra sem pedir código.
