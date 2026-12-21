@@ -47,9 +47,10 @@ var MAX_FILE_MB = 10;
 
 // Quem vê o quê (e-mails em minúsculas). No GitHub ficam vazios; a cópia com os e-mails
 // fica nos arquivos do projeto. Lista vazia = vale para todos os admins (comportamento antigo).
-// ACESSO_TODOS: veem todos os clientes (com filtro por técnico) e aprovam a aba Novos.
+// ACESSO_TODOS: aprovam a aba Novos, mudam técnico/situação e cuidam dos prospectos de todos.
 // ACESSO_DONO: únicos que veem o Painel da equipe e a aba Equipe.
-// Os demais (técnicos e admins fora da lista) veem só os clientes e prospectos da própria carteira.
+// Hub aberto (Fael, 21/12/2026): no Hub todo membro vê e registra ação em TODOS os clientes (Alta CRIA e
+// Alta Integra), com filtro por técnico. Os dashs comerciais seguem cortados por carteira (regra de 02/12).
 var ACESSO_TODOS = [];
 var ACESSO_DONO = [];
 
@@ -94,13 +95,13 @@ var SHEETS = {
   Integra: ['id', 'cliente', 'categoria', 'municipio', 'estado', 'regional', 'distrital', 'tecnico', 'tecnicoEmail', 'status',
     'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1', 'contato2', 'tel2', 'cargo2', 'compraContato', 'compraTel',
     'refAlta', 'refTel', 'altaCria', 'advGenetica', 'software', 'monitoramento', 'obs', 'logo', 'stake', 'dados',
-    'saidaEm', 'motivoSaida', 'atualizadoEm', 'atualizadoPor'],
+    'saidaEm', 'motivoSaida', 'atualizadoEm', 'atualizadoPor', 'criaId'],
   IntegraFotos: ['clienteId', 'pessoaId', 'foto', 'atualizadoEm']
 };
 // Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico, distrital, regional nem situação.
 var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
   'contato2', 'tel2', 'cargo2', 'compraContato', 'compraTel', 'refAlta', 'refTel', 'altaCria', 'advGenetica', 'software',
-  'monitoramento', 'obs'];
+  'monitoramento', 'obs', 'criaId'];
 var INTEGRA_GESTAO = ['regional', 'distrital', 'tecnico', 'tecnicoEmail', 'status', 'saidaEm', 'motivoSaida'];
 var INTEGRA_STATUS = ['ativo', 'saida', 'prospecto', 'sem_interesse', 'excluido'];
 
@@ -377,8 +378,9 @@ function donoOnly_(user) {
 }
 
 /* ======================= CARTEIRA ======================= */
-// Técnico (e admin fora de ACESSO_TODOS) vê só os clientes em que é o responsável.
-// Liga pelo e-mail e, nos clientes importados sem e-mail, pelo nome.
+// Hub aberto (Fael, 21/12/2026: "um pode ver coisas do outro e até lançar alguma visita que um fez no do outro"):
+// a tela do Hub recebe todos os clientes. A carteira (doTecnico_) só vale para o caminho antigo do dash comercial
+// (clientesDash_), que continua entregando a própria carteira. Liga pelo e-mail e, sem e-mail, pelo nome.
 function nomeChave_(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
@@ -388,14 +390,18 @@ function doTecnico_(user, c) {
   return !!c.tecnico && nomeChave_(c.tecnico) === nomeChave_(user.nome);
 }
 function clientesVisiveis_(user) {
+  return readRows_('Clientes');
+}
+function carteiraCria_(user) {
   var rows = readRows_('Clientes');
   return user.todos ? rows : rows.filter(function (c) { return doTecnico_(user, c); });
 }
+// Qualquer membro do Hub registra ação, nota e anexo em qualquer cliente que exista (CRIA ou Integra).
 function podeCliente_(user, clienteId) {
-  if (user.todos) return true;
-  var id = String(clienteId);
+  var id = String(clienteId || '');
+  if (!id) return false;
   if (id.indexOf('INT-') === 0) return podeIntegra_(user, id);
-  return readRows_('Clientes').some(function (c) { return c.id === id && doTecnico_(user, c); });
+  return readRows_('Clientes').some(function (c) { return c.id === id; });
 }
 
 function sign_(s) {
@@ -449,7 +455,7 @@ function appendObj_(name, obj) {
 }
 
 // Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
-var ESQUEMA_VERSAO = '2026-12-17';
+var ESQUEMA_VERSAO = '2026-12-21b'; // 21/12: coluna criaId no Integra
 function garantirEsquema_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
@@ -534,7 +540,8 @@ function bootstrap_(user) {
     Object.keys(q).forEach(function (k) { if (ids[k]) quest[k] = q[k]; });
   } catch (e) { quest = {}; }
   var out = { ok: true, user: user, clientes: clientes, acoes: acoes, notas: notas, prospectos: prospectos,
-    documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra };
+    documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra,
+    pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true) };
   if (user.todos) {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
   }
@@ -851,7 +858,7 @@ function saveMembro_(user, m) {
 // Caminho antigo (sessão do Hub no navegador). O caminho principal agora é o servidor de
 // login dos dashs, que lê a aba Clientes desta planilha e entrega já cortado por carteira.
 function clientesDash_(user) {
-  var clientes = clientesVisiveis_(user).map(function (c) { delete c._row; delete c.notas; return c; });
+  var clientes = carteiraCria_(user).map(function (c) { delete c._row; delete c.notas; return c; });
   return { ok: true, clientes: clientes, em: nowIso_() };
 }
 
@@ -1025,6 +1032,45 @@ function nowIso_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo'
 function esc_(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
 /* ======================= ALTA INTEGRA ======================= */
+/* ===== Cliente nos dois programas (Fael, 21/12/2026) =====
+ * "Tudo que fizer em um, se ele for do outro, vai automaticamente": a ficha do CRIA mostra as ações e notas
+ * lançadas no Integra e vice-versa, e as duas contam para o "sem contato há X dias". Nada é copiado: o Hub
+ * só liga o cliente INT-n ao código do CRIA. Ordem: (1) coluna criaId do Integra, escolhida na ficha
+ * ("NAO" = não ligar); (2) mesmo CPF/CNPJ; (3) mesmo titular (nome de faturamento 1, 2 ou 3, ou proprietário),
+ * sem LTDA/S.A./EPP/E OUTROS. O nome da fazenda não conta (repete muito: "Santa Rita", "Boa Vista").
+ * Só liga quando aponta para um cliente só (cooperativa com várias fazendas no CRIA fica sem ligação).
+ * Devolve { 'INT-n': '123' }. */
+var SUFIXOS_NOME_ = /\b(ltda|s a|sa|me|epp|eireli|e outros?|e outras?|espolio)\b/g;
+function chaveNomeLiga_(s) {
+  var k = nomeChave_(s).replace(/[.,\-()\/]/g, ' ').replace(SUFIXOS_NOME_, ' ').replace(/\s+/g, ' ').trim();
+  return k.length >= 5 ? k : '';
+}
+function jsonObj_(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
+function paresCriaIntegra_(clientes, integra, semManual) {
+  var porDoc = {}, porNome = {}, criaOk = {}, out = {};
+  var dig = function (x) { return String(x || '').replace(/\D/g, ''); };
+  var marca = function (m, k, id) { if (k) m[k] = m[k] && m[k] !== id ? '*' : id; };
+  clientes.forEach(function (c) {
+    if (c.status === 'excluido') return;
+    criaOk[c.id] = 1;
+    var d = dig(c.cpfCnpj), dd = jsonObj_(c.dados);
+    if (d.length >= 11) marca(porDoc, d, c.id);
+    [c.cliente, dd.nome2, dd.nome3, dd.proprietario].forEach(function (n) { marca(porNome, chaveNomeLiga_(n), c.id); });
+  });
+  integra.forEach(function (x) {
+    if (x.status === 'excluido') return;
+    var man = String(x.criaId || '').trim();
+    if (man && !semManual) { if (man.toUpperCase() !== 'NAO' && criaOk[man]) out[x.id] = man; return; }
+    var dd = jsonObj_(x.dados), d = dig(dd.cpfCnpj), achou = d.length >= 11 ? porDoc[d] : '';
+    [x.cliente, dd.nome2, dd.nome3].forEach(function (n) {
+      if (achou && achou !== '*') return;
+      var k = chaveNomeLiga_(n); if (k && porNome[k]) achou = porNome[k];
+    });
+    if (achou && achou !== '*') out[x.id] = achou;
+  });
+  return out;
+}
+
 // Prioridade 4 da auditoria (Fael, 17/12/2026): tudo de cliente no Hub. O mesmo Hub tem a chave
 // Alta CRIA | Alta Integra no topo. A ficha do Integra (dados, logo, stakeholding) é editada só aqui;
 // o dash Alta Integra lê esta aba pelo servidor de login dos dashs (ação hub_integra) e fica só leitura.
@@ -1178,12 +1224,10 @@ function doTecnicoIntegra_(user, c) {
   return !!c.tecnico && nomeBate_(c.tecnico, user.nome);
 }
 function integraVisiveis_(user) {
-  var rows = readRows_('Integra');
-  return user.todos ? rows : rows.filter(function (c) { return doTecnicoIntegra_(user, c); });
+  return readRows_('Integra'); // Hub aberto (21/12/2026): todos veem todos
 }
 function podeIntegra_(user, id) {
-  if (user.todos) return true;
-  return readRows_('Integra').some(function (c) { return c.id === String(id) && doTecnicoIntegra_(user, c); });
+  return readRows_('Integra').some(function (c) { return c.id === String(id); });
 }
 // Lista sem logo nem stakeholding (a ficha busca com get_integra), para o bootstrap continuar leve.
 function integraLeve_(c) {
@@ -1201,7 +1245,7 @@ function integraFotos_(id) {
 function getIntegra_(user, id) {
   var c = null;
   readRows_('Integra').forEach(function (r) { if (r.id === String(id)) c = r; });
-  if (!c || !(user.todos || doTecnicoIntegra_(user, c))) return { ok: false, error: 'Este cliente não está na sua carteira.' };
+  if (!c) return { ok: false, error: 'Cliente do Integra não encontrado.' };
   delete c._row;
   return { ok: true, cliente: c, fotos: integraFotos_(id) };
 }
@@ -1235,7 +1279,6 @@ function saveIntegra_(user, c) {
     var cur = null;
     readRows_('Integra').forEach(function (r) { if (r.id === String(c.id)) cur = r; });
     if (!cur) return { ok: false, error: 'Cliente do Integra não encontrado.' };
-    if (!(user.todos || doTecnicoIntegra_(user, cur))) return { ok: false, error: 'Este cliente não está na sua carteira.' };
     var before = JSON.stringify(cur).slice(0, 400);
     INTEGRA_EDITAVEIS.forEach(function (k) { if (c[k] !== undefined) cur[k] = String(c[k]); });
     if (user.todos) INTEGRA_GESTAO.forEach(function (k) { if (c[k] !== undefined) cur[k] = String(c[k]); });
