@@ -315,7 +315,7 @@ function buildUI(){
   h+='<div class="fl" style="flex:1.4"><label>Buscar fazenda, cidade, código</label><input id="f_q" placeholder="Digite para buscar…" autocomplete="off"></div>';
   h+='<button class="btn" id="b_clear">Limpar</button><button class="btn" id="b_link">Copiar link da visão</button></div>';
   h+='<div class="pills" id="pills"></div><div class="kpis" id="kpis"></div><div class="tabs" id="tabs"></div><div id="view"></div>';
-  h+='<div class="foot">Fonte: aba Painel (Base + Inativos). Clique em barras e linhas dos gráficos para filtrar. Senha desta tela é só um bloqueio visual; o CSV de origem é público.</div>';
+  h+='<div class="foot">Fonte: aba Painel (Base + Inativos). Clique em barras e linhas dos gráficos para filtrar. Os dados vêm do servidor do Hub, só para quem entrou pelo Hub.</div>';
   content(h);
   FILTROS.forEach(function(f){$('f_'+f[0]).addEventListener('change',function(e){F[f[0]]=e.target.value;render();});});
   $('f_situacao').addEventListener('change',function(e){F.situacao=e.target.value;render();});
