@@ -55,27 +55,48 @@ function vDia(){
 }
 
 /* ---------- Clientes ---------- */
+/* Filtros em cascata (Fael, 22/12/2026): Distrital, Regional e Técnico só oferecem o que existe com os outros filtros
+ * já escolhidos. O valor escolhido nunca sai sozinho da lista: se a situação mudar e não sobrar ninguém, ele continua à vista. */
+var SEM_CAD='-';
+function chaveCad(v){return nrm(v)||SEM_CAD;}
+function distritalDe(c){return String(c.distrital||dadosDe(c).distrital||'').trim();}
+var FIL_CLI=[
+  {k:'dist',id:'fDist',todos:'Todos os distritais',sem:'Sem distrital no cadastro',val:distritalDe,rot:function(v){return nomeProprio(v);}},
+  {k:'reg',id:'fReg',todos:'Todas as regionais',sem:'Sem regional no cadastro',val:function(c){return String(c.regional||'').trim();},rot:String},
+  {k:'tec',id:'fTec',todos:'Todos os técnicos',sem:'Sem técnico no cadastro',val:function(c){return String(c.tecnico||'').trim();},rot:String}];
+function opcoesFiltro(L,F){var o={};L.forEach(function(c){var v=F.val(c),k=chaveCad(v);if(!o[k])o[k]=k===SEM_CAD?F.sem:F.rot(v);});return o;}
+function selectCascata(F,ops,todas,atual){
+  if(atual&&!ops[atual])ops[atual]=todas[atual]||atual;
+  return '<option value="">'+esc(F.todos)+'</option>'+Object.keys(ops).sort(function(a,b){return (a===SEM_CAD?1:0)-(b===SEM_CAD?1:0)||ops[a].localeCompare(ops[b],'pt-BR');})
+    .map(function(k){return '<option value="'+esc(k)+'"'+(k===atual?' selected':'')+'>'+esc(ops[k])+'</option>';}).join('');}
 function vClientes(){
   var D=S.data,f=S.fil;if(!f.tecIni){f.tecIni=1;f.tec=tecInicial();}
+  if(f.tec)f.tec=chaveCad(f.tec);
+  // Filtro que não existe no programa aberto (ao trocar CRIA/Integra) é solto, para não esconder clientes sem aviso.
+  var base=D.clientes.filter(function(c){return c.status!=='excluido';}),todas={};
+  FIL_CLI.forEach(function(F){todas[F.k]=opcoesFiltro(base,F);if(f[F.k]&&!todas[F.k][f[F.k]])f[F.k]='';});
   $('view').innerHTML='<div class="ph"><div><h1>Clientes'+(S.prog==='integra'?' Alta Integra':'')+'</h1><p id="cCount"></p></div><div class="act"><span class="muted" style="font-size:12.5px">'+(S.prog==='integra'?'Ficha, logo e stakeholding do Integra são editados só aqui (o dash Alta Integra mostra o que está no Hub).':'Cliente novo entra só pelo formulário (aba Novos).')+'</span></div></div>'+
     '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="fQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
-    filtroTecHtml('fTec',f.tec)+
-    '<select id="fSt">'+(S.prog==='integra'?[['ativo','Ativos'],['saida','Saídas'],['','Todos']]:[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['','Todos']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="cList"></div></div>';
+    FIL_CLI.map(function(F){return '<select id="'+F.id+'" aria-label="'+esc(F.todos)+'"></select>';}).join('')+
+    '<select id="fSt" aria-label="Situação">'+(S.prog==='integra'?[['ativo','Ativos'],['saida','Saídas'],['','Todos']]:[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['','Todos']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
+    '<button class="btn ghost sm" id="fLimpa">Limpar filtros</button></div><div id="cList"></div></div>';
+  // Clientes que passam na situação e nos filtros, menos o filtro "fora" (para montar as opções dele).
+  function passam(fora){return base.filter(function(c){return (!f.status||c.status===f.status)&&
+    FIL_CLI.every(function(F){return F.k===fora||!f[F.k]||chaveCad(F.val(c))===f[F.k];});});}
   function lista(){
     var q=f.q.toLowerCase();
-    var list=D.clientes.filter(function(c){
-      if(f.status&&c.status!==f.status)return false;
-      if(!f.status&&c.status==='excluido')return false;
-      if(f.tec&&c.tecnico!==f.tec)return false;
-      if(q&&[c.cliente,c.fazenda,c.municipio,c.id,c.contato1].join(' ').toLowerCase().indexOf(q)<0)return false;
-      return true;}).sort(function(a,b){return (a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
-    $('cCount').textContent=list.length+' cliente'+(list.length===1?'':'s')+(f.status==='ativo'?' ativos':'');
+    var list=passam('').filter(function(c){return !q||[c.cliente,c.fazenda,c.municipio,c.id,c.contato1].join(' ').toLowerCase().indexOf(q)>=0;})
+      .sort(function(a,b){return (a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
+    $('cCount').textContent=list.length+' cliente'+(list.length===1?'':'s')+(f.status==='ativo'?(list.length===1?' ativo':' ativos'):'');
     $('cList').innerHTML=tblCli(list);bindRows($('cList'));
+    $('fLimpa').classList.toggle('hidden',!(f.q||f.reg||f.dist||f.tec));
   }
+  function filtros(){FIL_CLI.forEach(function(F){$(F.id).innerHTML=selectCascata(F,opcoesFiltro(passam(F.k),F),todas[F.k],f[F.k]);});lista();}
   $('fQ').oninput=function(){f.q=this.value;lista();};
-  if($('fTec'))$('fTec').onchange=function(){f.tec=this.value;lista();};
-  $('fSt').onchange=function(){f.status=this.value;lista();};
-  lista();
+  FIL_CLI.forEach(function(F){$(F.id).onchange=function(){f[F.k]=this.value;filtros();};});
+  $('fSt').onchange=function(){f.status=this.value;filtros();};
+  $('fLimpa').onclick=function(){f.q=f.reg=f.dist=f.tec='';$('fQ').value='';filtros();};
+  filtros();
 }
 
 /* ---------- Painel ---------- */
