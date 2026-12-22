@@ -55,14 +55,14 @@ function vDia(){
 }
 
 /* ---------- Clientes ---------- */
-/* Filtros em cascata (Fael, 22/12/2026): Regional, Distrital e Técnico só oferecem o que existe com os outros filtros
+/* Filtros em cascata (Fael, 22/12/2026): Distrital, Regional e Técnico só oferecem o que existe com os outros filtros
  * já escolhidos. O valor escolhido nunca sai sozinho da lista: se a situação mudar e não sobrar ninguém, ele continua à vista. */
 var SEM_CAD='-';
 function chaveCad(v){return nrm(v)||SEM_CAD;}
 function distritalDe(c){return String(c.distrital||dadosDe(c).distrital||'').trim();}
 var FIL_CLI=[
-  {k:'reg',id:'fReg',todos:'Todas as regionais',sem:'Sem regional no cadastro',val:function(c){return String(c.regional||'').trim();},rot:String},
   {k:'dist',id:'fDist',todos:'Todos os distritais',sem:'Sem distrital no cadastro',val:distritalDe,rot:function(v){return nomeProprio(v);}},
+  {k:'reg',id:'fReg',todos:'Todas as regionais',sem:'Sem regional no cadastro',val:function(c){return String(c.regional||'').trim();},rot:String},
   {k:'tec',id:'fTec',todos:'Todos os técnicos',sem:'Sem técnico no cadastro',val:function(c){return String(c.tecnico||'').trim();},rot:String}];
 function opcoesFiltro(L,F){var o={};L.forEach(function(c){var v=F.val(c),k=chaveCad(v);if(!o[k])o[k]=k===SEM_CAD?F.sem:F.rot(v);});return o;}
 function selectCascata(F,ops,todas,atual){
