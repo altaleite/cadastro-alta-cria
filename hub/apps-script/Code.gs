@@ -99,7 +99,10 @@ var SHEETS = {
   IntegraFotos: ['clienteId', 'pessoaId', 'foto', 'atualizadoEm'],
   // Coletas de dados do Alta CRIA (22/12/2026): criadas por ACESSO_TODOS quando a data é definida. O recebimento de cada
   // fazenda fica em Clientes.dados.coletas = { idDaColeta: { s: 'ok|na|falta', em, por } }.
-  Coletas: ['id', 'nome', 'data', 'criadoEm', 'criadoPor', 'atualizadoEm', 'atualizadoPor', 'excluido']
+  Coletas: ['id', 'nome', 'data', 'criadoEm', 'criadoPor', 'atualizadoEm', 'atualizadoPor', 'excluido'],
+  // Relatórios das fazendas (Relatorios.gs, 22/12/2026)
+  Relatorios: ['id', 'etapaId', 'clienteId', 'arquivo', 'fileId', 'tamanho', 'hash', 'token', 'expiraEm', 'como', 'criadoEm', 'criadoPor',
+    'trocadoEm', 'enviadoEm', 'enviadoPor', 'enviadoPara', 'acaoId', 'abertoEm', 'aberturas', 'excluido']
 };
 // Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico, distrital, regional nem situação.
 var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
@@ -250,6 +253,7 @@ function doPost(e) {
     var a = req.action;
     if (a === 'request_code') return json_(requestCode_(req.email));
     if (a === 'verify_code') return json_(verifyCode_(req.email, req.code));
+    if (a === 'relatorio_abrir') return json_(abrirRelatorioPublico_(req.t)); // página do cliente, sem login
     if (a === 'entrar_portal') return json_(entrarPortal_(req.email, req.ptoken, req.pexpires));
 
     var user = auth_(req.token);
@@ -270,6 +274,11 @@ function doPost(e) {
       case 'delete_documento': return json_(todosOnly_(user) || deleteDocumento_(user, req.id));
       case 'save_coleta': return json_(todosOnly_(user) || saveColeta_(user, req.coleta));
       case 'marcar_coleta': return json_(marcarColeta_(user, req));
+      case 'subir_relatorio': return json_(todosOnly_(user) || subirRelatorio_(user, req));
+      case 'excluir_relatorio': return json_(todosOnly_(user) || excluirRelatorio_(user, req.id));
+      case 'relatorio_enviado': return json_(relatorioEnviado_(user, req));
+      case 'relatorio_desfazer': return json_(relatorioDesfazer_(user, req.id));
+      case 'renovar_relatorio': return json_(renovarRelatorio_(user, req.id));
       case 'painel_dados': return json_(painelDados_(user));
       case 'clientes_dash': return json_(clientesDash_(user));
       // 21/12/2026: pessoas e fotos vêm da Equipe Leite; acesso ao Hub pela coluna hub da planilha de Acessos.
@@ -486,7 +495,7 @@ function appendObj_(name, obj) {
 }
 
 // Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
-var ESQUEMA_VERSAO = '2026-12-22u'; // 22/12: aba Coletas
+var ESQUEMA_VERSAO = '2026-12-22v-relatorios'; // 22/12: aba Relatorios
 function garantirEsquema_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
@@ -573,6 +582,7 @@ function bootstrap_(user) {
   var out = { ok: true, user: user, clientes: clientes, acoes: acoes, notas: notas, prospectos: prospectos,
     documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra,
     coletas: readRows_('Coletas').filter(function (c) { return c.excluido !== 'SIM'; }).map(function (c) { delete c._row; return c; }),
+    relatorios: relatoriosHub_(),
     pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true),
     faltaConfig: configFaltando_() };
   if (user.todos) {

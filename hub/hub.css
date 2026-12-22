@@ -537,3 +537,15 @@ body.int .tlogo i{top:calc(100% + 4px)}
 /* filtros em cascata fora da barra de lista: Meu dia e Painel (22/12/2026) */
 .fcasc select{flex:0 1 230px;width:230px;height:38px;padding-top:0;padding-bottom:0;font-size:13.5px}
 .hero .fcasc{margin-top:10px}
+
+/* Relatórios das fazendas (22/12/2026) */
+.reldrop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 16px;border:2px dashed #c3cfe3;border-radius:14px;background:#FAFBFE;color:var(--navy);text-align:center;cursor:pointer}
+.reldrop span{color:var(--muted);font-size:13px}.reldrop.on,.reldrop:hover,.reldrop:focus-within{border-color:var(--navy);background:var(--navy-50)}
+.relh{font-size:14px;margin:16px 0 4px;color:var(--ok)}.relh.warn{color:var(--warn)}
+.relit{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line-2)}
+.relit .who{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}.relit .who>b,.relit .who>span{display:block}.relit .who>span{color:var(--muted);font-size:12.5px}
+.relit .who>span.ruim{color:var(--bad)}.relit .troca{color:var(--warn)}.relit select{flex:0 1 320px;min-width:0}
+.relb{display:inline-flex;gap:6px;justify-content:flex-end}.relf{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px}
+.relta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--navy-50)}
+.relta b,.relta span{display:block}.relta span{color:var(--muted);font-size:12.5px}
+.ovl .box2.relbox{max-width:1100px;height:90vh;display:flex;flex-direction:column}.relver{flex:1;min-height:0}.relver iframe{width:100%;height:100%;border:1px solid var(--line);border-radius:10px;background:#fff}

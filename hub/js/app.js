@@ -81,7 +81,7 @@ function meuTec(){var em=String(S.session.email||'').toLowerCase(),nm='';S.data.
   if(!nm){var eu=(S.data.equipe||[]).filter(function(m){return String(m.email).toLowerCase()===em;})[0];if(eu&&tecnicosDosClientes().indexOf(eu.nome)>=0)nm=eu.nome;}return nm;}
 function tecInicial(){return S.session.todos?'':meuTec();}
 function go(t){S.tab=t;document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===t);});render();window.scrollTo(0,0);}
-function render(){var V={dia:vDia,clientes:vClientes,prospectos:function(){(S.prog==='integra'?vProspInt:vProspectos)();},sugestoes:vSugInt,inativos:vInativos,documentos:vDocumentos,coletas:vColetas,taon:function(){if(window.TaOn)window.TaOn.render($('view'));else $('view').innerHTML='<div class="card">Não consegui carregar a tela do tá-on. Recarregue a página.</div>';},painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
+function render(){var V={dia:vDia,clientes:vClientes,prospectos:function(){(S.prog==='integra'?vProspInt:vProspectos)();},sugestoes:vSugInt,inativos:vInativos,documentos:vDocumentos,coletas:vColetas,relatorios:vRelatorios,taon:function(){if(window.TaOn)window.TaOn.render($('view'));else $('view').innerHTML='<div class="card">Não consegui carregar a tela do tá-on. Recarregue a página.</div>';},painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
 
 function ultima(c){var l=S.data.acoesPor[c.id]||[];var a=l[0]?l[0].data:'',q=questDe(c);return q>a?q:a;}
 function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
