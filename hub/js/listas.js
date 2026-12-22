@@ -87,30 +87,33 @@ function vNovos(){
   var head='<div class="ph"><div><h1>Novos clientes</h1><p>Cadastros enviados pelo formulário que ainda não foram validados</p></div></div>';
   if(D.candidatosErro){$('view').innerHTML=head+'<div class="card"><div class="empty"><div class="ic">'+ic('alert')+'</div><b>Não consegui ler a planilha de cadastros</b><div>'+esc(D.candidatosErro)+'</div></div></div>';return;}
   var tecOpts='<option value="">Escolha o técnico</option>'+D.equipe.map(function(e){return '<option value="'+esc(e.email)+'">'+esc(e.nome)+'</option>';}).join('');
-  $('view').innerHTML=head+(L.length?'':'<div class="card"><div class="empty"><div class="ic">'+ic('inbox')+'</div><b>Nenhum cadastro aguardando</b><div>Quando um produtor enviar o formulário, ele aparece aqui para aprovação.</div></div></div>')+
+  $('view').innerHTML=head+'<div id="ncTopo"></div>'+(L.length?'':'<div class="card"><div class="empty"><div class="ic">'+ic('inbox')+'</div><b>Nenhum cadastro aguardando</b><div>Quando um produtor enviar o formulário, ele aparece aqui para aprovação.</div></div></div>')+
     L.map(function(c,i){var f=c.campos;
       return '<div class="card cand"><div class="head"><div class="av2 g">'+esc(ini(f['Fazenda']||f['Nome de faturamento 1']))+'</div><div><h2 style="font-size:17px">'+esc(f['Fazenda']||f['Nome de faturamento 1'])+'</h2><div class="muted" style="font-size:13px">'+esc(f['Cidade'])+(f['Estado']?' · '+esc(f['Estado']):'')+'</div></div>'+(f['Recebido em']?'<span class="when">recebido em '+esc(f['Recebido em'])+'</span>':'')+'</div>'+
         '<div class="kvv">'+CAMPOS_CAND.filter(function(k){return f[k]&&f[k]!=='.';}).map(function(k){return '<div><span>'+esc(k)+'</span><b>'+esc(f[k])+'</b></div>';}).join('')+'</div>'+
         '<div class="bsrch" style="margin:12px 0 0"><label style="font-size:12.5px;font-weight:700">Ligar à base de vendas da Alta</label><p class="muted" style="margin:2px 0 8px;font-size:12px">Escolha o cliente na base para o dash CRIA achar as vendas, o CPF/CNPJ e o distrital. Se ainda não compra da Alta, aprove sem ligar.</p>'+
         '<div style="position:relative"><div class="search">'+ic('search')+'<input id="nQ'+i+'" autocomplete="off" placeholder="Nome do titular, cidade ou CPF/CNPJ" value="'+esc(f['CPF/CNPJ']||f['Nome de faturamento 1']||'')+'"></div><div class="bsug hidden" id="nS'+i+'"></div></div>'+
         '<div class="muted" id="nI'+i+'" style="font-size:12px;margin-top:6px"></div><div id="nN'+i+'"></div></div>'+
-        '<div class="foot"><div class="field"><label>Técnico responsável</label><select id="cT'+i+'">'+tecOpts+'</select></div><button class="btn gold" data-ap="'+i+'">'+ic('check')+'Aprovar</button><button class="btn danger" data-rc="'+i+'">Recusar</button></div><div class="err" id="cE'+i+'"></div></div>';}).join('');
-  function done(i,msg){D.candidatos.splice(i,1);toast(msg);badge();vNovos();hydrate($('view'));}
+        '<div id="nG'+i+'"></div>'+
+        '<div class="foot"><div class="field"><label>Técnico responsável</label><select id="cT'+i+'">'+tecOpts+'</select></div><button class="btn gold" data-ap="'+i+'">'+ic('check')+'Validar técnico e aprovar</button><button class="btn danger" data-rc="'+i+'">Recusar</button></div><div class="err" id="cE'+i+'"></div></div>';}).join('');
+  function done(i,msg,cli){D.candidatos.splice(i,1);toast(msg);badge();vNovos();hydrate($('view'));if(cli)NovoCli.aprovado(cli);}
   var liga={};
   L.forEach(function(c,i){
     ligarBusca($('nQ'+i),$('nS'+i),$('nI'+i),function(it){
-      if(it.hub){liga[i]=null;$('nQ'+i).value=it.hub.cliente;
+      if(it.hub){liga[i]=null;NovoCli.ligou(i,null);$('nQ'+i).value=it.hub.cliente;
         $('nN'+i).innerHTML='<div class="bnote warn">'+ic('alert',14)+' <b>'+esc(it.hub.fazenda||it.hub.cliente)+'</b> já está no Hub (código '+esc(it.hub.id)+'). Se for o mesmo cliente, recuse este cadastro para não duplicar.</div>';return;}
       var r=it.base;$('nQ'+i).value=r.cliente;
       liga[i]={cpfCnpj:fmtDoc(r.cpfCnpj),regional:r.regional,municipio:r.municipio,estado:r.estado,
         dados:{distrital:r.distrital,gerReg:r.gerReg,vendedor:r.vendedor,perfil:r.perfil,ultCompra:r.ult,origem:'base de vendas da Alta'}};
       $('nN'+i).innerHTML='<div class="bnote">'+ic('check',14)+' Ligado a <b>'+esc(r.cliente)+'</b>'+(r.cpfCnpj?' ('+esc(fmtDoc(r.cpfCnpj))+')':'')+(r.distrital?', distrital '+esc(r.distrital):'')+'. Agora é só aprovar.</div>';
+      NovoCli.ligou(i,r);
     });
   });
+  NovoCli.novos(L);
   document.querySelectorAll('[data-ap]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ap,c=L[i],te=$('cT'+i).value;
     if(!te){$('cE'+i).textContent='Escolha o técnico responsável.';return;}
-    b.disabled=true;call('aprovar_candidato',{linha:c.linha,chave:c.chave,tecnicoEmail:te,base:liga[i]||null}).then(function(d){b.disabled=false;
-      if(!d.ok){$('cE'+i).textContent=d.message||d.error;return;}D.clientes.push(d.cliente);index();done(i,'Cliente aprovado. O técnico recebeu um e-mail.');});};});
+    b.disabled=true;call('aprovar_candidato',{linha:c.linha,chave:c.chave,tecnicoEmail:te,base:NovoCli.base(i,liga[i]),sugerido:NovoCli.sugerido(i)}).then(function(d){b.disabled=false;
+      if(!d.ok){$('cE'+i).textContent=d.message||d.error;return;}D.clientes.push(d.cliente);index();done(i,'Cliente aprovado.',d.cliente);});};});
   document.querySelectorAll('[data-rc]').forEach(function(b){b.onclick=function(){var i=+b.dataset.rc,c=L[i];
     if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar recusa';return;}
     call('recusar_candidato',{linha:c.linha,chave:c.chave}).then(function(d){if(!d.ok){$('cE'+i).textContent=d.message||d.error;return;}done(i,'Cadastro recusado.');});};});

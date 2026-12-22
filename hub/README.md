@@ -31,6 +31,14 @@ A cada 10 minutos o Hub confere a aba Base. Quando chega cadastro novo, manda um
 
 Para ligar, rode a função `instalarAvisos` uma vez no editor do Apps Script e autorize. Na primeira vez ela só marca o que já está pendente, sem mandar e-mail.
 
+## Cliente novo (22/12/2026)
+
+`hub/js/novo-cliente.js` e `hub/apps-script/NovoCliente.gs` (arquivo a mais no projeto do Apps Script, como o `Backup`).
+
+- **Técnico sugerido** (aba Novos): média da distância às 3 fazendas mais próximas da carteira (70%, com 30% da cidade da pessoa na Equipe Leite, quando preenchida) + 1 km por cliente. Só entra quem tem 3 ou mais clientes ativos no CRIA. Vale o técnico escolhido na aprovação. Coordenadas em `municipios-geo.json` (centro de cada município, malha do IBGE).
+- **E-mail** a técnico, distrital e regional ao aprovar. Fica em teste (só para `NOVO_TESTE_PARA`) até essa pessoa ligar na aba Novos. O resultado fica em `dados.avisoNovo` do cliente; contatos na aba `Representantes` da planilha do Hub.
+- **Ações prioritárias** do cliente novo valem para quem tem `dados.novoCliente` (aprovado a partir desta versão).
+
 ## Busca de clientes no Novo cliente
 
 Ao clicar em **Novo cliente**, a ficha abre com a caixa **Buscar cliente**. Enquanto a pessoa digita, aparecem os clientes do Hub (marcados "já no Hub") e todos os clientes da Alta com venda de 2025 em diante. Ao escolher um nome da Alta, a ficha já vem com titular, CPF/CNPJ, município, UF e regional, e o distrital, gerente regional, vendedor, perfil e última compra ficam guardados em `dados`. Se o nome já está no Hub, o botão **Abrir ficha** leva à ficha existente.

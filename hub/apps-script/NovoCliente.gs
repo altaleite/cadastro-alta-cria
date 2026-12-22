@@ -1,0 +1,213 @@
+/**
+ * ALTA CRIA HUB — cliente novo (Fael, 22/12/2026)
+ * -----------------------------------------------
+ * Arquivo a mais no projeto do Apps Script do Hub (como o Backup.gs). O Code.gs chama:
+ *   avisarNovoCliente_  depois de aprovar um cadastro da aba Novos
+ *   novosApoio_, salvarRepresentantes_, configNovos_, avisoNovo_  pelas ações do doPost
+ *
+ * E-mail de cliente novo: técnico, distrital e regional. Sai em MODO TESTE (só para quem está em NOVO_TESTE_PARA)
+ * até essa mesma pessoa ligar na aba Novos do Hub. No teste, o técnico continua recebendo o aviso curto que já existia.
+ *
+ * Propriedades do script (NOVO_TESTE_PARA é posta à mão; as outras a aba Novos grava):
+ *   NOVO_EMAIL_LIGADO  'SIM' = envio de verdade
+ *   NOVO_TESTE_PARA    e-mail que recebe os testes e pode ligar o envio (sem isso, nada sai no teste)
+ *   GRUPO_CRIA_LINK    link de convite do grupo do WhatsApp
+ */
+var GUIA_CRIA_URL = 'https://guia-alta-cria.knc8zv22vm.chatgpt.site/';
+// Contatos de distritais e regionais (site da Alta + o que for preenchido à mão). regional só vale para papel Regional.
+var REP_COLS_ = ['papel', 'nome', 'regional', 'email', 'tel', 'fonte', 'obs', 'atualizadoEm', 'atualizadoPor'];
+
+function repAba_() {
+  var ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+  var sh = ss.getSheetByName('Representantes');
+  if (!sh) {
+    sh = ss.insertSheet('Representantes');
+    sh.getRange(1, 1, sh.getMaxRows(), REP_COLS_.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, REP_COLS_.length).setValues([REP_COLS_]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function representantes_() { repAba_(); return readRows_('Representantes'); }
+function emailOk_(e) { return /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(String(e || '')); }
+
+function cfgNovos_(user) {
+  var p = PropertiesService.getScriptProperties();
+  var para = String(p.getProperty('NOVO_TESTE_PARA') || '').trim().toLowerCase();
+  return { ligado: p.getProperty('NOVO_EMAIL_LIGADO') === 'SIM', testePara: para,
+    podeLigar: !!para && !!user && user.email === para, grupoLink: p.getProperty('GRUPO_CRIA_LINK') || '' };
+}
+
+// O que a aba Novos precisa além do bootstrap: cidade de cada pessoa (Equipe Leite), contatos e configuração.
+function novosApoio_(user) {
+  var cidades = {};
+  try {
+    var id = PropertiesService.getScriptProperties().getProperty('GESTAO_PLANILHA_ID');
+    SpreadsheetApp.openById(id).getSheetByName('central').getDataRange().getValues().forEach(function (r) {
+      if (String(r[0]).indexOf('team/') !== 0) return;
+      try { var p = JSON.parse(r[1]); if (p && !p.deletedAt && p.email && p.city) cidades[String(p.email).trim().toLowerCase()] = String(p.city); } catch (e) {}
+    });
+  } catch (e) { log_('erro', 'novos_apoio', String(e)); }
+  return { ok: true, cidades: cidades, cfg: cfgNovos_(user),
+    representantes: representantes_().map(function (r) { delete r._row; return r; }) };
+}
+
+// lista: [{papel, nome, regional, email, tel, fonte, obs}]. Mesma pessoa e regional = atualiza; campo ausente fica como está.
+function salvarRepresentantes_(user, lista) {
+  if (!Array.isArray(lista) || !lista.length) return { ok: false, error: 'Lista vazia.' };
+  var ch = function (r) { return [r.papel, nomeChave_(r.nome), nomeChave_(r.regional)].join('|'); };
+  for (var i = 0; i < lista.length; i++) {
+    var x = lista[i];
+    if (['Distrital', 'Regional'].indexOf(x.papel) < 0 || !(x.nome || x.regional)) return { ok: false, error: 'Linha ' + (i + 1) + ': informe papel e nome.' };
+    if (x.email && !emailOk_(String(x.email).trim())) return { ok: false, error: 'E-mail inválido: ' + x.email };
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var por = {}, novos = 0, mudou = 0;
+    representantes_().forEach(function (r) { por[ch(r)] = r; });
+    lista.forEach(function (x) {
+      var cur = por[ch(x)], novo = !cur;
+      if (novo) cur = {};
+      REP_COLS_.forEach(function (k) { if (x[k] !== undefined) cur[k] = String(x[k] == null ? '' : x[k]).trim(); });
+      cur.email = String(cur.email || '').toLowerCase();
+      cur.atualizadoEm = nowIso_(); cur.atualizadoPor = user.email;
+      if (novo) { cur._row = appendObj_('Representantes', cur); por[ch(x)] = cur; novos++; }
+      else { var arr = rowArray_('Representantes', cur); sheet_('Representantes').getRange(cur._row, 1, 1, arr.length).setNumberFormat('@').setValues([arr]); mudou++; }
+    });
+    log_(user.email, 'representantes', novos + ' novos, ' + mudou + ' atualizados');
+    return { ok: true, novos: novos, atualizados: mudou, representantes: representantes_().map(function (r) { delete r._row; return r; }) };
+  } finally { lock.releaseLock(); }
+}
+
+function configNovos_(user, req) {
+  var p = PropertiesService.getScriptProperties();
+  if (req.grupoLink !== undefined) {
+    var l = String(req.grupoLink || '').trim();
+    if (l && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_\-?=&]+$/.test(l)) return { ok: false, error: 'Cole o link de convite do grupo (começa com https://chat.whatsapp.com/).' };
+    p.setProperty('GRUPO_CRIA_LINK', l);
+    log_(user.email, 'config_novos', l ? 'link do grupo gravado' : 'link do grupo apagado');
+  }
+  if (req.ligado !== undefined) {
+    if (!cfgNovos_(user).podeLigar) return { ok: false, error: 'Só quem recebe os testes liga ou desliga o envio.' };
+    p.setProperty('NOVO_EMAIL_LIGADO', req.ligado ? 'SIM' : 'NAO');
+    log_(user.email, 'config_novos', req.ligado ? 'envio ligado' : 'envio em teste');
+  }
+  return { ok: true, cfg: cfgNovos_(user) };
+}
+
+/* ===== e-mail ===== */
+// Quem recebe: técnico (Equipe), distrital e regional do cadastro. Sem e-mail = email vazio, e a tela pede para preencher.
+function destinatariosNovo_(cli) {
+  var d = jsonObj_(cli.dados), reps = representantes_();
+  var acha = function (papel, nome, regional) {
+    var l = reps.filter(function (r) { return r.papel === papel && r.email; }), k = nomeChave_(nome), um = null;
+    if (k) {
+      l = l.filter(function (r) { return nomeChave_(r.nome) === k; });
+      // a mesma pessoa pode ter uma linha por regional: prefere a da regional do cliente
+      um = l.filter(function (r) { return nomeChave_(r.regional) === nomeChave_(regional); })[0] || l[0];
+      if (!um) { var t = tecnicoDaEquipe_(nome, ''); if (t) um = { nome: t.nome, email: t.email }; }
+    } else if (papel === 'Regional' && regional) {
+      l = l.filter(function (r) { return nomeChave_(r.regional) === nomeChave_(regional); });
+      if (l.length === 1) um = l[0];
+    }
+    return um;
+  };
+  var out = [{ papel: 'Técnico', nome: cli.tecnico || '', email: String(cli.tecnicoEmail || '').toLowerCase() }];
+  var di = acha('Distrital', d.distrital, ''), re = acha('Regional', d.gerReg, cli.regional);
+  out.push({ papel: 'Distrital', nome: d.distrital || (di && di.nome) || '', email: di ? di.email : '' });
+  out.push({ papel: 'Regional', nome: d.gerReg || (re && re.nome) || '', regional: cli.regional || '', email: re ? re.email : '' });
+  return out;
+}
+
+function nomeBonito_(s) {
+  s = String(s || '');
+  if (s !== s.toUpperCase()) return s;
+  return s.toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/ (De|Da|Do|Dos|Das|E)(?= )/g, function (m) { return m.toLowerCase(); });
+}
+function emailNovoCliente_(cli, dest) {
+  var faz = cli.fazenda || cli.cliente, d = jsonObj_(cli.dados), f = d.formulario || {};
+  var num = function (v) { var n = Number(String(v || '').replace(/\D/g, '')); return n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; };
+  var quem = function (p) { var x = dest.filter(function (y) { return y.papel === p; })[0]; return x ? nomeBonito_(x.nome) : ''; };
+  var linhas = [['Fazenda', faz], ['Titular', cli.cliente], ['Cidade', [cli.municipio, cli.estado].filter(String).join('/')], ['Código no programa', cli.id],
+    ['Vacas em lactação', num(cli.vacasLact)], ['Leite por dia', num(cli.leiteDia) ? num(cli.leiteDia) + ' litros' : ''], ['Envio de dados por', f['Envio de dados']],
+    ['Técnico responsável', cli.tecnico], ['Distrital', quem('Distrital')], ['Regional', [cli.regional, quem('Regional')].filter(String).join(' · ')]]
+    .filter(function (l) { return l[1]; });
+  var html = '<div style="font-family:Lato,Arial,sans-serif;color:#1b2b4b;max-width:560px">' +
+    '<div style="background:#0F2C66;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:12px;letter-spacing:.5px">ALTA CRIA LEITE</div><div style="font-size:21px;font-weight:bold;margin-top:4px">Cliente novo no programa</div></div>' +
+    '<div style="border:1px solid #dfe5f0;border-top:0;border-radius:0 0 12px 12px;padding:18px 22px;font-size:14px;line-height:1.5">' +
+    '<p style="margin:0 0 14px">Olá! A fazenda <b>' + esc_(faz) + '</b> acaba de entrar no Alta CRIA. ' + esc_(cli.tecnico) + ' será o(a) técnico(a) responsável.</p>' +
+    '<table style="border-collapse:collapse;width:100%;font-size:14px">' + linhas.map(function (l) {
+      return '<tr><td style="padding:6px 12px 6px 0;color:#5b6884;border-bottom:1px solid #eef1f7;white-space:nowrap">' + esc_(l[0]) + '</td><td style="padding:6px 0;border-bottom:1px solid #eef1f7"><b>' + esc_(l[1]) + '</b></td></tr>'; }).join('') + '</table>' +
+    '<p style="margin:16px 0 6px"><b>Próximos passos</b></p><ul style="margin:0;padding-left:18px">' +
+    '<li>O técnico manda as boas-vindas pelo WhatsApp (texto pronto na ficha do Hub).</li>' +
+    '<li>Ana Luiza Resende convida a fazenda para o grupo e faz a Reunião de Apresentação do Programa.</li>' +
+    '<li>Distrital e regional: contem com a gente para qualquer apoio nesse começo.</li></ul>' +
+    '<p style="margin:16px 0 0"><a href="' + HUB_URL + '#ficha=' + encodeURIComponent(cli.id) + '" style="color:#143C89">Abrir a ficha no Hub (equipe do Alta CRIA)</a> · <a href="' + GUIA_CRIA_URL + '" style="color:#143C89">Regras e agenda do programa</a></p></div></div>';
+  return { assunto: 'Cliente novo no Alta CRIA: ' + faz + (cli.municipio ? ' (' + [cli.municipio, cli.estado].filter(String).join('/') + ')' : ''), html: html };
+}
+
+// Manda o aviso e devolve o registro que fica em dados.avisoNovo: {em, modo, enviados, faltam, erro}.
+// No envio de verdade, quem já recebeu (antes.enviados) não recebe de novo.
+function enviarAvisoNovo_(cli, user, antes) {
+  var cfg = cfgNovos_(user), dest = destinatariosNovo_(cli), m = emailNovoCliente_(cli, dest);
+  var ja = {}, enviados = [];
+  if (antes && antes.modo === 'real') (antes.enviados || []).forEach(function (x) { ja[x.email] = 1; enviados.push(x); });
+  var vistos = {}, para = dest.filter(function (x) { if (!emailOk_(x.email) || ja[x.email] || vistos[x.email]) return false; vistos[x.email] = 1; return true; });
+  var faltam = dest.filter(function (x) { return !emailOk_(x.email); }).map(function (x) { return { papel: x.papel, nome: x.nome, regional: x.regional || '' }; });
+  var reg = { em: nowIso_(), modo: cfg.ligado ? 'real' : 'teste', enviados: enviados, faltam: faltam };
+  try {
+    if (cfg.ligado) {
+      if (para.length) MailApp.sendEmail({ to: para[0].email, cc: para.slice(1).map(function (x) { return x.email; }).join(','), replyTo: user.email, subject: m.assunto, htmlBody: m.html, name: 'Alta CRIA Leite' });
+    } else {
+      if (!cfg.testePara) throw new Error('Falta a propriedade NOVO_TESTE_PARA no servidor do Hub.');
+      var nota = '<div style="font-family:Arial,sans-serif;font-size:13px;background:#fff6db;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;margin:0 0 14px;max-width:560px"><b>TESTE: só você recebeu.</b> Com o envio ligado, este e-mail iria para:<br>' +
+        dest.map(function (x) { return esc_(x.papel) + ': ' + esc_(nomeBonito_(x.nome) || '(sem nome no cadastro)') + ' · ' + (emailOk_(x.email) ? esc_(x.email) : '<b>sem e-mail, preencher na aba Novos</b>'); }).join('<br>') + '</div>';
+      MailApp.sendEmail({ to: cfg.testePara, subject: '[TESTE] ' + m.assunto, htmlBody: nota + m.html, name: 'Alta CRIA Leite' });
+    }
+    reg.enviados = enviados.concat(para);
+  } catch (e) { reg.erro = String(e && e.message || e); }
+  log_(user.email, 'aviso_novo_cliente', cli.id + ' ' + reg.modo + ' ' + para.length + ' destinatário(s), faltam ' + faltam.length + (reg.erro ? ' ERRO ' + reg.erro : ''));
+  return reg;
+}
+
+// Depois de aprovar (aprovarCandidato_, já dentro da trava). Nunca derruba a aprovação: o erro fica no registro e na tela.
+function avisarNovoCliente_(cli, tec, user, linha, sugerido) {
+  var d = jsonObj_(cli.dados);
+  d.novoCliente = { em: nowIso_().slice(0, 10), por: user.email };
+  if (sugerido) d.novoCliente.sugerido = String(sugerido).slice(0, 120);
+  if (tec && !cfgNovos_(user).ligado) {
+    try {
+      MailApp.sendEmail({ to: tec.email, subject: APP_NAME + ': novo cliente para você — ' + (cli.fazenda || cli.cliente),
+        htmlBody: '<p>Olá, ' + esc_(tec.nome) + '.</p><p>O cliente <b>' + esc_(cli.fazenda || cli.cliente) + '</b> (' + esc_(cli.municipio) + ') entrou no Alta CRIA e você é o técnico responsável.</p><p><a href="' + HUB_URL + '#ficha=' + encodeURIComponent(cli.id) + '">Abra a ficha no Hub</a> para mandar as boas-vindas.</p>' });
+    } catch (e) { log_('erro', 'aviso_tecnico', cli.id + ' ' + e); }
+  }
+  try { d.avisoNovo = enviarAvisoNovo_(cli, user, null); }
+  catch (e) { d.avisoNovo = { em: nowIso_(), modo: 'teste', enviados: [], faltam: [], erro: String(e && e.message || e) }; }
+  cli.dados = JSON.stringify(d);
+  sheet_('Clientes').getRange(linha, cabecalho_('Clientes').indexOf('dados') + 1).setNumberFormat('@').setValue(cli.dados);
+}
+
+// Aba Novos: manda de novo (faltava e-mail, ou foi aprovado durante o teste). exemplo = cliente inventado, só para quem recebe os testes.
+function avisoNovo_(user, req) {
+  if (req.exemplo) {
+    var cfg = cfgNovos_(user);
+    if (!cfg.podeLigar) return { ok: false, error: 'O exemplo só vai para quem recebe os testes.' };
+    var ex = { id: '000', cliente: 'Titular de Exemplo', fazenda: 'Fazenda Exemplo', municipio: 'Uberaba', estado: 'MG', regional: 'MG UBERABA',
+      tecnico: user.nome, tecnicoEmail: user.email, vacasLact: '320', leiteDia: '9600', dados: JSON.stringify({ distrital: 'NOME DO DISTRITAL', gerReg: 'NOME DO REGIONAL', formulario: { 'Envio de dados': 'App Alta CRIA Campo' } }) };
+    var mm = emailNovoCliente_(ex, destinatariosNovo_(ex));
+    MailApp.sendEmail({ to: cfg.testePara, subject: '[EXEMPLO] ' + mm.assunto, htmlBody: mm.html, name: 'Alta CRIA Leite' });
+    return { ok: true, para: cfg.testePara };
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c = null;
+    readRows_('Clientes').forEach(function (r) { if (r.id === String(req.id)) c = r; });
+    if (!c) return { ok: false, error: 'Cliente não encontrado.' };
+    var d = jsonObj_(c.dados);
+    if (!d.novoCliente) return { ok: false, error: 'Este cliente não entrou pela aba Novos.' };
+    d.avisoNovo = enviarAvisoNovo_(c, user, d.avisoNovo);
+    var txt = JSON.stringify(d);
+    sheet_('Clientes').getRange(c._row, cabecalho_('Clientes').indexOf('dados') + 1).setNumberFormat('@').setValue(txt);
+    return { ok: !d.avisoNovo.erro, error: d.avisoNovo.erro, dados: txt, aviso: d.avisoNovo };
+  } finally { lock.releaseLock(); }
+}

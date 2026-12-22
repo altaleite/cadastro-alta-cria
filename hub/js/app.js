@@ -34,7 +34,7 @@ function intParaHub(c){var o=Object.assign({},c);o.prog='integra';o.fazenda='';o
 // Programa decidido logo ao abrir (21/12/2026): quem entra pelo Integra já vê a cara do Integra no login e no
 // "Carregando…", sem passar pela tela do CRIA.
 function progInicial(){var pg='cria';try{pg=localStorage.getItem('altaCriaHub.prog')||'cria';}catch(e){}
-  if(/^#integra/.test(location.hash||''))pg='integra';else if(/^#(cria|novos)/.test(location.hash||''))pg='cria';return pg;}
+  if(/^#integra/.test(location.hash||''))pg='integra';else if(/^#(cria|novos|ficha=(?!INT-))/.test(location.hash||''))pg='cria';return pg;}
 function setProg(p,quieto){
   if(p!=='integra')p='cria';S.prog=p;try{localStorage.setItem('altaCriaHub.prog',p);}catch(e){}
   document.body.classList.toggle('int',p==='integra');
