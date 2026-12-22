@@ -18,7 +18,7 @@ function start(){
     document.querySelectorAll('.dono').forEach(function(x){x.classList.toggle('hidden',!d.user.dono);});
     d.clientesCria=d.clientes; d.clientesInt=(d.integra||[]).map(intParaHub);
     setProg(progInicial(),true);
-    badge(); meuAv(); render(); avisoConfig(d.faltaConfig);
+    badge(); meuAv(); render(); dadosAte(); avisoConfig(d.faltaConfig);
     if(location.hash==='#novos'&&d.user.todos)go('novos');
     // Link direto vindo do "Leite no celular" (09/12/2026): #ficha=ID abre a ficha do cliente.
     var dl=/^#ficha=(.+)$/.exec(location.hash||'');
@@ -49,7 +49,7 @@ function setProg(p,quieto){
   var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=p==='integra'?'#041A3A':'#0F2C66';
   document.querySelectorAll('#prog button').forEach(function(b){b.classList.toggle('on',b.dataset.p===p);});
   var D=S.data;if(!D)return;D.clientes=p==='integra'?D.clientesInt:D.clientesCria;index();
-  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1};
+  var vale={dia:1,clientes:1,prospectos:1,sugestoes:1,inativos:1,documentos:1,painel:1};
   if(p!=='integra'&&S.tab==='sugestoes')S.tab='dia';
   if(p==='integra'&&!vale[S.tab])S.tab='clientes';
   document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab);});
@@ -107,11 +107,11 @@ function avCli(c){return '<div class="av2'+(c.vip==='SIM'?' g':'')+'">'+esc(ini(
 function tecChip(n,em){return n?'<span class="tec"><i>'+avPessoa(n,em)+'</i>'+esc(primeiro(n))+'</span>':'<span class="muted">—</span>';}
 function rowCli(c){
   return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(subCli(c))+'</span></div></div></td>'+
-    '<td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td class="n">'+nfmt(c.vacasLact)+'</td><td class="n"><b>'+nAno(c,S.ano)+'</b></td><td>'+esc(rel(ultima(c)))+'</td><td>'+statusPill(c)+(c.vip==='SIM'?' <span class="pill vip">VIP</span>':'')+'</td></tr>';
+    '<td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td class="n">'+nfmt(c.vacasLact)+'</td><td class="n"><b>'+nAno(c,S.ano)+'</b></td><td>'+esc(rel(ultima(c)))+'</td><td>'+statusPill(c)+(c.vip==='SIM'?' <span class="pill vip">VIP</span>':'')+'</td><td class="n">'+btnRapida(c)+'</td></tr>';
 }
 function tblCli(list){
   if(!list.length)return '<div class="empty"><div class="ic">'+ic('search')+'</div>Nenhum cliente encontrado.</div>';
-  return '<div class="tblw"><table class="t"><thead><tr><th>Cliente</th><th>Técnico</th><th class="n">Vacas</th><th class="n">Ações '+S.ano+'</th><th>Último registro</th><th>Situação</th></tr></thead><tbody>'+list.map(rowCli).join('')+'</tbody></table></div>';
+  return '<div class="tblw"><table class="t"><thead><tr><th>Cliente</th><th>Técnico</th><th class="n">Vacas</th><th class="n">Ações '+S.ano+'</th><th>Último registro</th><th>Situação</th><th></th></tr></thead><tbody>'+list.map(rowCli).join('')+'</tbody></table></div>';
 }
 function bindRows(root){(root||document).querySelectorAll('[data-id]').forEach(function(tr){tr.onclick=function(){openFicha(tr.dataset.id);};});}
 function kpi(icn,c,cb,v,l,s){return '<div class="kpi" style="--c:'+c+';--cb:'+cb+'"><div class="h"><span class="ic">'+ic(icn,16)+'</span>'+l+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';}
