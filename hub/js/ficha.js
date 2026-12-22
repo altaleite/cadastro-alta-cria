@@ -182,6 +182,7 @@ function openFicha(id,modo){
       '<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn" id="nSave">'+ic('check')+'Salvar nota</button><span class="err" id="nErr" style="margin:0"></span></div></div>'+
       (notas.length?notas.map(function(n){var o=n.origem||'hub',tg={trello:'Trello',observacao:'Observação do cadastro','notas antigas':'Notas antigas'}[o];
         return '<div class="ncard"><div class="m">'+ic('note',14)+'<b style="color:var(--ink)">'+fmtD(n.data)+'</b>'+(n.autorNome?' · '+esc(n.autorNome):'')+(tg?' <span class="tag '+(o==='trello'?'trello':o==='observacao'?'observacao':'antigas')+'">'+tg+'</span>':'')+(outroProg(c,n.clienteId)?' <span class="pill">nota do '+outroProg(c,n.clienteId)+'</span>':'')+'</div><div class="x">'+esc(n.texto)+'</div>'+
+          jsonOu(n.anexos,[]).map(function(f){return '<button class="att" data-f="'+esc(f.fileId)+'">'+ic('clip',14)+esc(f.nome)+'</button>';}).join('')+
           ((n.autorEmail===S.session.email||adm||S.session.todos)?'<button class="del" title="Apagar nota" aria-label="Apagar nota" data-dn="'+esc(n.id)+'">'+ic('trash',15)+'</button>':'')+'</div>';}).join('')
         :'<div class="empty"><div class="ic">'+ic('note')+'</div>Nenhuma nota ainda.</div>');
   }
