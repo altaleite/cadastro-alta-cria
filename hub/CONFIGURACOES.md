@@ -19,6 +19,8 @@ mexeu em uma, mexa na outra.
 | `SECRET` | não (criada sozinha) | Assinatura das sessões | Criada no primeiro uso; trocar derruba todas as sessões |
 | `BACKUP_FOLDER_ID` | não (criada sozinha) | Pasta dos backups diários | Criada no primeiro backup |
 | `APROVA_NOVOS` | sim | E-mails de quem aprova ou recusa cliente novo (Ana e Rafael), separados por vírgula | Todos os admins conseguem aprovar |
+| `LEMBRETES_FILA_ID` | não | Planilha da fila de lembretes (criada por `instalarLembretes`) | Os lembretes por e-mail não saem |
+| `QUESTIONARIO_URL` | não | Link do questionário online usado no e-mail de julho (só se mudar o endereço) | Vale o endereço do código |
 | `NOVO_TESTE_PARA` | não | E-mail que recebe os testes do e-mail de cliente novo e pode ligar o envio | No teste, o e-mail completo não sai e a aba Novos avisa |
 | `NOVO_EMAIL_LIGADO`, `GRUPO_CRIA_LINK` | não (gravadas pela aba Novos) | Envio de verdade ligado; link do grupo do WhatsApp | Envio em teste; convite sem link |
 | `BACKUP_ULTIMO`, `AVISADOS`, `ESQUEMA`, `NOTAS_MIGRADAS` | não (controle interno) | Último backup, avisos já mandados, versão das colunas, migração de notas | Refeitas sozinhas |

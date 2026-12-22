@@ -277,6 +277,10 @@ function doPost(e) {
       case 'prio_feita': return json_(prioFeita_(user, req));
       case 'atualizar_acao': return json_(atualizarAcao_(user, req));
       case 'marcar_coleta': return json_(marcarColeta_(user, req));
+      // Lembretes de coleta por e-mail: arquivo LembretesColeta.gs
+      case 'lembretes_painel': return json_(todosOnly_(user) || lembretesPainel_());
+      case 'lembrete_liberar': return json_(todosOnly_(user) || lembreteLiberar_(user, req));
+      case 'lembrete_teste': return json_(todosOnly_(user) || lembreteTeste_(user, req));
       case 'painel_dados': return json_(painelDados_(user));
       case 'clientes_dash': return json_(clientesDash_(user));
       // 21/12/2026: pessoas e fotos vêm da Equipe Leite; acesso ao Hub pela coluna hub da planilha de Acessos.

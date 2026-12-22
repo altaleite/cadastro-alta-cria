@@ -64,3 +64,11 @@ Para ligar, rode `instalarBackup` uma vez no editor (cria o gatilho e já faz o 
 - **Ações prioritárias** (`js/prioridades.js`): quadro único no Meu dia e na ficha. Cada assunto registra a sua fonte com `Prio.fonte(...)`; o formato está no topo do arquivo. O "Feito" fica na aba Prioridades.
 - **Reunião agendada**: ação com `detalhes.situacao = 'agendada'`; não conta como contato até virar `realizada` (ação `atualizar_acao`).
 - `Agenda.gs` é um arquivo separado no mesmo projeto do Apps Script, como o `Backup.gs`.
+
+## Lembretes de coleta e do questionário (e-mail e WhatsApp)
+
+- Datas: aba **Agenda** (`Agenda.gs`). Nada de data fica no código dos lembretes.
+- `hub/apps-script/LembretesColeta.gs` (projeto do Hub): de hora em hora (8h às 18h) monta a lista de quem ainda não enviou e põe na planilha "Alta CRIA — Fila de lembretes". Quem envia os dados sai da lista. Para ligar, rode `instalarLembretes` uma vez.
+- `hub/apps-script/LembretesEnvio.gs` + `LembretesEnvio.json` (projeto **próprio, dentro da conta altacriabr@gmail.com**): a cada 10 minutos envia o que está na fila. Preencha `FILA_ID`, cole o `.json` no `appsscript.json` e rode `ligar`. Se o Google barrar por limite diário, o resto sai sozinho na rodada seguinte.
+- Nada sai para cliente sem Rafael ou Ana clicar em **Liberar** no cartão "Lembretes por e-mail" da aba Agenda (por etapa). O teste vai só para quem clicou.
+- `hub/js/lembretes.js`: mensagem pronta do WhatsApp (ficha e quadro de prioridades) e o cartão acima. DairyComp não entra na cobrança: a equipe coleta direto.
