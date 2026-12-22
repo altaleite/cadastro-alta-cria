@@ -25,11 +25,9 @@ var CONFIG = {
   ABA: 'Base',
   ALERTAS: [
     'fulano@altagenetics.com',
-    'fulano@altagenetics.com',
     'fulano@altagenetics.com'
   ],
   ALERTAS_ERRO: [
-    'fulano@altagenetics.com',
     'fulano@altagenetics.com',
     'fulano@altagenetics.com'
   ]
@@ -166,6 +164,6 @@ function doGet() {
   return ContentService.createTextOutput(
     'Base Alta CRIA — endpoint ativo.\n' +
     'Gravando na planilha: ' + CONFIG.SHEET_ID + '\n' +
-    'Versao do codigo: v4 (grava por nome de coluna + CPF/CNPJ e aceite)'
+    'Versao do codigo: v5 (aviso so para Rafael e Ana)'
   );
 }
