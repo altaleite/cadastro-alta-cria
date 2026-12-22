@@ -70,6 +70,7 @@ function salvarRepresentantes_(user, lista) {
       if (novo) cur = {};
       REP_COLS_.forEach(function (k) { if (x[k] !== undefined) cur[k] = String(x[k] == null ? '' : x[k]).trim(); });
       cur.email = String(cur.email || '').toLowerCase();
+      if (x.fonte === 'manual' && cur.email && x.obs === undefined) cur.obs = ''; // preenchido à mão: a dúvida acabou
       cur.atualizadoEm = nowIso_(); cur.atualizadoPor = user.email;
       if (novo) { cur._row = appendObj_('Representantes', cur); por[ch(x)] = cur; novos++; }
       else { var arr = rowArray_('Representantes', cur); sheet_('Representantes').getRange(cur._row, 1, 1, arr.length).setNumberFormat('@').setValues([arr]); mudou++; }
@@ -99,23 +100,21 @@ function configNovos_(user, req) {
 // Quem recebe: técnico (Equipe), distrital e regional do cadastro. Sem e-mail = email vazio, e a tela pede para preencher.
 function destinatariosNovo_(cli) {
   var d = jsonObj_(cli.dados), reps = representantes_();
-  var acha = function (papel, nome, regional) {
-    var l = reps.filter(function (r) { return r.papel === papel && r.email; }), k = nomeChave_(nome), um = null;
-    if (k) {
-      l = l.filter(function (r) { return nomeChave_(r.nome) === k; });
-      // a mesma pessoa pode ter uma linha por regional: prefere a da regional do cliente
-      um = l.filter(function (r) { return nomeChave_(r.regional) === nomeChave_(regional); })[0] || l[0];
-      if (!um) { var t = tecnicoDaEquipe_(nome, ''); if (t) um = { nome: t.nome, email: t.email }; }
-    } else if (papel === 'Regional' && regional) {
-      l = l.filter(function (r) { return nomeChave_(r.regional) === nomeChave_(regional); });
-      if (l.length === 1) um = l[0];
-    }
+  var com = function (l) { return l.filter(function (r) { return r.email; })[0] || l[0] || null; };
+  var porNome = function (papel, nome) {
+    var k = nomeChave_(nome); if (!k) return null;
+    var um = com(reps.filter(function (r) { return r.papel === papel && nomeChave_(r.nome) === k; }));
+    if (!um) { var t = tecnicoDaEquipe_(nome, ''); if (t) um = { nome: t.nome, email: t.email }; }
     return um;
   };
+  // Regional: vale o responsável atual da regional do cliente. O nome no cadastro (gerReg) pode estar antigo, então
+  // só decide quando a regional não está na lista. Linha sem e-mail fica como falta, sem trocar por outra pessoa.
+  var kr = nomeChave_(cli.regional);
+  var daReg = kr ? com(reps.filter(function (r) { return r.papel === 'Regional' && nomeChave_(r.regional) === kr; })) : null;
   var out = [{ papel: 'Técnico', nome: cli.tecnico || '', email: String(cli.tecnicoEmail || '').toLowerCase() }];
-  var di = acha('Distrital', d.distrital, ''), re = acha('Regional', d.gerReg, cli.regional);
-  out.push({ papel: 'Distrital', nome: d.distrital || (di && di.nome) || '', email: di ? di.email : '' });
-  out.push({ papel: 'Regional', nome: d.gerReg || (re && re.nome) || '', regional: cli.regional || '', email: re ? re.email : '' });
+  var di = porNome('Distrital', d.distrital), re = daReg || porNome('Regional', d.gerReg);
+  out.push({ papel: 'Distrital', nome: d.distrital || '', email: di ? di.email : '' });
+  out.push({ papel: 'Regional', nome: daReg ? daReg.nome : d.gerReg || '', regional: cli.regional || '', email: re ? re.email : '' });
   return out;
 }
 
