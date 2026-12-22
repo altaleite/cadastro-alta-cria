@@ -148,7 +148,7 @@ function openFicha(id,modo){
   var body='';
   if(S.ftab==='tl'){
     body=tl.length?'<ul class="tl">'+tl.map(function(a){var at=jsonOu(a.anexos,[]),det=detalhes(a),pt=partTexto(a.participantes);
-      return '<li><span class="dot" style="background:'+tCor(a.tipo)+'">'+ic(tIc(a.tipo),16)+'</span><div class="box"><div class="t1"><b>'+esc(a.tipo)+'</b>'+(a.ciclo?'<span class="pill">'+esc(a.ciclo)+'</span>':'')+'<span class="when">'+fmtD(a.data)+(det.hora?' · '+esc(det.hora):'')+'</span></div>'+
+      return '<li><span class="dot" style="background:'+tCor(a.tipo)+'">'+ic(tIc(a.tipo),16)+'</span><div class="box"><div class="t1"><b>'+esc(a.tipo)+'</b>'+(a.ciclo?'<span class="pill">'+esc(a.ciclo)+'</span>':'')+(det.situacao==='agendada'?'<button class="pill warn" data-ar="'+esc(a.id)+'" title="Registrar, remarcar ou cancelar">Agendada ↗</button>':det.situacao==='cancelada'?'<span class="pill off">Cancelada</span>':'')+'<span class="when">'+fmtD(a.data)+(det.hora?' · '+esc(det.hora):'')+'</span></div>'+
         '<div class="m">'+(a.virtual?'data do controle do questionário online':'por '+esc(a.autorNome))+(outroProg(c,a.clienteId)?' <span class="pill">lançada no '+outroProg(c,a.clienteId)+'</span>':'')+'</div>'+
         (pt?'<div class="m">Participantes: '+esc(pt)+'</div>':'')+(a.resumo?'<div class="x">'+esc(a.resumo)+'</div>':'')+
         (det.pontos?'<div class="x"><b>Pontos de atenção:</b> '+esc(det.pontos)+'</div>':'')+
@@ -190,9 +190,10 @@ function openFicha(id,modo){
           ((n.autorEmail===S.session.email||adm||S.session.todos)?'<button class="del" title="Apagar nota" aria-label="Apagar nota" data-dn="'+esc(n.id)+'">'+ic('trash',15)+'</button>':'')+'</div>';}).join('')
         :'<div class="empty"><div class="ic">'+ic('note')+'</div>Nenhuma nota ainda.</div>');
   }
-  $('fichaBody').innerHTML=hero+'<div class="fbody">'+tabs+body+'</div>';
+  $('fichaBody').innerHTML=hero+'<div class="fbody">'+Prio.fichaHtml(c)+tabs+body+'</div>';
   $('ficha').classList.remove('hidden');document.body.style.overflow='hidden';
   $('fClose').onclick=closeFicha;
+  Prio.ligar($('fichaBody'),function(){openFicha(c.id);render();});
   $('fWa').onclick=function(){abrirContatos(c);};
   if($('fPar'))$('fPar').onclick=function(){var pid=D.par[c.id];setProg(c.prog==='integra'?'cria':'integra');S._fid=null;openFicha(pid);};
   if($('fVip'))$('fVip').onclick=function(){var b=this,nv=c.vip==='SIM'?'NÃO':'SIM';b.disabled=true;
@@ -211,6 +212,7 @@ function openFicha(id,modo){
     if(x.dataset.ok!=='1'){x.dataset.ok='1';x.style.background='var(--bad)';x.style.color='#fff';x.title='Clique de novo para apagar';return;}
     call('delete_nota',{id:x.dataset.dn}).then(function(d){if(!d.ok){toast(d.error,'alert');return;}D.notas=D.notas.filter(function(n){return n.id!==x.dataset.dn;});index();openFicha(c.id);});};});
   document.querySelectorAll('#fichaBody [data-f]').forEach(function(x){x.onclick=function(){baixar(x,x.dataset.f);};});
+  document.querySelectorAll('#fichaBody [data-ar]').forEach(function(x){x.onclick=function(){abrirReuniao(x.dataset.ar);};});
   document.querySelectorAll('#fichaBody [data-del]').forEach(function(x){x.onclick=function(){
     if(x.dataset.ok!=='1'){x.dataset.ok='1';x.classList.add('ok');x.innerHTML=ic('trash',14)+'Confirmar';return;}
     call('delete_acao',{id:x.dataset.del}).then(function(d){if(!d.ok){toast(d.error,'alert');return;}

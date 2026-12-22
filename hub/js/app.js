@@ -60,7 +60,7 @@ function badge(){var nc=(S.data.candidatos||[]).length;$('nNovos').textContent=n
 function index(){
   var D=S.data; D.byId={}; D.acoesPor={}; S.fotos={};
   (D.equipe||[]).forEach(function(m){if(m.foto){S.fotos[String(m.email).toLowerCase()]=m.foto;S.fotos[String(m.nome).trim().toLowerCase()]=m.foto;[chavePessoa(m.nome),chavePessoa(String(m.email).split('@')[0])].forEach(function(ck){if(ck&&!S.fotos[ck])S.fotos[ck]=m.foto;});}});
-  D.notas=D.notas||[];D.prospectos=D.prospectos||[];D.documentos=D.documentos||[];D.questionarios=D.questionarios||{};D.notasPor={};
+  D.notas=D.notas||[];D.prospectos=D.prospectos||[];D.documentos=D.documentos||[];D.questionarios=D.questionarios||{};D.notasPor={};D.agenda=Agenda.ler(D.coletas);
   D.clientes.forEach(function(c){D.byId[c.id]=c;D.acoesPor[c.id]=[];D.notasPor[c.id]=[];});
   D.notas.forEach(function(n){(D.notasPor[n.clienteId]=D.notasPor[n.clienteId]||[]).push(n);});
   Object.keys(D.notasPor).forEach(function(k){D.notasPor[k].sort(function(a,b){var ta=/^trello-desc-/.test(a.id||'')?1:0,tb=/^trello-desc-/.test(b.id||'')?1:0;return (tb-ta)||(b.data||'').localeCompare(a.data||'')||(b.criadoEm||'').localeCompare(a.criadoEm||'');});});
@@ -83,8 +83,8 @@ function tecInicial(){return S.session.todos?'':meuTec();}
 function go(t){S.tab=t;document.querySelectorAll('#tabs button.tab').forEach(function(x){x.classList.toggle('on',x.dataset.t===t);});render();window.scrollTo(0,0);}
 function render(){var V={dia:vDia,clientes:vClientes,prospectos:function(){(S.prog==='integra'?vProspInt:vProspectos)();},sugestoes:vSugInt,inativos:vInativos,documentos:vDocumentos,coletas:vColetas,relatorios:vRelatorios,taon:function(){if(window.TaOn)window.TaOn.render($('view'));else $('view').innerHTML='<div class="card">Não consegui carregar a tela do tá-on. Recarregue a página.</div>';},painel:vPainel,novos:vNovos,equipe:vEquipe};(V[S.tab]||vDia)();hydrate($('view'));}
 
-function ultima(c){var l=S.data.acoesPor[c.id]||[];var a=l[0]?l[0].data:'',q=questDe(c);return q>a?q:a;}
-function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano;}).length;}
+function ultima(c){var l=(S.data.acoesPor[c.id]||[]).filter(acaoFeita);var a=l[0]?l[0].data:'',q=questDe(c);return q>a?q:a;}
+function nAno(c,ano){return (S.data.acoesPor[c.id]||[]).filter(function(a){return String(a.data).slice(0,4)===ano&&acaoFeita(a);}).length;}
 function statusPill(c){
   if(c.status==='excluido')return '<span class="pill off">Excluído</span>';
   if(c.status==='saida')return '<span class="pill off">Saída</span>';
