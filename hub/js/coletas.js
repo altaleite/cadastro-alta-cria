@@ -34,7 +34,8 @@ function bindMarcas(root,depois){root.querySelectorAll('[data-cm]').forEach(func
 /* ---------- aba Coletas ---------- */
 function vColetas(){
   var D=S.data,todos=!!S.session.todos,T=coletasTodas(),f=S.cfil;
-  if(!f){f=S.cfil={tec:tecInicial(),q:'',sit:'falta',id:''};}
+  if(!f){f=S.cfil=novoCasc({tec:tecInicial(),q:'',sit:'falta',id:''});}
+  soltaCasc(f);var ativos=function(){return D.clientes.filter(function(c){return c.status==='ativo';});};
   if(!T.some(function(k){return k.id===f.id;})){var ab=T.filter(comecou);f.id=ab[ab.length-1].id;}
   var k=T.filter(function(x){return x.id===f.id;})[0];
   $('view').innerHTML='<div class="ph"><div><h1>Coletas de dados</h1><p>Quem já enviou os dados em cada coleta do Alta CRIA. Marque quando receber; o Painel acompanha sozinho.</p></div>'+
@@ -43,12 +44,12 @@ function vColetas(){
       return '<button type="button" class="cocard'+(x.id===k.id?' on':'')+'" data-co="'+esc(x.id)+'"><b>'+esc(x.nome)+'</b><span>'+(x.antiga?'histórico de 2026':fmtD(x.data))+'</span><em>'+(comecou(x)?ok+' de '+t+' recebidas':'ainda não começou')+'</em></button>';}).join('')+'</div>'+
     (coletasNovas().length?'':'<p class="muted pnota" style="margin:0 0 14px">Nenhuma coleta de 2027 criada ainda. '+(todos?'Quando a data for definida, clique em <b>Nova coleta</b>.':'Ela aparece aqui quando a data for definida.')+'</p>')+
     '<div class="card"><div class="ch"><h2>'+esc(k.nome)+'</h2><span class="sub" id="coN"></span>'+(todos&&!k.antiga?'<div class="r"><button class="btn sm ghost" id="coEd">Editar coleta</button></div>':'')+'</div>'+
-      '<div class="toolbar"><div class="search">'+ic('search')+'<input id="coQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+filtroTecHtml('coT',f.tec)+
-      '<select id="coS">'+[['falta','Pendentes'],['ok','Recebidas'],['na','Não se aplica'],['','Todas']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.sit?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div><div id="coL"></div></div>';
+      '<div class="toolbar"><div class="search">'+ic('search')+'<input id="coQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
+      '<select id="coS">'+[['falta','Pendentes'],['ok','Recebidas'],['na','Não se aplica'],['','Todas as situações']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.sit?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+cascataHtml('co')+'</div><div id="coL"></div></div>';
   function lista(){
-    var q=nrm(f.q),base=D.clientes.filter(function(c){return c.status==='ativo'&&(!f.tec||c.tecnico===f.tec);}),n={ok:0,falta:0};
+    var q=nrm(f.q),base=ativos().filter(function(c){return passaCasc(c,f);}),n={ok:0,falta:0};
     base.forEach(function(c){var s=sitColeta(c,k);if(n[s]!=null)n[s]++;});
-    $('coN').textContent=comecou(k)?n.ok+' de '+(n.ok+n.falta)+' recebidas'+(f.tec?' · '+f.tec:''):'começa em '+fmtD(k.data);
+    $('coN').textContent=comecou(k)?n.ok+' de '+(n.ok+n.falta)+' recebidas'+(temCasc(f)?' · '+textoCasc(f):''):'começa em '+fmtD(k.data);
     var L=base.filter(function(c){var s=sitColeta(c,k);return (!f.sit||s===f.sit||(f.sit==='falta'&&s==='aguarda'))&&(!q||nrm([c.fazenda,c.cliente,c.municipio,c.id].join(' ')).indexOf(q)>=0);})
       .sort(function(a,b){return String(a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
     $('coL').innerHTML=L.length?'<div class="tblw"><table class="t"><thead><tr><th>Cliente</th><th>Técnico</th><th>Situação</th><th></th></tr></thead><tbody>'+L.map(function(c){
@@ -73,8 +74,8 @@ function vColetas(){
   if($('coNova'))$('coNova').onclick=function(){form();};
   if($('coEd'))$('coEd').onclick=function(){form(k);};
   document.querySelectorAll('[data-co]').forEach(function(b){b.onclick=function(){f.id=b.dataset.co;vColetas();hydrate($('view'));};});
-  $('coQ').oninput=function(){f.q=this.value;lista();};
-  $('coT').onchange=function(){f.tec=this.value;lista();};
+  var pinta=cascata('co',f,ativos,lista,buscaCasc(f,'coQ'));
+  $('coQ').oninput=function(){f.q=this.value;pinta.botao();lista();};
   $('coS').onchange=function(){f.sit=this.value;lista();};
   lista();
 }

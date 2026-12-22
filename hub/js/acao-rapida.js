@@ -97,28 +97,33 @@ function avisoAcao(msg,desfazer){
 /* ---------- quem está lançando (Painel) ----------
  * Conta pela data em que a pessoa LANÇOU (criadoEm), somando Alta CRIA e Alta Integra. Entra quem tem cliente
  * na carteira ou já lançou alguma ação; cliente que está nos dois programas conta uma vez. */
-function lancamentos(ano){
+function lancamentos(ano,pf){
+  // Com distrital ou regional escolhidos, só contam os clientes de lá (nos dois programas).
+  var todosCli={},lugar=!!(pf&&(pf.dist||pf.reg));if(lugar)S.data.clientesCria.concat(S.data.clientesInt).forEach(function(c){todosCli[c.id]=c;});
+  var parInv={};if(lugar)Object.keys(S.data.pares||{}).forEach(function(i){parInv[S.data.pares[i]]=i;});
+  var ehDeLa=function(id){return !lugar||[id,(S.data.pares||{})[id],parInv[id]].some(function(i){return i&&todosCli[i]&&passaLugar(todosCli[i],pf);});};
   var D=S.data,d7=diaMenos(6),d30=diaMenos(29),pares=D.pares||{},P={},comAcao={};
   (D.equipe||[]).forEach(function(m){var k=String(m.email).toLowerCase();P[k]={nome:m.nome,email:k,s7:0,s30:0,ano:0,rap:0,ult:'',cart:{}};});
   var porNome={};Object.keys(P).forEach(function(k){porNome[P[k].nome]=k;});
   var un=function(id){return pares[id]||id;};
-  D.acoes.forEach(function(a){var k=String(a.autorEmail||'').toLowerCase(),q=String(a.criadoEm||a.data).slice(0,10);
+  D.acoes.forEach(function(a){if(!ehDeLa(a.clienteId))return;var k=String(a.autorEmail||'').toLowerCase(),q=String(a.criadoEm||a.data).slice(0,10);
     if(String(a.data).slice(0,4)===ano)comAcao[un(a.clienteId)]=1;
     var p=P[k]=P[k]||{nome:a.autorNome||k,email:k,s7:0,s30:0,ano:0,rap:0,ult:'',cart:{}};
     if(q>=d7)p.s7++;if(q>=d30)p.s30++;if(q>p.ult)p.ult=q;
     if(q.slice(0,4)===ano){p.ano++;if(detalhes(a).via==='rapida')p.rap++;}});
-  ativosDe(D.clientesCria).concat(ativosDe(D.clientesInt)).forEach(function(c){
+  ativosDe(D.clientesCria).concat(ativosDe(D.clientesInt)).forEach(function(c){if(!ehDeLa(c.id))return;
     var k=String(c.tecnicoEmail||'').toLowerCase();if(!P[k])k=porNome[c.tecnico];if(k&&P[k])P[k].cart[un(c.id)]=1;});
   return Object.keys(P).map(function(k){var p=P[k],ids=Object.keys(p.cart);p.nCart=ids.length;p.cob=ids.filter(function(i){return comAcao[i];}).length;return p;})
     .filter(function(p){return p.nCart||p.ult;})
     .sort(function(a,b){return b.s30-a.s30||b.ano-a.ano||a.nome.localeCompare(b.nome);});
 }
-function lancamentosHtml(ano,pt){
-  var L=lancamentos(ano).filter(function(p){return !pt||p.nome===pt;}),sem=L.filter(function(p){return !p.s30;}).length;
+function lancamentosHtml(ano,pf){
+  var L=lancamentos(ano,pf).filter(function(p){return !pf.tec||chaveCad(p.nome)===pf.tec;}),sem=L.filter(function(p){return !p.s30;}).length;
+  if(!L.length)return '';
   return '<div class="card"><div class="ch"><h2>Quem está lançando</h2><span class="sub">Alta CRIA e Alta Integra juntos</span><div class="r"><span class="pill'+(sem?' warn':' ok')+'">'+(sem?sem+' de '+L.length+' sem lançar há 30 dias':'todos lançaram nos últimos 30 dias')+'</span></div></div>'+
     '<div class="tblw"><table class="t"><thead><tr><th>Pessoa</th><th class="n">7 dias</th><th class="n">30 dias</th><th class="n">Em '+ano+'</th><th class="n">Em 2 toques</th><th class="n">Carteira com ação</th><th>Último lançamento</th></tr></thead><tbody>'+
     L.map(function(p){return '<tr><td><span class="tec"><i>'+avPessoa(p.nome,p.email)+'</i>'+esc(p.nome)+'</span></td><td class="n">'+p.s7+'</td><td class="n"><b>'+p.s30+'</b></td><td class="n">'+p.ano+'</td><td class="n">'+(p.ano?p.rap:'—')+'</td><td class="n">'+(p.nCart?p.cob+' de '+p.nCart:'—')+'</td><td>'+(p.ult?esc(rel(p.ult)):'<span class="pill warn">ainda não lançou</span>')+'</td></tr>';}).join('')+
-    '</tbody></table></div><p class="muted" style="font-size:12px;margin:10px 0 0">Conta pelo dia em que a ação foi lançada no Hub e por quem lançou. Ação apagada não conta. "Carteira com ação" são os clientes ativos da pessoa com alguma ação de '+ano+', lançada por qualquer um; cliente dos dois programas conta uma vez.</p></div>';
+    '</tbody></table></div><p class="muted" style="font-size:12px;margin:10px 0 0">Conta pelo dia em que a ação foi lançada no Hub e por quem lançou. Ação apagada não conta. "Carteira com ação" são os clientes ativos da pessoa com alguma ação de '+ano+', lançada por qualquer um; cliente dos dois programas conta uma vez.'+(pf.dist||pf.reg?' Com distrital ou regional escolhidos, conta só o que é dos clientes de lá.':'')+'</p></div>';
 }
 
 /* ---------- "Dados até dd/mm/aaaa" ----------
