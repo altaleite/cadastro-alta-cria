@@ -28,7 +28,7 @@ function carteira(ano,pt){
   return k;
 }
 // Anos com entrada ou saída, para o seletor de ano (as saídas começam em 2024).
-function anosCarteira(){var o={};S.data.clientes.forEach(function(c){if(c.status==='excluido')return;[c.saidaEm,S.prog==='integra'?'':c.entrada].forEach(function(d){var a=anoDe(d);if(a>='2024')o[a]=1;});});return o;}
+function anosCarteira(){var o={};S.data.clientes.forEach(function(c){if(c.status==='excluido')return;[c.saidaEm,S.prog==='integra'?'':c.entrada].forEach(function(d){var a=anoDe(d);if(a>='2024')o[a]=1;});});if(S.prog!=='integra')coletasNovas().forEach(function(k){o[anoColeta(k)]=1;});return o;}
 
 function carteiraKpis(k){
   var A=k.ativos,nd=A.filter(function(c){return k.dois[c.id];}).length,vac=somaDe(A,'vacasLact'),semV=A.filter(function(c){return !numDe(c.vacasLact);}).length;
@@ -107,26 +107,29 @@ function saidasHtml(k){
     L.map(function(c){return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(subCli(c))+'</span></div></div></td><td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td>'+esc(fmtD(c.saidaEm))+'</td><td style="white-space:normal">'+(c.motivoSaida?esc(c.motivoSaida):'<span class="muted">sem motivo no cadastro</span>')+'</td></tr>';}).join('')+'</tbody></table></div></div>';
 }
 
-/* ---------- envio de dados (só Alta CRIA, 2026) ----------
- * As coletas são os campos "Coleta JAN/ABR/SET 26" do cadastro; o questionário é a resposta do formulário online. */
-var COLETAS=[['coletaJan','Coleta jan'],['coletaAbr','Coleta abr'],['coletaSet','Coleta set']];
-function envioSit(c,k){var v=nrm(dadosDe(c)[k]);if(!v)return '';if(v==='NAO SE APLICA')return 'na';return v==='OK'||v==='SIM'||v==='ENVIADO'?'ok':'falta';}
+/* ---------- envio de dados (só Alta CRIA) ----------
+ * Coletas do ano escolhido (coletas.js) e, se houver resposta no ano, o questionário online. */
 function envioHtml(k){
-  if(k.integ||k.ano!=='2026')return '';
-  var Q=S.data.questionarios||{},T={};
-  k.ativos.forEach(function(c){var n=c.tecnico||'';(T[n]=T[n]||[]).push(c);});
-  var quest=function(c){return anoDe(Q[c.id])===k.ano;};
+  if(k.integ)return '';
+  var Q=S.data.questionarios||{},doAno=coletasTodas().filter(function(x){return anoColeta(x)===k.ano;}),C=doAno.filter(comecou),prox=doAno.filter(function(x){return !comecou(x);});
+  var quest=function(c){return anoDe(Q[c.id])===k.ano;},temQ=Object.keys(Q).some(function(i){return anoDe(Q[i])===k.ano;});
+  var aviso=prox.length?'Próximas: '+prox.map(function(x){return x.nome+' ('+fmtD(x.data)+')';}).join(', ')+'.':'';
+  var topo='<div class="card"><div class="ch"><h2>Envio de dados por técnico</h2><span class="sub">'+k.ano+'</span><div class="r"><button class="btn sm ghost" id="pColetas">Abrir coletas</button></div></div>';
+  var cols=C.map(function(x){return [x.nome,function(c){return sitColeta(c,x);}];});
+  if(temQ)cols.push(['Questionário',function(c){return quest(c)?'ok':'falta';}]);
+  if(!cols.length)return k.ano>=String(new Date().getFullYear())||prox.length?topo+'<div class="empty">'+(aviso?esc(aviso):'Nenhuma coleta de '+k.ano+' criada ainda.')+'</div></div>':'';
+  var T={};k.ativos.forEach(function(c){var n=c.tecnico||'';(T[n]=T[n]||[]).push(c);});
   var cel=function(L,f){var ok=0,t=0;L.forEach(function(c){var s=f(c);if(s==='ok'){ok++;t++;}else if(s==='falta')t++;});var p=t?ok/t:0;
     return '<td>'+(t?'<div class="pbar env"><b>'+ok+' de '+t+'</b><span><i class="'+(p>=.9?'ok':p>=.7?'':'lo')+'" style="width:'+(100*p)+'%"></i></span></div>':'<span class="muted">—</span>')+'</td>';};
-  var fs=COLETAS.map(function(x){return function(c){return envioSit(c,x[0]);};}).concat([function(c){return quest(c)?'ok':'falta';}]);
   var nomes=Object.keys(T).sort(function(a,b){return (a?0:1)-(b?0:1)||T[b].length-T[a].length;});
-  var falta=k.ativos.filter(function(c){return envioSit(c,'coletaSet')==='falta'||!quest(c);}).sort(function(a,b){return String(a.tecnico).localeCompare(b.tecnico)||String(a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
-  return '<div class="card"><div class="ch"><h2>Envio de dados por técnico</h2><span class="sub">coletas e questionário de 2026</span></div><div class="tblw"><table class="t pcart"><thead><tr><th>Técnico</th>'+COLETAS.map(function(x){return '<th>'+x[1]+'</th>';}).join('')+'<th>Questionário</th></tr></thead><tbody>'+
-    nomes.map(function(n){return '<tr><td>'+(n?'<span class="tec"><i>'+avPessoa(n,T[n][0].tecnicoEmail)+'</i>'+esc(n)+'</span>':'<span class="muted">Sem técnico no cadastro</span>')+'</td>'+fs.map(function(f){return cel(T[n],f);}).join('')+'</tr>';}).join('')+
-    '</tbody>'+(nomes.length>1?'<tfoot><tr><td>Total</td>'+fs.map(function(f){return cel(k.ativos,f);}).join('')+'</tr></tfoot>':'')+'</table></div>'+
-    (falta.length?'<details class="pfalta"><summary>Falta a coleta de setembro ou o questionário: '+falta.length+' cliente'+(falta.length===1?'':'s')+'</summary><div class="tblw"><table class="t"><tbody>'+falta.map(function(c){
-      return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(subCli(c))+'</span></div></div></td><td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td>'+(envioSit(c,'coletaSet')==='falta'?'<span class="pill warn">coleta set</span> ':'')+(quest(c)?'':'<span class="pill warn">questionário</span>')+'</td></tr>';}).join('')+'</tbody></table></div></details>':'')+
-    '<p class="muted pnota">Verde: 90% ou mais. Azul: de 70% a 90%. Laranja: menos de 70%. Coletas: campos do cadastro trazido em 30/11/2026, que o Hub ainda não atualiza. Quem está como "não se aplica" ou sem a informação fica fora da conta. Questionário: respostas do formulário online, atualizadas sozinhas.</p></div>';
+  var ult=C[C.length-1],alvo=(ult?[[ult.nome,function(c){return sitColeta(c,ult)==='falta';}]]:[]).concat(temQ?[['Questionário',function(c){return !quest(c);}]]:[]);
+  var falta=k.ativos.filter(function(c){return alvo.some(function(a){return a[1](c);});}).sort(function(a,b){return String(a.tecnico).localeCompare(b.tecnico)||String(a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
+  return topo+'<div class="tblw"><table class="t pcart"><thead><tr><th>Técnico</th>'+cols.map(function(x){return '<th>'+esc(x[0])+'</th>';}).join('')+'</tr></thead><tbody>'+
+    nomes.map(function(n){return '<tr><td>'+(n?'<span class="tec"><i>'+avPessoa(n,T[n][0].tecnicoEmail)+'</i>'+esc(n)+'</span>':'<span class="muted">Sem técnico no cadastro</span>')+'</td>'+cols.map(function(x){return cel(T[n],x[1]);}).join('')+'</tr>';}).join('')+
+    '</tbody>'+(nomes.length>1?'<tfoot><tr><td>Total</td>'+cols.map(function(x){return cel(k.ativos,x[1]);}).join('')+'</tr></tfoot>':'')+'</table></div>'+
+    (falta.length?'<details class="pfalta"><summary>Falta '+esc(alvo.map(function(a){return a[0].charAt(0).toLowerCase()+a[0].slice(1);}).join(' ou '))+': '+falta.length+' cliente'+(falta.length===1?'':'s')+'</summary><div class="tblw"><table class="t"><tbody>'+falta.map(function(c){
+      return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(subCli(c))+'</span></div></div></td><td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td>'+alvo.filter(function(a){return a[1](c);}).map(function(a){return '<span class="pill warn">'+esc(a[0])+'</span>';}).join(' ')+'</td></tr>';}).join('')+'</tbody></table></div></details>':'')+
+    '<p class="muted pnota">Verde: 90% ou mais. Azul: de 70% a 90%. Laranja: menos de 70%. Quem está como "não se aplica" ou sem a informação fica fora da conta. '+(k.ano==='2026'?'As coletas de 2026 vieram do cadastro de 30/11/2026 e mudam quando alguém marca na aba Coletas ou na ficha. ':'')+(temQ?'Questionário: respostas do formulário online. ':'')+esc(aviso)+'</p></div>';
 }
 
 function carteiraHtml(ano,pt){var k=carteira(ano,pt);
@@ -137,5 +140,6 @@ function bindCarteira(root){
     r.onclick=abre;r.onkeydown=function(e){if(e.key==='Enter')abre();};});
   var de=function(){var y=window.scrollY;vPainel();hydrate($('view'));window.scrollTo(0,y);};
   root.querySelectorAll('[data-po]').forEach(function(b){b.onclick=function(){S.pOnde=b.dataset.po;S.pOndeTudo=false;de();};});
+  if($('pColetas'))$('pColetas').onclick=function(){go('coletas');};
   if($('pOndeMais'))$('pOndeMais').onclick=function(){S.pOndeTudo=!S.pOndeTudo;de();};
 }
