@@ -126,7 +126,7 @@ function envioHtml(k){
     '</tbody>'+(nomes.length>1?'<tfoot><tr><td>Total</td>'+fs.map(function(f){return cel(k.ativos,f);}).join('')+'</tr></tfoot>':'')+'</table></div>'+
     (falta.length?'<details class="pfalta"><summary>Falta a coleta de setembro ou o questionário: '+falta.length+' cliente'+(falta.length===1?'':'s')+'</summary><div class="tblw"><table class="t"><tbody>'+falta.map(function(c){
       return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(subCli(c))+'</span></div></div></td><td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td>'+(envioSit(c,'coletaSet')==='falta'?'<span class="pill warn">coleta set</span> ':'')+(quest(c)?'':'<span class="pill warn">questionário</span>')+'</td></tr>';}).join('')+'</tbody></table></div></details>':'')+
-    '<p class="muted pnota">Coletas: campos do cadastro trazido em 30/11/2026, que o Hub ainda não atualiza. Quem está como "não se aplica" ou sem a informação fica fora da conta. Questionário: respostas do formulário online, atualizadas sozinhas.</p></div>';
+    '<p class="muted pnota">Verde: 90% ou mais. Azul: de 70% a 90%. Laranja: menos de 70%. Coletas: campos do cadastro trazido em 30/11/2026, que o Hub ainda não atualiza. Quem está como "não se aplica" ou sem a informação fica fora da conta. Questionário: respostas do formulário online, atualizadas sozinhas.</p></div>';
 }
 
 function carteiraHtml(ano,pt){var k=carteira(ano,pt);

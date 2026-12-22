@@ -501,8 +501,15 @@ body.int .tlogo i{top:calc(100% + 4px)}
 /* Painel: carteira por técnico, onde estão, entradas e saídas (22/12/2026) */
 .gp{grid-template-columns:1fr 1fr;align-items:start}
 .gp>.card{min-width:0}
+/* tabela por técnico inteira na tela: sem rolagem própria, cabeçalho em duas linhas */
+.tblw:has(>.pcart){max-height:none}
+.pcart th{white-space:normal;line-height:1.25;vertical-align:bottom}
+.pcart th,.pcart td{padding-left:9px;padding-right:9px}
+.pcart th:first-child,.pcart td:first-child{padding-left:14px}
+.pcart td:first-child{white-space:nowrap}
+.onde .brow{grid-template-columns:minmax(120px,215px) 1fr 34px}
 .psec{font-size:19px;margin:26px 0 12px}
-.pbar{display:flex;align-items:center;gap:10px;min-width:150px}
+.pbar{display:flex;align-items:center;gap:10px;min-width:110px}
 .pbar b{min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
 .pbar.env b{min-width:66px;font-weight:600;white-space:nowrap}
 .pbar span{flex:1;height:8px;border-radius:99px;background:var(--line-2);overflow:hidden}
