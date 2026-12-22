@@ -19,7 +19,7 @@ function vDia(){
   var doMeus=[],vistos={};meus.forEach(function(c){(D.acoesPor[c.id]||[]).forEach(function(a){if(!vistos[a.id]){vistos[a.id]=1;doMeus.push(a);}});});
   var minhas=doMeus.filter(function(a){return String(a.data).slice(0,4)===ano&&acaoFeita(a);});
   var integ=S.prog==='integra';
-  var reun=minhas.filter(function(a){return integ?/^Visita/.test(a.tipo):a.tipo.indexOf('Reunião')===0;}).length;
+  var reun=minhas.filter(function(a){return integ?/^Visita/.test(a.tipo):/^Reunião Alta CRIA/.test(a.tipo);}).length;
   var cob=meus.filter(function(c){return nAno(c,ano)>0;}).length;
   meus.sort(function(a,b){return daysSince(ultima(b))-daysSince(ultima(a));});
   var recentes=doMeus.slice().sort(function(a,b){return (b.criadoEm||'').localeCompare(a.criadoEm||'');}).slice(0,7);
@@ -86,7 +86,7 @@ function vPainel(){
   // Só as ações do programa aberto (cliente que está nos dois vale nos dois), igual ao Meu dia.
   var cliDe=function(a){return D.byId[a.clienteId]||D.byId[(D.par||{})[a.clienteId]]||{};};
   // Encontro principal de cada programa: reunião tá-on no CRIA, visita no Integra.
-  var ehEnc=function(a){return integ?/^Visita/.test(a.tipo):a.tipo.indexOf('Reunião')===0;},enc=integ?['visita','visitas']:['reunião','reuniões'],Enc=integ?'Visitas':'Reuniões';
+  var ehEnc=function(a){return integ?/^Visita/.test(a.tipo):/^Reunião Alta CRIA/.test(a.tipo);},enc=integ?['visita','visitas']:['reunião','reuniões'],Enc=integ?'Visitas':'Reuniões';
   var anos={};D.acoes.forEach(function(a){anos[String(a.data).slice(0,4)]=1;});Object.assign(anos,anosCarteira());anos[ano]=1;
   var pf=soltaCasc(S.pnfil=S.pnfil||novoCasc(),cadastroProg()),pt=nomeCasc(pf,'tec'),ptEmail='';
   if(pt){D.equipe.forEach(function(e){if(chaveCad(e.nome)===pf.tec)ptEmail=String(e.email).toLowerCase();});}

@@ -61,6 +61,7 @@ var QUESTIONARIO_GID = 86808134;
 var TIPOS_ACAO = [
   'Visita presencial',
   'Reunião Alta CRIA tá-on',
+  'Reunião de Apresentação do Programa', // 22/12/2026: todo cliente novo, feita pela Ana (NovoCliente.gs)
   'Relatório individual enviado',
   'Questionário respondido',
   'Outras ações'
@@ -280,6 +281,11 @@ function doPost(e) {
       // 21/12/2026: pessoas e fotos vêm da Equipe Leite; acesso ao Hub pela coluna hub da planilha de Acessos.
       case 'save_foto': return json_({ ok: false, error: 'A foto agora é trocada na Equipe Leite (Gestão do Leite).' });
       case 'aprovar_candidato': return json_(todosOnly_(user) || aprovarCandidato_(user, req));
+      // Cliente novo (NovoCliente.gs, 22/12/2026)
+      case 'novos_apoio': return json_(todosOnly_(user) || novosApoio_(user));
+      case 'salvar_representantes': return json_(todosOnly_(user) || salvarRepresentantes_(user, req.lista));
+      case 'config_novos': return json_(todosOnly_(user) || configNovos_(user, req));
+      case 'aviso_novo': return json_(todosOnly_(user) || avisoNovo_(user, req));
       case 'recusar_candidato': return json_(todosOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(donoOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_({ ok: false, error: 'O acesso ao Hub agora é pela coluna hub da planilha de Acessos dos Dashs.' });
@@ -704,19 +710,14 @@ function aprovarCandidato_(user, req) {
       .map(function (x) { return { nome: x[0] || '', funcao: x[1] || '', tel: x[2] || '', email: '' }; });
     if (r['E-mail proprietário']) cts.push({ nome: r['Proprietário'] || 'Proprietário', funcao: 'Proprietário', tel: '', email: r['E-mail proprietário'] });
     cli.contatos = JSON.stringify(cts);
-    appendObj_('Clientes', cli);
+    var linhaCli = appendObj_('Clientes', cli);
     // mantém a planilha de cadastros coerente com o fluxo antigo
     if (!String(r['Código'] || '').trim()) setCelula_(c, 'Código', id);
     setCelula_(c, 'Status', 'validado');
     if (!r['Situação no Programa']) setCelula_(c, 'Situação no Programa', 'Ativo');
     if (tec) setCelula_(c, 'Responsável', tec.nome);
     log_(user.email, 'candidato_aprovado', id + ' ' + cli.fazenda);
-    if (tec) {
-      try {
-        MailApp.sendEmail({ to: tec.email, subject: APP_NAME + ': novo cliente para você — ' + (cli.fazenda || cli.cliente),
-          htmlBody: '<p>Olá, ' + esc_(tec.nome) + '.</p><p>O cliente <b>' + esc_(cli.fazenda || cli.cliente) + '</b> (' + esc_(cli.municipio) + ') entrou no Alta CRIA e você é o técnico responsável.</p><p>Abra o Hub para ver a ficha e lançar o primeiro contato.</p>' });
-      } catch (e) {}
-    }
+    avisarNovoCliente_(cli, tec, user, linhaCli, req.sugerido); // técnico, distrital e regional (NovoCliente.gs)
     return { ok: true, cliente: cli };
   } finally { lock.releaseLock(); }
 }
