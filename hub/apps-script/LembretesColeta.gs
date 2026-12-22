@@ -8,7 +8,7 @@
  *   2. rotinaLembretes() roda de hora em hora: na data do lembrete monta a lista de quem ainda não enviou e põe na
  *      planilha "Fila de lembretes". Quem enviar depois disso tem o e-mail cancelado antes de sair.
  *   3. Quem envia é o script da conta altacriabr@gmail.com (LembretesEnvio.gs), que lê a mesma planilha.
- *   4. Nada sai para cliente sem Rafael ou Ana clicar em "Liberar" na aba Coletas. A liberação é por etapa.
+ *   4. Nada sai para cliente sem Rafael ou Ana clicar em "Liberar" na aba Agenda. A liberação é por etapa.
  *
  * Ligar (uma vez, no editor): escolha instalarLembretes e clique em Executar.
  */
@@ -234,10 +234,10 @@ function lembAvisa_(et, d0, hoje) {
   p.setProperty('LEMBRETES_AVISO', k);
   var para = readRows_('Equipe').filter(function (r) { var m = membro_(r.email); return m && m.dono; }).map(function (r) { return r.email; });
   if (para.length) MailApp.sendEmail({ to: para.join(','), name: APP_NAME, subject: 'Falta liberar o lembrete: ' + et.nome,
-    body: 'O lembrete por e-mail "' + et.nome + '" está marcado para ' + lembPeriodo_(d0, d0) + ' e ainda não foi liberado. Sem isso, nada é enviado aos clientes.\n\nConfira o texto e a lista e clique em Liberar, na aba Coletas:\n' + HUB_URL + '#coletas' });
+    body: 'O lembrete por e-mail "' + et.nome + '" está marcado para ' + lembPeriodo_(d0, d0) + ' e ainda não foi liberado. Sem isso, nada é enviado aos clientes.\n\nConfira o texto e a lista e clique em Liberar, na aba Agenda:\n' + HUB_URL + '#coletas' });
 }
 
-/* ======================= TELA (aba Coletas, só Rafael e Ana) ======================= */
+/* ======================= TELA (aba Agenda, só Rafael e Ana) ======================= */
 function lembretesPainel_() {
   var ss = lembFila_(false), fila = ss ? lembLer_(ss, 'Fila') : [], st = {}, ok = lembOk_(), clientes = readRows_('Clientes'), quest = questionarios_(), hoje = lembHoje_();
   if (ss) lembLer_(ss, 'Status').forEach(function (r) { st[r.chave] = r.valor; });

@@ -34,7 +34,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFicha()
 
 /* ---------- ponte para outras telas do Hub (ex.: convite tá-on) ---------- */
 window.HubAPI={call:call,data:function(){return S.data;},clientes:function(){return S.data?S.data.clientes:[];},sessao:function(){return S.session;},
-  contatosDe:contatosDe,openFicha:openFicha,toast:toast,refresh:refresh,index:index,esc:esc,ic:ic};
+  contatosDe:contatosDe,salvarReuniao:salvarReuniao,openFicha:openFicha,toast:toast,refresh:refresh,index:index,esc:esc,ic:ic};
 
 /* ---------- início ---------- */
 setProg(progInicial(),true);

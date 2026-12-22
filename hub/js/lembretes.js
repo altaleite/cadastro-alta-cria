@@ -1,6 +1,6 @@
 /* Alta CRIA Hub — lembretes de envio de dados e do questionário (Fael, 22/12/2026).
  * 1. WhatsApp: mensagem pronta do mês para cada contato da fazenda (quadro de prioridades, ficha > WhatsApp).
- * 2. E-mail: cartão na aba Coletas (Rafael e Ana) com texto, quantidade, teste e "Liberar". Quem envia é a conta altacriabr.
+ * 2. E-mail: cartão na aba Agenda (Rafael e Ana) com texto, quantidade, teste e "Liberar". Quem envia é a conta altacriabr.
  * Datas: S.data.agenda (Agenda.gs). Quem já enviou, ou está como "não se aplica", sai das duas cobranças. */
 'use strict';
 var LEMB_MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -55,13 +55,13 @@ function lembItens(){
     (S.data.clientesCria||S.data.clientes).forEach(function(c){
       if(!lembDeve(c,e)||(!q&&lembSist(c)==='dairycomp'))return;
       out.push({chave:'cobrar:'+e.id+':'+c.id,clienteId:c.id,titulo:q?'Lembrar do questionário online':'Cobrar envio dos dados',
-        detalhe:e.nome+(h>e.fim?' · prazo terminou em '+fmtD(e.fim):' · prazo até '+fmtD(e.fim)),prazo:e.fim,
+        detalhe:e.nome,prazo:e.fim,
         botoes:[{rot:'Lembrar no WhatsApp',ic:'wa',fn:function(it,cli){abrirLembrete(cli||c,e.id);}}],feito:true});});});
   return out;
 }
 if(window.Prio)Prio.fonte({id:'lembretes',nome:'Cobrar envio dos dados',ordem:30,cor:'var(--s6)',ic:'db',itens:lembItens});
 
-/* ---------- cartão dos e-mails, na aba Coletas (Rafael e Ana) ---------- */
+/* ---------- cartão dos e-mails, na aba Agenda (Rafael e Ana) ---------- */
 var LEMB_SIS={excel:'Excel',ideagri:'Ideagri',dairycomp:'DairyComp (DCU e MyDC)',outro:'sem sistema informado'};
 function lembCartao(){
   var P=S.lemb,h='<div class="ch"><h2>Lembretes por e-mail</h2><span class="sub">saem sozinhos de altacriabr@gmail.com</span></div>';
@@ -94,11 +94,11 @@ function lembAbre(e){
   T.onclick=function(){T.disabled=true;call('lembrete_teste',{id:e.id}).then(function(d){T.disabled=false;
     toast(d.ok?'Teste na fila: '+d.n+' e-mail'+(d.n>1?'s':'')+' para '+d.para+' em até 10 minutos.':(d.message||d.error),d.ok?'check':'alert');});};
 }
-// Entra logo depois do cabeçalho da aba Coletas, sem mexer em coletas.js.
+// Entra logo abaixo do quadro da agenda, sem mexer em coletas.js.
 var vColetasBase=vColetas;
 vColetas=function(){
   vColetasBase();
-  var a=$('coForm');if(!S.session.todos||!a)return;
-  var el=document.createElement('div');el.className='card';el.id='lembCard';a.parentNode.insertBefore(el,a.nextSibling);
+  var a=document.querySelector('#view .cocards');if(!S.session.todos||!a)return;
+  var el=document.createElement('div');el.className='card';el.id='lembCard';a.parentNode.insertBefore(el,a);
   lembPinta();if(!S.lemb)lembCarrega();
 };

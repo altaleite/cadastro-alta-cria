@@ -17,7 +17,7 @@ function vDia(){
   var ids={};meus.forEach(function(c){ids[c.id]=1;});
   var semContato=meus.filter(function(c){return daysSince(ultima(c))>90;});
   var doMeus=[],vistos={};meus.forEach(function(c){(D.acoesPor[c.id]||[]).forEach(function(a){if(!vistos[a.id]){vistos[a.id]=1;doMeus.push(a);}});});
-  var minhas=doMeus.filter(function(a){return String(a.data).slice(0,4)===ano;});
+  var minhas=doMeus.filter(function(a){return String(a.data).slice(0,4)===ano&&acaoFeita(a);});
   var integ=S.prog==='integra';
   var reun=minhas.filter(function(a){return integ?/^Visita/.test(a.tipo):a.tipo.indexOf('Reunião')===0;}).length;
   var cob=meus.filter(function(c){return nAno(c,ano)>0;}).length;
@@ -29,14 +29,14 @@ function vDia(){
   $('view').innerHTML=
     '<div class="hero"><div class="dia"></div><div class="dia b"></div><small>'+esc(dt)+'</small><h1>'+saud()+', '+esc(primeiro(S.session.nome))+'</h1><p>'+resumo+'</p>'+
       '<div class="act"><button class="btn gold" id="qNova">'+ic('plus')+'Registrar ação</button><button class="btn ghost" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" id="qCli">'+ic('users')+'Ver clientes</button>'+
-        '</div><div class="act fcasc">'+cascataHtml('d')+'</div></div>'+
+        '</div><div class="act fcasc">'+cascataHtml('d')+'</div></div>'+Prio.quadroHtml(f,mine)+
     '<div class="kpis">'+
       kpi('users','var(--navy)','var(--navy-50)',meus.length,todos?'Clientes':'Meus clientes',lugar?'ativos na seleção':'ativos no programa')+
       kpi('trend','var(--s3)','#E3F4F1',minhas.length,'Ações em '+ano,'nos clientes '+(lugar?'da seleção':todos&&!ft?'do programa':'da carteira'))+
       (integ?kpi('pin','var(--gold-600)','var(--gold-50)',reun,'Visitas em '+ano,'visitas presenciais'):kpi('meet','var(--gold-600)','var(--gold-50)',reun,'Reuniões em '+ano,'reuniões tá-on'))+
       kpi('alert','var(--bad)','var(--bad-50)',semContato.length,'Sem contato','há mais de 90 dias')+'</div>'+
     '<div class="grid g2">'+
-      '<div class="card"><div class="ch"><h2>Prioridades</h2><span class="sub">quem está há mais tempo sem registro</span><div class="r"><span class="pill">'+cob+' de '+meus.length+' com ação em '+ano+'</span></div></div>'+
+      '<div class="card"><div class="ch"><h2>Há mais tempo sem contato</h2><div class="r"><span class="pill">'+cob+' de '+meus.length+' com ação em '+ano+'</span></div></div>'+
         (meus.length?'<ul class="prio">'+meus.slice(0,8).map(function(c){var d=daysSince(ultima(c));
           return '<li data-id="'+esc(c.id)+'">'+avCli(c)+'<div class="meta"><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(cidUf(c))+(todos&&!ft&&c.tecnico?' · '+esc(primeiro(c.tecnico)):'')+' · '+(ultima(c)?'último registro '+esc(rel(ultima(c))):'nenhum registro ainda')+'</span></div>'+
           (d>90?'<span class="pill bad">'+(d===Infinity?'nunca':d+'d')+'</span>':d>60?'<span class="pill warn">'+d+'d</span>':'<span class="pill ok">'+d+'d</span>')+btnRapida(c)+'</li>';}).join('')+'</ul>'
@@ -47,6 +47,7 @@ function vDia(){
           :'<div class="empty"><div class="ic">'+ic('clock')+'</div>As ações registradas aparecem aqui.</div>')+'</div>'+
     '</div>'+
     (meus.length?'<div class="card"><div class="ch"><h2>'+(todos?(lugar?'Clientes da seleção':ft?'Clientes de '+esc(ft):'Clientes do programa'):'Meus clientes')+'</h2><span class="sub">'+meus.length+' clientes</span></div>'+tblCli(meus)+'</div>':'');
+  Prio.ligar($('view'),function(){var y=window.scrollY;render();window.scrollTo(0,y);});
   $('qNova').onclick=function(e){e.stopPropagation();abrirRapida('',this);};
   $('qCli').onclick=function(){go('clientes');};
   cascata('d',f,function(){return ativosDe(D.clientes);},function(){vDia();hydrate($('view'));});
@@ -90,7 +91,7 @@ function vPainel(){
   var pf=soltaCasc(S.pnfil=S.pnfil||novoCasc(),cadastroProg()),pt=nomeCasc(pf,'tec'),ptEmail='';
   if(pt){D.equipe.forEach(function(e){if(chaveCad(e.nome)===pf.tec)ptEmail=String(e.email).toLowerCase();});}
   var doTec=function(a){var c=cliDe(a);if(!passaLugar(c,pf))return false;return !pt||(ptEmail&&String(a.autorEmail).toLowerCase()===ptEmail)||passaCasc(c,pf);};
-  var acoes=D.acoes.filter(function(a){return String(a.data).slice(0,4)===ano&&cliDe(a).id&&doTec(a);});
+  var acoes=D.acoes.filter(function(a){return String(a.data).slice(0,4)===ano&&acaoFeita(a)&&cliDe(a).id&&doTec(a);});
   var porTec={};
   acoes.forEach(function(a){var t=a.autorNome||a.autorEmail;porTec[t]=porTec[t]||{tot:0};porTec[t][a.tipo]=(porTec[t][a.tipo]||0)+1;porTec[t].tot++;});
   var meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];

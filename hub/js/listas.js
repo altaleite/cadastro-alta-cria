@@ -138,7 +138,7 @@ function vEquipe(){
       call('save_membro',{membro:{email:em,nome:$('nNome').value.trim(),perfil:$('nPerfil').value}}).then(function(r){if(!r.ok){$('nErr').textContent=r.error;return;}toast('Pessoa adicionada.');vEquipe();refresh();});};
   });
 }
-function refresh(cb){call('bootstrap').then(function(d){if(d.ok){S.data=d;index();badge();meuAv();if(cb)cb();}});}
+function refresh(cb){call('bootstrap').then(function(d){if(d.ok){S.data=d;d.clientesCria=d.clientes;d.clientesInt=(d.integra||[]).map(intParaHub);if(S.prog==='integra')d.clientes=d.clientesInt;index();badge();meuAv();if(cb)cb();}});}
 
 /* ---------- CSV (base de vendas) ---------- */
 function parseCSV(t){

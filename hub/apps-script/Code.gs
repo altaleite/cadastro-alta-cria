@@ -99,7 +99,10 @@ var SHEETS = {
   IntegraFotos: ['clienteId', 'pessoaId', 'foto', 'atualizadoEm'],
   // Coletas de dados do Alta CRIA (22/12/2026): criadas por ACESSO_TODOS quando a data é definida. O recebimento de cada
   // fazenda fica em Clientes.dados.coletas = { idDaColeta: { s: 'ok|na|falta', em, por } }.
-  Coletas: ['id', 'nome', 'data', 'criadoEm', 'criadoPor', 'atualizadoEm', 'atualizadoPor', 'excluido']
+  // tipo (coleta | questionario), publico (todos | vip) e agenda (JSON com as outras datas): ver Agenda.gs.
+  Coletas: ['id', 'nome', 'data', 'criadoEm', 'criadoPor', 'atualizadoEm', 'atualizadoPor', 'excluido', 'tipo', 'publico', 'agenda'],
+  // Ações prioritárias marcadas como feitas (Agenda.gs).
+  Prioridades: ['chave', 'clienteId', 'feitoEm', 'feitoPor', 'excluido']
 };
 // Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico, distrital, regional nem situação.
 var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
@@ -269,6 +272,8 @@ function doPost(e) {
       case 'upload_documento': return json_(todosOnly_(user) || uploadDocumento_(user, req));
       case 'delete_documento': return json_(todosOnly_(user) || deleteDocumento_(user, req.id));
       case 'save_coleta': return json_(todosOnly_(user) || saveColeta_(user, req.coleta));
+      case 'prio_feita': return json_(prioFeita_(user, req));
+      case 'atualizar_acao': return json_(atualizarAcao_(user, req));
       case 'marcar_coleta': return json_(marcarColeta_(user, req));
       // Lembretes de coleta por e-mail: arquivo LembretesColeta.gs
       case 'lembretes_painel': return json_(todosOnly_(user) || lembretesPainel_());
@@ -490,7 +495,7 @@ function appendObj_(name, obj) {
 }
 
 // Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
-var ESQUEMA_VERSAO = '2026-12-22u'; // 22/12: aba Coletas
+var ESQUEMA_VERSAO = '2026-12-22v'; // 22/12: agenda nas Coletas e aba Prioridades
 function garantirEsquema_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
@@ -520,6 +525,7 @@ function garantirEsquema_() {
     });
     HEAD_CACHE_ = {};
     migrarNotas_();
+    semearAgenda_();
     props.setProperty('ESQUEMA', ESQUEMA_VERSAO);
   } finally { lock.releaseLock(); }
 }
@@ -578,7 +584,7 @@ function bootstrap_(user) {
     documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra,
     coletas: readRows_('Coletas').filter(function (c) { return c.excluido !== 'SIM'; }).map(function (c) { delete c._row; return c; }),
     pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true),
-    faltaConfig: configFaltando_() };
+    prioFeitas: prioFeitas_(), faltaConfig: configFaltando_() };
   if (user.todos) {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
   }
@@ -830,6 +836,8 @@ function saveColeta_(user, c) {
     if (c.excluido !== undefined) cur.excluido = c.excluido === 'SIM' ? 'SIM' : '';
     if (!cur.nome) return { ok: false, error: 'Informe o nome da coleta.' };
     if (!/^20\d{2}-\d{2}-\d{2}$/.test(cur.data || '')) return { ok: false, error: 'Informe a data da coleta.' };
+    var erroAgenda = agendaCampos_(cur, c);
+    if (erroAgenda) return { ok: false, error: erroAgenda };
     cur.atualizadoEm = nowIso_(); cur.atualizadoPor = user.email;
     if (novo) appendObj_('Coletas', cur);
     else { var arr = rowArray_('Coletas', cur); sheet_('Coletas').getRange(cur._row, 1, 1, arr.length).setValues([arr]); }

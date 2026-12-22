@@ -114,7 +114,7 @@ function saidasHtml(k){
  * Coletas do ano escolhido (coletas.js) e, se houver resposta no ano, o questionário online. */
 function envioHtml(k){
   if(k.integ)return '';
-  var Q=S.data.questionarios||{},doAno=coletasTodas().filter(function(x){return anoColeta(x)===k.ano;}),C=doAno.filter(comecou),prox=doAno.filter(function(x){return !comecou(x);});
+  var Q=S.data.questionarios||{},doAno=coletasTodas().filter(function(x){return anoColeta(x)===k.ano&&x.tipo!=='questionario';}),C=doAno.filter(comecou),prox=doAno.filter(function(x){return !comecou(x);});
   var quest=function(c){return anoDe(Q[c.id])===k.ano;},temQ=Object.keys(Q).some(function(i){return anoDe(Q[i])===k.ano;});
   var aviso=prox.length?'Próximas: '+prox.map(function(x){return x.nome+' ('+fmtD(x.data)+')';}).join(', ')+'.':'';
   var topo='<div class="card"><div class="ch"><h2>Envio de dados por técnico</h2><span class="sub">'+k.ano+'</span><div class="r"><button class="btn sm ghost" id="pColetas">Abrir coletas</button></div></div>';
