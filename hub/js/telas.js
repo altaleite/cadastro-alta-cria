@@ -40,7 +40,7 @@ function vDia(){
       '<div class="card"><div class="ch"><h2>Prioridades</h2><span class="sub">quem está há mais tempo sem registro</span><div class="r"><span class="pill">'+cob+' de '+meus.length+' com ação em '+ano+'</span></div></div>'+
         (meus.length?'<ul class="prio">'+meus.slice(0,8).map(function(c){var d=daysSince(ultima(c));
           return '<li data-id="'+esc(c.id)+'">'+avCli(c)+'<div class="meta"><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(cidUf(c))+(todos&&!ft&&c.tecnico?' · '+esc(primeiro(c.tecnico)):'')+' · '+(ultima(c)?'último registro '+esc(rel(ultima(c))):'nenhum registro ainda')+'</span></div>'+
-          (d>90?'<span class="pill bad">'+(d===Infinity?'nunca':d+'d')+'</span>':d>60?'<span class="pill warn">'+d+'d</span>':'<span class="pill ok">'+d+'d</span>')+'</li>';}).join('')+'</ul>'
+          (d>90?'<span class="pill bad">'+(d===Infinity?'nunca':d+'d')+'</span>':d>60?'<span class="pill warn">'+d+'d</span>':'<span class="pill ok">'+d+'d</span>')+btnRapida(c)+'</li>';}).join('')+'</ul>'
           :'<div class="empty"><div class="ic">'+ic('users')+'</div>Quando um cliente tiver você como técnico responsável, ele aparece aqui.</div>')+'</div>'+
       '<div class="card"><div class="ch"><h2>Últimas ações</h2></div>'+
         (recentes.length?'<ul class="feed">'+recentes.map(function(a){var c=D.byId[a.clienteId]||D.byId[(D.par||{})[a.clienteId]]||{};if(!D.byId[a.clienteId]&&c.id)a=Object.assign({},a,{clienteId:c.id});
@@ -48,7 +48,7 @@ function vDia(){
           :'<div class="empty"><div class="ic">'+ic('clock')+'</div>As ações registradas aparecem aqui.</div>')+'</div>'+
     '</div>'+
     (meus.length?'<div class="card"><div class="ch"><h2>'+(todos?(ft?'Clientes de '+esc(ft):'Clientes do programa'):'Meus clientes')+'</h2><span class="sub">'+meus.length+' clientes</span></div>'+tblCli(meus)+'</div>':'');
-  $('qNova').onclick=function(){if(meus[0])openFicha(meus[0].id,'nova');else go('clientes');};
+  $('qNova').onclick=function(e){e.stopPropagation();abrirRapida('',this);};
   $('qCli').onclick=function(){go('clientes');};
   if($('dTec'))$('dTec').onchange=function(){S.diaTec=this.value;vDia();hydrate($('view'));};
   bindRows($('view'));
@@ -84,20 +84,24 @@ function tipOn(e,h){tipEl.innerHTML=h;tipEl.classList.remove('hidden');var x=e.c
 function tipOff(){tipEl.classList.add('hidden');}
 function bindTips(root){root.querySelectorAll('[data-tip]').forEach(function(el){el.onmousemove=function(e){tipOn(e,el.dataset.tip);};el.onmouseleave=tipOff;});}
 function vPainel(){
-  var D=S.data, ano=S.ano, tipos=D.tipos;
+  var D=S.data, ano=S.ano, tipos=D.tipos, integ=S.prog==='integra';
+  // Só as ações do programa aberto (cliente que está nos dois vale nos dois), igual ao Meu dia.
+  var cliDe=function(a){return D.byId[a.clienteId]||D.byId[(D.par||{})[a.clienteId]]||{};};
+  // Encontro principal de cada programa: reunião tá-on no CRIA, visita no Integra.
+  var ehEnc=function(a){return integ?/^Visita/.test(a.tipo):a.tipo.indexOf('Reunião')===0;},enc=integ?['visita','visitas']:['reunião','reuniões'],Enc=integ?'Visitas':'Reuniões';
   var anos={};D.acoes.forEach(function(a){anos[String(a.data).slice(0,4)]=1;});anos[ano]=1;
   var pt=S.painelTec||'',ptEmail='';
   if(pt){D.equipe.forEach(function(e){if(e.nome===pt)ptEmail=String(e.email).toLowerCase();});}
-  var doTec=function(a){if(!pt)return true;var c=D.byId[a.clienteId]||{};return (ptEmail&&String(a.autorEmail).toLowerCase()===ptEmail)||c.tecnico===pt;};
-  var acoes=D.acoes.filter(function(a){return String(a.data).slice(0,4)===ano&&doTec(a);});
+  var doTec=function(a){if(!pt)return true;var c=cliDe(a);return (ptEmail&&String(a.autorEmail).toLowerCase()===ptEmail)||c.tecnico===pt;};
+  var acoes=D.acoes.filter(function(a){return String(a.data).slice(0,4)===ano&&cliDe(a).id&&doTec(a);});
   var porTec={};
   acoes.forEach(function(a){var t=a.autorNome||a.autorEmail;porTec[t]=porTec[t]||{tot:0};porTec[t][a.tipo]=(porTec[t][a.tipo]||0)+1;porTec[t].tot++;});
   var meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-  var reunMes={},maxM=0;acoes.filter(function(a){return a.tipo.indexOf('Reunião')===0;}).forEach(function(a){var t=a.autorNome||a.autorEmail;reunMes[t]=reunMes[t]||new Array(12).fill(0);var m=Number(String(a.data).slice(5,7))-1;reunMes[t][m]++;if(reunMes[t][m]>maxM)maxM=reunMes[t][m];});
+  var reunMes={},maxM=0;acoes.filter(ehEnc).forEach(function(a){var t=a.autorNome||a.autorEmail;reunMes[t]=reunMes[t]||new Array(12).fill(0);var m=Number(String(a.data).slice(5,7))-1;reunMes[t][m]++;if(reunMes[t][m]>maxM)maxM=reunMes[t][m];});
   var ativos=D.clientes.filter(function(c){return c.status==='ativo'&&(!pt||c.tecnico===pt);});
   var cobertos=ativos.filter(function(c){return nAno(c,ano)>0;}).length;
   var pc=ativos.length?cobertos/ativos.length:0;
-  var nReun=acoes.filter(function(a){return a.tipo.indexOf('Reunião')===0;}).length;
+  var nReun=acoes.filter(ehEnc).length;
   var tecs=Object.keys(porTec).sort(function(a,b){return porTec[b].tot-porTec[a].tot;});
   var max=tecs.length?porTec[tecs[0]].tot:1;
   var legend='<div class="legend">'+tipos.map(function(t,i){return '<span><i style="background:'+tCor(t)+'"></i>'+esc(curto(t))+'</span>';}).join('')+'</div>';
@@ -108,23 +112,24 @@ function vPainel(){
       tecs.map(function(t){return '<tr><td>'+esc(t)+'</td>'+tipos.map(function(x){return '<td class="n">'+(porTec[t][x]||'')+'</td>';}).join('')+'<td class="n"><b>'+porTec[t].tot+'</b></td></tr>';}).join('')+'</tbody></table></div>':'';
   function heatC(n){if(!n)return 'background:#F3F5F9;color:transparent';var k=n/maxM;var l=[ '#DCE4F4','#AFC2E6','#6F90CF','#2E5EAA','#143C89'][Math.min(4,Math.floor(k*4.999))];return 'background:'+l+';color:'+(k>.45?'#fff':'#0A1E47');}
   var heat=Object.keys(reunMes).length?'<div style="overflow-x:auto"><table class="heat"><thead><tr><th></th>'+meses.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr></thead><tbody>'+
-      Object.keys(reunMes).sort().map(function(t){var tot=reunMes[t].reduce(function(a,b){return a+b;},0);return '<tr><th class="l"><span class="lbf">'+avPessoa(t)+'</span>'+esc(t)+'</th>'+reunMes[t].map(function(n,i){return '<td style="'+heatC(n)+'" data-tip="<b>'+esc(t)+'</b>'+meses[i]+'/'+ano+': '+n+' reunião'+(n===1?'':'ões')+'">'+(n||'')+'</td>';}).join('')+'<td style="background:#fff;color:var(--ink)">'+tot+'</td></tr>';}).join('')+'</tbody></table></div>':'';
+      Object.keys(reunMes).sort().map(function(t){var tot=reunMes[t].reduce(function(a,b){return a+b;},0);return '<tr><th class="l"><span class="lbf">'+avPessoa(t)+'</span>'+esc(t)+'</th>'+reunMes[t].map(function(n,i){return '<td style="'+heatC(n)+'" data-tip="<b>'+esc(t)+'</b>'+meses[i]+'/'+ano+': '+n+' '+enc[n===1?0:1]+'">'+(n||'')+'</td>';}).join('')+'<td style="background:#fff;color:var(--ink)">'+tot+'</td></tr>';}).join('')+'</tbody></table></div>':'';
   var none=function(msg){return '<div class="empty"><div class="ic">'+ic('chart')+'</div>'+msg+'</div>';};
-  $('view').innerHTML='<div class="ph"><div><h1>Painel da equipe</h1><p>Ações registradas no Hub em '+ano+(pt?' · '+esc(pt):' · geral')+'</p></div><div class="act">'+filtroTecHtml('pTec',pt,'Geral (todos os técnicos)')+'<select id="pAno" style="width:auto">'+Object.keys(anos).sort().reverse().map(function(y){return '<option'+(y===ano?' selected':'')+'>'+y+'</option>';}).join('')+'</select><button class="btn ghost" id="bCsv">'+ic('dl')+'Exportar CSV</button></div></div>'+
-    '<div class="kpis">'+kpi('trend','var(--navy)','var(--navy-50)',acoes.length,'Ações no ano','todos os tipos')+kpi('meet','var(--gold-600)','var(--gold-50)',nReun,'Reuniões','tá-on')+
+  $('view').innerHTML='<div class="ph"><div><h1>Painel da equipe'+(integ?' Alta Integra':'')+'</h1><p>Ações registradas no Hub em '+ano+(pt?' · '+esc(pt):' · geral')+'</p></div><div class="act">'+filtroTecHtml('pTec',pt,'Geral (todos os técnicos)')+'<select id="pAno" style="width:auto">'+Object.keys(anos).sort().reverse().map(function(y){return '<option'+(y===ano?' selected':'')+'>'+y+'</option>';}).join('')+'</select><button class="btn ghost" id="bCsv">'+ic('dl')+'Exportar CSV</button></div></div>'+
+    '<div class="kpis">'+kpi('trend','var(--navy)','var(--navy-50)',acoes.length,'Ações no ano','todos os tipos')+kpi(integ?'pin':'meet','var(--gold-600)','var(--gold-50)',nReun,Enc,integ?'presenciais':'tá-on')+
       kpi('users','var(--s3)','#E3F4F1',tecs.length,'Pessoas lançando','com ao menos uma ação')+
       '<div class="kpi" style="--c:var(--ok);--cb:var(--ok-50)"><div class="h"><span class="ic">'+ic('check',16)+'</span>Cobertura</div><div class="v">'+(cobertos&&pc<.01?'&lt;1':Math.round(pc*100))+'%</div><div class="s">'+cobertos+' de '+ativos.length+' clientes ativos com ação</div><div class="prog"><span style="width:'+Math.round(pc*100)+'%"></span></div></div></div>'+
+    lancamentosHtml(ano,pt)+
     '<div class="card"><div class="ch"><h2>Ações por técnico</h2><span class="sub">por tipo de ação</span><div class="r"><div class="seg-toggle"><button data-pv="graf" class="'+(S.ptab==='graf'?'on':'')+'">Gráfico</button><button data-pv="tab" class="'+(S.ptab==='tab'?'on':'')+'">Tabela</button></div></div></div>'+
       (tecs.length?(S.ptab==='graf'?legend+bars:tabela):none('Nenhuma ação lançada em '+ano+'.'))+'</div>'+
-    '<div class="card"><div class="ch"><h2>Reuniões por técnico e mês</h2><span class="sub">quanto mais escuro, mais reuniões</span></div>'+(heat||none('Nenhuma reunião lançada em '+ano+'.'))+'</div>';
+    '<div class="card"><div class="ch"><h2>'+Enc+' por técnico e mês</h2><span class="sub">quanto mais escuro, mais '+enc[1]+'</span></div>'+(heat||none('Nenhuma '+enc[0]+' lançada em '+ano+'.'))+'</div>';
   $('pAno').onchange=function(){S.ano=this.value;vPainel();hydrate($('view'));};
   $('pTec').onchange=function(){S.painelTec=this.value;vPainel();hydrate($('view'));};
   document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){S.ptab=b.dataset.pv;vPainel();hydrate($('view'));};});
   bindTips($('view'));
   $('bCsv').onclick=function(){
-    var cols=['data','tipo','clienteId','cliente','fazenda','tecnicoResponsavel','autorNome','participantes','resumo','pontosDeAtencao'];
-    var rows=acoes.map(function(a){var c=D.byId[a.clienteId]||{};return [a.data,a.tipo,a.clienteId,c.cliente,c.fazenda,c.tecnico,a.autorNome,partTexto(a.participantes),a.resumo,detalhes(a).pontos||''];});
+    var cols=['data','tipo','clienteId','cliente','fazenda','tecnicoResponsavel','autorNome','participantes','resumo','pontosDeAtencao','lancadoEm','em2Toques'];
+    var rows=acoes.map(function(a){var c=cliDe(a);return [a.data,a.tipo,a.clienteId,c.cliente,c.fazenda,c.tecnico,a.autorNome,partTexto(a.participantes),a.resumo,detalhes(a).pontos||'',a.criadoEm,detalhes(a).via==='rapida'?'SIM':''];});
     var csv=[cols].concat(rows).map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(';');}).join('\n');
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='acoes_alta_cria_'+ano+'.csv';a.click();
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='acoes_alta_'+(integ?'integra_':'cria_')+ano+'.csv';a.click();
   };
 }
