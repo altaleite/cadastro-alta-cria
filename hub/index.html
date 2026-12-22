@@ -55,27 +55,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy);box-shadow:0 0 
 textarea{min-height:96px;resize:vertical}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
 
-/* ---------- aviso de falha (22/12/2026) ----------
- * Faixa amarela embaixo do topo, igual à dos dashs, quando falta uma configuração no servidor ou uma parte do Hub
- * não carrega. Antes, a aba Novos clientes do Integra só dizia "base não publicada" e ninguém sabia o motivo. */
-var AVISOS={};
-function avisoHub(chave,msg){
-  if(msg)AVISOS[chave]=msg;else delete AVISOS[chave];
-  var ks=Object.keys(AVISOS),f=document.getElementById('hubAviso');
-  if(!ks.length){if(f)f.remove();return;}
-  if(!f){f=document.createElement('div');f.id='hubAviso';f.setAttribute('role','status');
-    f.style.cssText='display:flex;gap:10px;align-items:flex-start;padding:8px 16px;background:#fff6db;border-bottom:1px solid #f0d58a;color:#5c4400;font:500 13px/1.4 Lato,system-ui,sans-serif';
-    var app=document.getElementById('app');(app||document.body).insertBefore(f,(app||document.body).firstChild);}
-  f.innerHTML='<div style="flex:1">'+ks.map(function(k){return '<div>⚠ '+esc(AVISOS[k])+'</div>';}).join('')+'</div>'+
-    '<button type="button" title="Fechar aviso" style="border:0;background:none;color:#5c4400;font-size:16px;cursor:pointer;padding:0 4px">✕</button>';
-  f.querySelector('button').onclick=function(){f.remove();};
-}
-function avisoConfig(falta){
-  (falta||[]).forEach(function(c){avisoHub('cfg:'+c.nome,'Falta configurar no servidor do Hub: '+c.para+' ('+c.nome+'). Essa parte não funciona até alguém pôr a propriedade no Apps Script do Hub.');});
-}
-window.addEventListener('error',function(e){if(S&&S.data)avisoHub('js','Uma parte do Hub deu erro ao abrir: '+((e&&e.message)||'erro desconhecido')+'. Recarregue a página; se continuar, avise o Rafael Azevedo.');});
-window.addEventListener('unhandledrejection',function(e){var m=e&&e.reason&&(e.reason.message||e.reason);if(S&&S.data)avisoHub('js','Uma parte do Hub não carregou: '+(m||'erro desconhecido')+'. Recarregue a página; se continuar, avise o Rafael Azevedo.');});
-
 /* ---------- login ---------- */
 #login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
 .brand{position:relative;overflow:hidden;color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;
@@ -679,6 +658,27 @@ function call(action, body){
     .then(function(d){ if(!d.ok && d.error==='sessao'){ logout(d.message); } return d; })
     .catch(function(){return {ok:false,error:'Sem conexão com o servidor. Tente de novo.'};});
 }
+
+/* ---------- aviso de falha (22/12/2026) ----------
+ * Faixa amarela embaixo do topo, igual à dos dashs, quando falta uma configuração no servidor ou uma parte do Hub
+ * não carrega. Antes, a aba Novos clientes do Integra só dizia "base não publicada" e ninguém sabia o motivo. */
+var AVISOS={};
+function avisoHub(chave,msg){
+  if(msg)AVISOS[chave]=msg;else delete AVISOS[chave];
+  var ks=Object.keys(AVISOS),f=document.getElementById('hubAviso');
+  if(!ks.length){if(f)f.remove();return;}
+  if(!f){f=document.createElement('div');f.id='hubAviso';f.setAttribute('role','status');
+    f.style.cssText='display:flex;gap:10px;align-items:flex-start;padding:8px 16px;background:#fff6db;border-bottom:1px solid #f0d58a;color:#5c4400;font:500 13px/1.4 Lato,system-ui,sans-serif';
+    var app=document.getElementById('app');(app||document.body).insertBefore(f,(app||document.body).firstChild);}
+  f.innerHTML='<div style="flex:1">'+ks.map(function(k){return '<div>⚠ '+esc(AVISOS[k])+'</div>';}).join('')+'</div>'+
+    '<button type="button" title="Fechar aviso" style="border:0;background:none;color:#5c4400;font-size:16px;cursor:pointer;padding:0 4px">✕</button>';
+  f.querySelector('button').onclick=function(){f.remove();};
+}
+function avisoConfig(falta){
+  (falta||[]).forEach(function(c){avisoHub('cfg:'+c.nome,'Falta configurar no servidor do Hub: '+c.para+' ('+c.nome+'). Essa parte não funciona até alguém pôr a propriedade no Apps Script do Hub.');});
+}
+window.addEventListener('error',function(e){if(S&&S.data)avisoHub('js','Uma parte do Hub deu erro ao abrir: '+((e&&e.message)||'erro desconhecido')+'. Recarregue a página; se continuar, avise o Rafael Azevedo.');});
+window.addEventListener('unhandledrejection',function(e){var m=e&&e.reason&&(e.reason.message||e.reason);if(S&&S.data)avisoHub('js','Uma parte do Hub não carregou: '+(m||'erro desconhecido')+'. Recarregue a página; se continuar, avise o Rafael Azevedo.');});
 
 /* ---------- login ---------- */
 function loadSession(){try{var s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&s.expires>Date.now())return s;}catch(e){}return null;}
