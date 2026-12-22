@@ -537,3 +537,21 @@ body.int .tlogo i{top:calc(100% + 4px)}
 /* filtros em cascata fora da barra de lista: Meu dia e Painel (22/12/2026) */
 .fcasc select{flex:0 1 230px;width:230px;height:38px;padding-top:0;padding-bottom:0;font-size:13.5px}
 .hero .fcasc{margin-top:10px}
+
+/* ações prioritárias e agenda (22/12/2026) */
+.prq section{margin-top:14px}.prq section:first-of-type{margin-top:0}
+.prq h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 2px}.prq h3 em{font-style:normal;color:var(--muted);font-weight:700}
+.prq .dot{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;color:#fff}
+.prq .prio.nc li{cursor:default}
+.pbs{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.agl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-2);font-size:13px}
+.agl b{display:inline-flex;align-items:center;gap:6px;color:var(--navy)}
+.agl i{font-style:normal;font-weight:700;margin-right:5px}.agl .on i{color:var(--ok)}.agl .linkbtn{margin:0;padding:0}
+.agq{max-height:none}.agq td{vertical-align:top}.agq small{display:block;color:var(--muted);font-size:12px}
+.agq tr.pas td{opacity:.55}.agq tr.prox td{background:var(--navy-50)}
+.agt{white-space:normal;min-width:230px}.agt div{margin-top:4px;font-size:13px}.agt div.meu{color:var(--navy);font-weight:700}
+.agd{margin-top:4px}.agd summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:13.5px;margin-bottom:8px}
+.arp{display:flex;flex-wrap:wrap;gap:6px 16px}.arp label{display:inline-flex;gap:6px;align-items:center;font-weight:400;font-size:13.5px}.arp input{width:auto}
+.tfil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tfil select{flex:1 1 150px;width:auto}
+@media(max-width:640px){.prq .prio li{flex-wrap:wrap}.prq .pbs{width:100%;justify-content:flex-start}}
+.tl button.pill{border:0;cursor:pointer}

@@ -49,3 +49,10 @@ O `hub/apps-script/Backup.gs` fica no mesmo projeto do Apps Script do Hub, como 
 - manda e-mail para quem está em `ACESSO_DONO` (no `Code.gs`) se der erro.
 
 Para ligar, rode `instalarBackup` uma vez no editor (cria o gatilho e já faz o primeiro backup). `statusBackup` mostra o último backup e o link da pasta. Não precisa de nova implantação, porque o gatilho roda direto no projeto.
+
+## Agenda e ações prioritárias (22/12/2026)
+
+- **Agenda** (`js/agenda.js`, servidor `apps-script/Agenda.gs`): as etapas do ano (coletas, questionário, tá-on geral e VIP, datas por técnico) ficam na aba Coletas da planilha, coluna `agenda`. Rafael e Ana editam pela aba Agenda. As datas de 2027 entram sozinhas na primeira chamada depois de publicar.
+- **Ações prioritárias** (`js/prioridades.js`): quadro único no Meu dia e na ficha. Cada assunto registra a sua fonte com `Prio.fonte(...)`; o formato está no topo do arquivo. O "Feito" fica na aba Prioridades.
+- **Reunião agendada**: ação com `detalhes.situacao = 'agendada'`; não conta como contato até virar `realizada` (ação `atualizar_acao`).
+- `Agenda.gs` é um arquivo separado no mesmo projeto do Apps Script, como o `Backup.gs`.
