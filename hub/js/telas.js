@@ -89,7 +89,7 @@ function vPainel(){
   var cliDe=function(a){return D.byId[a.clienteId]||D.byId[(D.par||{})[a.clienteId]]||{};};
   // Encontro principal de cada programa: reunião tá-on no CRIA, visita no Integra.
   var ehEnc=function(a){return integ?/^Visita/.test(a.tipo):a.tipo.indexOf('Reunião')===0;},enc=integ?['visita','visitas']:['reunião','reuniões'],Enc=integ?'Visitas':'Reuniões';
-  var anos={};D.acoes.forEach(function(a){anos[String(a.data).slice(0,4)]=1;});anos[ano]=1;
+  var anos={};D.acoes.forEach(function(a){anos[String(a.data).slice(0,4)]=1;});Object.assign(anos,anosCarteira());anos[ano]=1;
   var pt=S.painelTec||'',ptEmail='';
   if(pt){D.equipe.forEach(function(e){if(e.nome===pt)ptEmail=String(e.email).toLowerCase();});}
   var doTec=function(a){if(!pt)return true;var c=cliDe(a);return (ptEmail&&String(a.autorEmail).toLowerCase()===ptEmail)||c.tecnico===pt;};
@@ -114,7 +114,9 @@ function vPainel(){
   var heat=Object.keys(reunMes).length?'<div style="overflow-x:auto"><table class="heat"><thead><tr><th></th>'+meses.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr></thead><tbody>'+
       Object.keys(reunMes).sort().map(function(t){var tot=reunMes[t].reduce(function(a,b){return a+b;},0);return '<tr><th class="l"><span class="lbf">'+avPessoa(t)+'</span>'+esc(t)+'</th>'+reunMes[t].map(function(n,i){return '<td style="'+heatC(n)+'" data-tip="<b>'+esc(t)+'</b>'+meses[i]+'/'+ano+': '+n+' '+enc[n===1?0:1]+'">'+(n||'')+'</td>';}).join('')+'<td style="background:#fff;color:var(--ink)">'+tot+'</td></tr>';}).join('')+'</tbody></table></div>':'';
   var none=function(msg){return '<div class="empty"><div class="ic">'+ic('chart')+'</div>'+msg+'</div>';};
-  $('view').innerHTML='<div class="ph"><div><h1>Painel da equipe'+(integ?' Alta Integra':'')+'</h1><p>Ações registradas no Hub em '+ano+(pt?' · '+esc(pt):' · geral')+'</p></div><div class="act">'+filtroTecHtml('pTec',pt,'Geral (todos os técnicos)')+'<select id="pAno" style="width:auto">'+Object.keys(anos).sort().reverse().map(function(y){return '<option'+(y===ano?' selected':'')+'>'+y+'</option>';}).join('')+'</select><button class="btn ghost" id="bCsv">'+ic('dl')+'Exportar CSV</button></div></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Painel '+(integ?'Alta Integra':'Alta CRIA')+'</h1><p>Clientes ativos hoje, movimento e ações de '+ano+(pt?' · '+esc(pt):' · todos os técnicos')+'</p></div><div class="act">'+filtroTecHtml('pTec',pt,'Geral (todos os técnicos)')+'<select id="pAno" style="width:auto">'+Object.keys(anos).sort().reverse().map(function(y){return '<option'+(y===ano?' selected':'')+'>'+y+'</option>';}).join('')+'</select><button class="btn ghost" id="bCsv">'+ic('dl')+'Exportar CSV</button></div></div>'+
+    carteiraHtml(ano,pt)+
+    '<h2 class="psec">Ações lançadas em '+ano+'</h2>'+
     '<div class="kpis">'+kpi('trend','var(--navy)','var(--navy-50)',acoes.length,'Ações no ano','todos os tipos')+kpi(integ?'pin':'meet','var(--gold-600)','var(--gold-50)',nReun,Enc,integ?'presenciais':'tá-on')+
       kpi('users','var(--s3)','#E3F4F1',tecs.length,'Pessoas lançando','com ao menos uma ação')+
       '<div class="kpi" style="--c:var(--ok);--cb:var(--ok-50)"><div class="h"><span class="ic">'+ic('check',16)+'</span>Cobertura</div><div class="v">'+(cobertos&&pc<.01?'&lt;1':Math.round(pc*100))+'%</div><div class="s">'+cobertos+' de '+ativos.length+' clientes ativos com ação</div><div class="prog"><span style="width:'+Math.round(pc*100)+'%"></span></div></div></div>'+
@@ -125,7 +127,7 @@ function vPainel(){
   $('pAno').onchange=function(){S.ano=this.value;vPainel();hydrate($('view'));};
   $('pTec').onchange=function(){S.painelTec=this.value;vPainel();hydrate($('view'));};
   document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){S.ptab=b.dataset.pv;vPainel();hydrate($('view'));};});
-  bindTips($('view'));
+  bindTips($('view'));bindCarteira($('view'));
   $('bCsv').onclick=function(){
     var cols=['data','tipo','clienteId','cliente','fazenda','tecnicoResponsavel','autorNome','participantes','resumo','pontosDeAtencao','lancadoEm','em2Toques'];
     var rows=acoes.map(function(a){var c=cliDe(a);return [a.data,a.tipo,a.clienteId,c.cliente,c.fazenda,c.tecnico,a.autorNome,partTexto(a.participantes),a.resumo,detalhes(a).pontos||'',a.criadoEm,detalhes(a).via==='rapida'?'SIM':''];});
