@@ -136,7 +136,7 @@ function carteiraHtml(ano,pt){var k=carteira(ano,pt);
   return carteiraKpis(k)+porTecnicoHtml(k)+'<div class="grid gp">'+ondeHtml(k)+movimentoHtml(k)+'</div>'+envioHtml(k)+saidasHtml(k);}
 function bindCarteira(root){
   bindRows(root);
-  root.querySelectorAll('[data-ptec]').forEach(function(r){var abre=function(){S.fil.q='';S.fil.status='ativo';S.fil.tec=r.dataset.ptec;S.fil.tecIni=1;go('clientes');};
+  root.querySelectorAll('[data-ptec]').forEach(function(r){var abre=function(){S.fil.q=S.fil.reg=S.fil.dist='';S.fil.status='ativo';S.fil.tec=r.dataset.ptec;S.fil.tecIni=1;go('clientes');};
     r.onclick=abre;r.onkeydown=function(e){if(e.key==='Enter')abre();};});
   var de=function(){var y=window.scrollY;vPainel();hydrate($('view'));window.scrollTo(0,y);};
   root.querySelectorAll('[data-po]').forEach(function(b){b.onclick=function(){S.pOnde=b.dataset.po;S.pOndeTudo=false;de();};});

@@ -4,7 +4,7 @@
 'use strict';
 var API = window.HUB_API_URL;
 var SK = 'altaCriaHub.session';
-var S = {session:null, data:null, prog:'cria', tab:'dia', fil:{q:'',tec:'',status:'ativo'}, ano:String(new Date().getFullYear()), ftab:'tl', ptab:'graf'};
+var S = {session:null, data:null, prog:'cria', tab:'dia', fil:{q:'',reg:'',dist:'',tec:'',status:'ativo'}, ano:String(new Date().getFullYear()), ftab:'tl', ptab:'graf'};
 var $ = function(id){return document.getElementById(id);};
 
 /* ---------- ícones ---------- */
