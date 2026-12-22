@@ -13,7 +13,7 @@ function start(){
     if(!d.ok){$('view').innerHTML='<div class="card"><div class="empty"><div class="ic">'+ic('alert')+'</div><b>Não consegui carregar o Hub</b><div>'+esc(d.message||d.error)+'</div></div></div>';return;}
     S.data=d; S.session.perfil=d.user.perfil; S.session.nome=d.user.nome;
     $('uAv').textContent=ini(d.user.nome);$('uNm').textContent=d.user.nome;$('uPf').textContent=d.user.perfil==='admin'?'Administrador':'Equipe';
-    S.session.todos=!!d.user.todos;S.session.dono=!!d.user.dono;
+    S.session.todos=!!d.user.todos;S.session.dono=!!d.user.dono;S.session.aprova=d.user.aprova!==false;
     document.querySelectorAll('.todos').forEach(function(x){x.classList.toggle('hidden',!d.user.todos);});
     document.querySelectorAll('.dono').forEach(function(x){x.classList.toggle('hidden',!d.user.dono);});
     d.clientesCria=d.clientes; d.clientesInt=(d.integra||[]).map(intParaHub);
