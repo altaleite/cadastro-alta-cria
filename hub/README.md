@@ -3,6 +3,10 @@
 O Hub é o lugar onde a equipe cadastra clientes, lança reuniões e envios, anexa relatórios e vê o painel por técnico.
 
 - **Tela**: `hub/index.html`, publicada pelo GitHub Pages. Ela não carrega nenhum dado de cliente.
+  Desde 22/12/2026 a tela fica em vários arquivos: `hub/index.html` (só o HTML), `hub/hub.css` (visual) e `hub/js/`
+  (base, app, telas, ficha, pessoas, prospectos, listas e, por último, inicio). Os arquivos de `hub/js/` dividem as
+  mesmas variáveis e carregam nessa ordem; o que roda ao abrir fica em `inicio.js`. Ao mudar um deles, troque o
+  `?v=` das linhas `<script>`/`<link>` do `index.html` para o navegador não usar a cópia velha.
 - **Servidor**: `hub/apps-script/Code.gs`, em Google Apps Script. O login segue o modelo da Plataforma Azul: um código de 6 dígitos chega no e-mail, e só entra quem está ativo na lista da equipe.
 - **Dados**: ficam numa planilha e numa pasta do Drive privadas da conta que publica o script. Ninguém da equipe edita essa planilha. Tudo passa pelo Hub.
 
