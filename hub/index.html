@@ -446,6 +446,44 @@ body.int .brand h1 em,body.int .brand li .ic{color:#5AA8FF}
 .pp-rel button{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px}
 .pp-rel button i{width:10px;height:10px;border-radius:50%;background:var(--c)}.pp-rel button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
 @media(max-width:640px){.pp-ftop{flex-direction:column;align-items:center}}
+
+/* ---------- Mesmo padrão dos dashs (22/12/2026, Fael): cartões de número, filtros, tabelas e botões
+   iguais aos do portal (leite-dashs/padrao-alta.js), cada programa com a sua cor (--gold: âmbar no CRIA,
+   azul no Integra). Fica no fim do <style> de propósito, para valer sobre as regras de cima. ---------- */
+:root{--r:18px;--sh:0 1px 2px rgba(13,30,61,.04),0 6px 18px rgba(13,30,61,.05)}
+.btn{border-radius:999px;font-weight:700;font-size:13.5px;padding:9px 16px}
+.btn.sm{border-radius:999px;padding:6px 12px;font-size:12.5px}
+.btn.icon{padding:8px}
+.btn.ghost{border-color:#c9d5ea;color:#153D88}
+body.int .btn.ghost{color:var(--navy)}
+.att,.xbtn,.user .out,.fhero .x,.ovl .box2 .hd .x{border-radius:999px}
+input,select,textarea{border-color:#d5dfee}
+.toolbar input,.toolbar select,.ph .act select{height:38px;padding-top:0;padding-bottom:0;font-size:13.5px}
+/* cartão de número: branco, faixa de 4px na cor do programa, rótulo pequeno, número de 24px */
+.kpi{border-color:#e3e8f0;padding:15px 16px 13px}
+.kpi::before{height:4px;background:var(--gold)}
+.kpi .h{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5b6b82}
+.kpi .h .ic{width:24px;height:24px}
+.kpi .v{font-size:24px;margin-top:6px}
+.kpi .s{font-size:12px;color:#5b6b82}
+/* tabela: cabeçalho azul claro, linhas de 13px */
+.tblw{border-color:#e3e8f0;border-radius:14px}
+table.t{font-size:13px}
+.t th{background:#edf3fa;color:#536780;font-size:11px;letter-spacing:.04em;border-bottom-color:#d9e3f0}
+.t td{padding:9px 14px}
+/* escolhas (Gráfico | Tabela, Por papel | Organograma, abas da ficha): pílulas sobre fundo claro */
+.seg-toggle,span.seg,.ftabs{border:0;background:#eef2f8;border-radius:999px;padding:3px;gap:2px}
+.seg-toggle button,span.seg button,.ftabs button{background:transparent;border-radius:999px;font-weight:700;font-size:12.5px;padding:6px 13px;color:#4a5a72}
+.seg-toggle button.on,span.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(13,30,61,.14)}
+.ftabs button.on{background:var(--navy);color:#fff}
+.ftabs{scrollbar-width:none}.ftabs::-webkit-scrollbar{display:none}
+/* menu do topo numa linha só em tela de notebook; os ícones entram quando há espaço */
+header.top .tw{max-width:1640px}
+@media(min-width:1001px){nav.tabs{flex-wrap:nowrap}}
+@media(min-width:1001px) and (max-width:1620px){.tab>span[data-i]{display:none}.tab{padding:8px 9px}}
+@media(min-width:1001px) and (max-width:1340px){.trow{gap:10px}.tab{padding:8px 7px;font-size:13px}nav.tabs{margin-left:0;gap:0}.prog{margin:0 4px}.prog button{padding:0 10px}}
+/* nome de arquivo comprido quebra dentro do cartão */
+.pcard .t>div,.pcard .kv3{min-width:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -743,10 +781,16 @@ function statusPill(c){
   if(d>60)return '<span class="pill warn">'+d+' dias</span>';
   return '<span class="pill ok">Em dia</span>';
 }
+// Cidade/UF para mostrar: o cadastro do Integra às vezes já traz a UF na cidade ("UBERABA-MG"), e saía "UBERABA-MG/MG".
+function cidUf(c){var m=String(c.municipio||'').trim(),u=String(c.estado||'').trim();
+  if(u)m=m.replace(new RegExp('\\s*[-/]\\s*'+u.replace(/[^A-Za-z]/g,'')+'$','i'),'');
+  return [m,u].filter(Boolean).join('/');}
+// Linha de baixo do nome: titular (só quando é diferente do nome de cima) e cidade.
+function subCli(c){return [c.fazenda&&nrm(c.fazenda)!==nrm(c.cliente)?c.cliente:'',cidUf(c)].filter(Boolean).join(' · ');}
 function avCli(c){return '<div class="av2'+(c.vip==='SIM'?' g':'')+'">'+esc(ini(c.fazenda||c.cliente))+'</div>';}
 function tecChip(n,em){return n?'<span class="tec"><i>'+avPessoa(n,em)+'</i>'+esc(primeiro(n))+'</span>':'<span class="muted">—</span>';}
 function rowCli(c){
-  return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(c.cliente)+(c.municipio?' · '+esc(c.municipio)+(c.estado?'/'+esc(c.estado):''):'')+'</span></div></div></td>'+
+  return '<tr class="click" data-id="'+esc(c.id)+'"><td><div class="cell">'+avCli(c)+'<div><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(subCli(c))+'</span></div></div></td>'+
     '<td>'+tecChip(c.tecnico,c.tecnicoEmail)+'</td><td class="n">'+nfmt(c.vacasLact)+'</td><td class="n"><b>'+nAno(c,S.ano)+'</b></td><td>'+esc(rel(ultima(c)))+'</td><td>'+statusPill(c)+(c.vip==='SIM'?' <span class="pill vip">VIP</span>':'')+'</td></tr>';
 }
 function tblCli(list){
@@ -791,7 +835,7 @@ function vDia(){
     '<div class="grid g2">'+
       '<div class="card"><div class="ch"><h2>Prioridades</h2><span class="sub">quem está há mais tempo sem registro</span><div class="r"><span class="pill">'+cob+' de '+meus.length+' com ação em '+ano+'</span></div></div>'+
         (meus.length?'<ul class="prio">'+meus.slice(0,8).map(function(c){var d=daysSince(ultima(c));
-          return '<li data-id="'+esc(c.id)+'">'+avCli(c)+'<div class="meta"><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(c.municipio||'')+(c.estado?'/'+esc(c.estado):'')+(todos&&!ft&&c.tecnico?' · '+esc(primeiro(c.tecnico)):'')+' · '+(ultima(c)?'último registro '+esc(rel(ultima(c))):'nenhum registro ainda')+'</span></div>'+
+          return '<li data-id="'+esc(c.id)+'">'+avCli(c)+'<div class="meta"><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(cidUf(c))+(todos&&!ft&&c.tecnico?' · '+esc(primeiro(c.tecnico)):'')+' · '+(ultima(c)?'último registro '+esc(rel(ultima(c))):'nenhum registro ainda')+'</span></div>'+
           (d>90?'<span class="pill bad">'+(d===Infinity?'nunca':d+'d')+'</span>':d>60?'<span class="pill warn">'+d+'d</span>':'<span class="pill ok">'+d+'d</span>')+'</li>';}).join('')+'</ul>'
           :'<div class="empty"><div class="ic">'+ic('users')+'</div>Quando um cliente tiver você como técnico responsável, ele aparece aqui.</div>')+'</div>'+
       '<div class="card"><div class="ch"><h2>Últimas ações</h2></div>'+
@@ -1013,7 +1057,7 @@ function openFicha(id,modo){
   var vac=Number(soDig(c.vacasLact)),lei=Number(soDig(c.leiteDia));
   var adm=S.session.perfil==='admin';
   var hero='<div class="fhero"><div class="top"><div class="av2">'+esc(ini(c.fazenda||c.cliente))+'</div>'+
-    '<div><h2>'+esc(c.fazenda||c.cliente)+'</h2><div class="sub">'+esc(c.cliente)+(c.municipio?' · '+esc(c.municipio)+(c.estado?'/'+esc(c.estado):''):'')+' · cód. '+esc(c.id)+'</div>'+
+    '<div><h2>'+esc(c.fazenda||c.cliente)+'</h2><div class="sub">'+esc([subCli(c),'cód. '+c.id].filter(Boolean).join(' · '))+'</div>'+
     '<div class="badges">'+statusPill(c)+(c.prog==='integra'?'<span class="pill">Alta Integra</span>':'<button class="pill vip-tg'+(c.vip==='SIM'?' vip':'')+'" id="fVip" title="'+(c.vip==='SIM'?'Tirar o VIP':'Marcar como VIP')+'">'+(c.vip==='SIM'?'★ VIP':'☆ Marcar VIP')+'</button>')+((D.par||{})[c.id]?'<button class="pill" id="fPar" title="Abrir a ficha deste cliente no outro programa">'+(c.prog==='integra'?'Também no Alta CRIA ↗':'Também no Alta Integra ↗')+'</button>':(c.altaIntegra==='SIM'?'<span class="pill">AltaIntegra</span>':''))+(c.tecnico?'<span class="pill">'+esc(c.tecnico)+'</span>':'')+'</div></div>'+
     '<button class="x" id="fClose" aria-label="Fechar">'+ic('x')+'</button></div>'+
     '<div class="stats"><div><b>'+nfmt(vac)+'</b><span>vacas em lactação</span></div>'+(c.prog==='integra'?'<div><b>'+nfmt(Number(soDig(c.vacasProj)))+'</b><span>vacas no projeto</span></div><div><b id="fNStake">'+(c.nStake||0)+'</b><span>pessoas no stakeholding</span></div>':'<div><b>'+nfmt(lei)+'</b><span>litros/dia</span></div><div><b>'+(vac&&lei?(lei/vac).toFixed(1).replace('.',','):'—')+'</b><span>L/vaca/dia</span></div>')+'<div><b>'+(nAno(c,S.ano))+'</b><span>ações em '+S.ano+'</span></div><div><b>'+esc(rel(ultima(c)))+'</b><span>último registro</span></div></div>'+
@@ -1445,7 +1489,7 @@ function vProspInt(){
     var L=D.clientes.filter(function(c){return c.status==='prospecto';}).filter(function(c){return !q||nrm([c.cliente,c.municipio,c.estado,c.regional,c.distrital,c.tecnico].join(' ')).indexOf(q)>=0;})
       .sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
     $('piList').innerHTML=L.length?'<div class="cards">'+L.map(function(c){var dd=jsonOu(c.dados,{});
-      return '<div class="pcard"><div class="t click" data-id="'+esc(c.id)+'" style="cursor:pointer">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc([c.municipio,c.estado].filter(Boolean).join('/'))+'</span></div></div>'+
+      return '<div class="pcard"><div class="t click" data-id="'+esc(c.id)+'" style="cursor:pointer">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc(cidUf(c))+'</span></div></div>'+
         '<div class="kv3">'+[['Regional',c.regional],['Distrital',c.distrital],['Técnico',c.tecnico],['Vacas',Number(soDig(c.vacasLact))?nfmt(c.vacasLact):''],['Pessoas no stakeholding',c.nStake||''],['Prospecto desde',dd.prospectoEm&&fmtD(dd.prospectoEm)]].filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div>'+
         '<div class="bts"><button class="btn sm ghost" data-pio="'+esc(c.id)+'">'+ic('doc',15)+'Abrir ficha</button>'+
         (todos?'<button class="btn sm" data-pia="'+esc(c.id)+'">'+ic('check',15)+'Passar para cliente</button><button class="btn sm danger" data-pin="'+esc(c.id)+'">Sem interesse</button>':'')+'</div>'+
@@ -1580,7 +1624,7 @@ function vInativos(){
     $('iList').innerHTML='<div class="ch"><h2>Saíram do programa</h2><span class="sub">'+sai.length+'</span></div>'+
       (sai.length?'<div class="cards">'+sai.map(function(c){
         return '<div class="pcard click" data-id="'+esc(c.id)+'"><div class="t">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(c.cliente)+' · cód. '+esc(c.id)+'</span></div></div>'+
-          '<div class="kv3">'+[['Cidade',[c.municipio,c.estado].filter(Boolean).join('/')],['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]].filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div></div>';}).join('')+'</div>'
+          '<div class="kv3">'+[['Cidade',cidUf(c)],['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]].filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div></div>';}).join('')+'</div>'
         :'<div class="empty">Nenhum cliente com saída'+(q?' nesta busca':'')+'.</div>')+
       '<div class="ch" style="margin-top:22px"><h2>Sem interesse</h2><span class="sub">'+sem.length+' prospecto'+(sem.length===1?'':'s')+'</span></div>'+
       (sem.length?'<div class="cards">'+sem.map(function(p){
@@ -1596,7 +1640,7 @@ function vInativos(){
     var bate=function(c){return !q||nrm([c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.distrital,c.id].join(' ')).indexOf(q)>=0;};
     var sai=D.clientes.filter(function(c){return c.status==='saida'&&bate(c);}).sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
     var sem=D.clientes.filter(function(c){return c.status==='sem_interesse'&&bate(c);}).sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
-    var card=function(c,kv){return '<div class="pcard click" data-id="'+esc(c.id)+'"><div class="t">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc([c.municipio,c.estado].filter(Boolean).join('/'))+'</span></div></div>'+
+    var card=function(c,kv){return '<div class="pcard click" data-id="'+esc(c.id)+'"><div class="t">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc(cidUf(c))+'</span></div></div>'+
       '<div class="kv3">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div></div>';};
     $('iList').innerHTML='<div class="ch"><h2>Saíram do Alta Integra</h2><span class="sub">'+sai.length+'</span></div>'+
       (sai.length?'<div class="cards">'+sai.map(function(c){return card(c,[['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhuma saída'+(q?' nesta busca':'')+'.</div>')+
