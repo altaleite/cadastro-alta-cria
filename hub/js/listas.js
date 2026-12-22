@@ -5,43 +5,47 @@
 
 /* ---------- Inativos: clientes que saíram do programa + prospectos sem interesse ---------- */
 function vInativos(){
-  var D=S.data,f=S.ifil=S.ifil||{q:''};
+  var D=S.data,f=soltaCasc(S.ifil=S.ifil||novoCasc({q:''}),cadastroProg());
+  // Saídas e sem interesse do programa aberto (no CRIA, o sem interesse vem dos prospectos).
+  var fora=function(){return D.clientes.filter(function(c){return c.status==='saida'||(S.prog==='integra'&&c.status==='sem_interesse');})
+    .concat(S.prog==='integra'?[]:D.prospectos.filter(function(p){return p.status==='sem_interesse';}));};
   $('view').innerHTML='<div class="ph"><div><h1>Inativos</h1><p>Clientes que saíram do '+(S.prog==='integra'?'Alta Integra':'programa')+' e prospectos sem interesse.</p></div></div>'+
-    '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="iQ" placeholder="Buscar fazenda, titular, cidade ou motivo" value="'+esc(f.q)+'"></div></div><div id="iList"></div></div>';
+    '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="iQ" placeholder="Buscar fazenda, titular, cidade ou motivo" value="'+esc(f.q)+'"></div>'+cascataHtml('i')+'</div><div id="iList"></div></div>';
   function lista(){
-    var q=nrm(f.q);
-    var sai=D.clientes.filter(function(c){return c.status==='saida';}).filter(function(c){return !q||nrm([c.fazenda,c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.id].join(' ')).indexOf(q)>=0;})
+    var q=nrm(f.q),filtra=q||temCasc(f);pinta();
+    var sai=D.clientes.filter(function(c){return c.status==='saida'&&passaCasc(c,f);}).filter(function(c){return !q||nrm([c.fazenda,c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.id].join(' ')).indexOf(q)>=0;})
       .sort(function(a,b){return (a.fazenda||a.cliente).localeCompare(b.fazenda||b.cliente);});
     if(S.prog==='integra')return listaInt(q);
-    var sem=D.prospectos.filter(function(p){return p.status==='sem_interesse';}).filter(function(p){return !q||nrm([p.nome,p.fazenda,p.municipio,p.motivo,p.tecnico].join(' ')).indexOf(q)>=0;})
+    var sem=D.prospectos.filter(function(p){return p.status==='sem_interesse'&&passaCasc(p,f);}).filter(function(p){return !q||nrm([p.nome,p.fazenda,p.municipio,p.motivo,p.tecnico].join(' ')).indexOf(q)>=0;})
       .sort(function(a,b){return (b.statusEm||'').localeCompare(a.statusEm||'');});
     $('iList').innerHTML='<div class="ch"><h2>Saíram do programa</h2><span class="sub">'+sai.length+'</span></div>'+
       (sai.length?'<div class="cards">'+sai.map(function(c){
         return '<div class="pcard click" data-id="'+esc(c.id)+'"><div class="t">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.fazenda||c.cliente)+'</b><span>'+esc(c.cliente)+' · cód. '+esc(c.id)+'</span></div></div>'+
           '<div class="kv3">'+[['Cidade',cidUf(c)],['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]].filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div></div>';}).join('')+'</div>'
-        :'<div class="empty">Nenhum cliente com saída'+(q?' nesta busca':'')+'.</div>')+
+        :'<div class="empty">Nenhum cliente com saída'+(filtra?' com esse filtro':'')+'.</div>')+
       '<div class="ch" style="margin-top:22px"><h2>Sem interesse</h2><span class="sub">'+sem.length+' prospecto'+(sem.length===1?'':'s')+'</span></div>'+
       (sem.length?'<div class="cards">'+sem.map(function(p){
         return '<div class="pcard"><div class="t"><div class="av2">'+esc(ini(p.fazenda||p.nome))+'</div><div style="min-width:0"><b>'+esc(p.nome||p.fazenda)+'</b><span>'+esc(p.fazenda&&p.nome?p.fazenda:'')+'</span></div></div>'+
           '<div class="kv3">'+[['Cidade',[p.municipio,p.estado].filter(Boolean).join('/')],['Desde',fmtD(p.statusEm)],['Motivo',p.motivo],['Telefone',fmtTel(p.telefone)],['Incluído por',p.tecnico]].filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div>'+
           '<div class="bts"><button class="btn sm ghost" data-pv="'+esc(p.id)+'">'+ic('undo',15)+'Voltar para prospectos</button></div></div>';}).join('')+'</div>'
-        :'<div class="empty">Nenhum prospecto sem interesse'+(q?' nesta busca':'')+'.</div>');
+        :'<div class="empty">Nenhum prospecto sem interesse'+(filtra?' com esse filtro':'')+'.</div>');
     hydrate($('iList'));bindRows($('iList'));
     document.querySelectorAll('[data-pv]').forEach(function(b){b.onclick=function(){b.disabled=true;salvarProsp({id:b.dataset.pv,status:'aberto',motivo:''},function(){toast('Voltou para Prospectos.');lista();});};});
   }
   // Alta Integra (21/12/2026): saídas e prospectos sem interesse do próprio Integra.
   function listaInt(q){
-    var bate=function(c){return !q||nrm([c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.distrital,c.id].join(' ')).indexOf(q)>=0;};
+    var filtra=q||temCasc(f),bate=function(c){return passaCasc(c,f)&&(!q||nrm([c.cliente,c.municipio,c.motivoSaida,c.tecnico,c.distrital,c.id].join(' ')).indexOf(q)>=0);};
     var sai=D.clientes.filter(function(c){return c.status==='saida'&&bate(c);}).sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
     var sem=D.clientes.filter(function(c){return c.status==='sem_interesse'&&bate(c);}).sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
     var card=function(c,kv){return '<div class="pcard click" data-id="'+esc(c.id)+'"><div class="t">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc(cidUf(c))+'</span></div></div>'+
       '<div class="kv3">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+':</span> '+esc(x[1])+'</div>';}).join('')+'</div></div>';};
     $('iList').innerHTML='<div class="ch"><h2>Saíram do Alta Integra</h2><span class="sub">'+sai.length+'</span></div>'+
-      (sai.length?'<div class="cards">'+sai.map(function(c){return card(c,[['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhuma saída'+(q?' nesta busca':'')+'.</div>')+
+      (sai.length?'<div class="cards">'+sai.map(function(c){return card(c,[['Saída',c.saidaEm],['Motivo',c.motivoSaida],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhuma saída'+(filtra?' com esse filtro':'')+'.</div>')+
       '<div class="ch" style="margin-top:22px"><h2>Prospectos sem interesse</h2><span class="sub">'+sem.length+'</span></div>'+
-      (sem.length?'<div class="cards">'+sem.map(function(c){return card(c,[['Motivo',c.motivoSaida],['Desde',c.saidaEm&&fmtD(c.saidaEm)],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhum prospecto sem interesse'+(q?' nesta busca':'')+'.</div>');
+      (sem.length?'<div class="cards">'+sem.map(function(c){return card(c,[['Motivo',c.motivoSaida],['Desde',c.saidaEm&&fmtD(c.saidaEm)],['Técnico',c.tecnico]]);}).join('')+'</div>':'<div class="empty">Nenhum prospecto sem interesse'+(filtra?' com esse filtro':'')+'.</div>');
     hydrate($('iList'));bindRows($('iList'));
   }
+  var pinta=cascata('i',f,fora,lista,buscaCasc(f,'iQ'));
   $('iQ').oninput=function(){f.q=this.value;lista();};
   lista();
 }

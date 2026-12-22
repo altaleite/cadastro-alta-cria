@@ -14,19 +14,22 @@ function ativosNosDois(){var D=S.data,at={},o={};
   D.clientesCria.concat(D.clientesInt).forEach(function(c){if(c.status==='ativo')at[c.id]=1;});
   Object.keys(D.pares||{}).forEach(function(i){var c=D.pares[i];if(at[i]&&at[c]){o[i]=1;o[c]=1;}});return o;}
 
-function carteira(ano,pt){
-  var D=S.data,integ=S.prog==='integra',dois=ativosNosDois();
-  var tod=D.clientes.filter(function(c){return c.status!=='excluido';});
-  var doPt=function(c){return !pt||c.tecnico===pt;};
+function carteira(ano,pf){
+  var D=S.data,pt=nomeCasc(pf,'tec'),integ=S.prog==='integra',dois=ativosNosDois();
+  // Distrital e regional valem para a página toda (inclusive totais e %); técnico escolhe a carteira dentro disso.
+  var lug=function(c){return passaLugar(c,pf);},tod=D.clientes.filter(function(c){return c.status!=='excluido'&&lug(c);});
+  var doPt=function(c){return passaCasc(c,pf);};
   var k={integ:integ,ano:ano,pt:pt,dois:dois,
     ativosTodos:tod.filter(function(c){return c.status==='ativo';}),
     saidasTodos:tod.filter(function(c){return c.status==='saida'&&anoDe(c.saidaEm)===ano;}),
     // O cadastro do Integra não guarda a data de entrada: lá só dá para mostrar as saídas.
     entradasTodos:integ?[]:tod.filter(function(c){return (c.status==='ativo'||c.status==='saida')&&anoDe(c.entrada)===ano;}),
-    prospTodos:integ?tod.filter(function(c){return c.status==='prospecto';}):D.prospectos.filter(function(p){return p.status==='aberto'||p.status==='formulario';})};
+    prospTodos:integ?tod.filter(function(c){return c.status==='prospecto';}):D.prospectos.filter(function(p){return (p.status==='aberto'||p.status==='formulario')&&lug(p);})};
   k.ativos=k.ativosTodos.filter(doPt);k.saidas=k.saidasTodos.filter(doPt);k.entradas=k.entradasTodos.filter(doPt);k.prosp=k.prospTodos.filter(doPt);
   return k;
 }
+// Quem aparece no Painel do ano, sem filtro: é daí que saem as opções dos filtros.
+function universoPainel(ano){var k=carteira(ano,novoCasc());return k.ativosTodos.concat(k.saidasTodos,k.entradasTodos,k.prospTodos);}
 // Anos com entrada ou saída, para o seletor de ano (as saídas começam em 2024).
 function anosCarteira(){var o={};S.data.clientes.forEach(function(c){if(c.status==='excluido')return;[c.saidaEm,S.prog==='integra'?'':c.entrada].forEach(function(d){var a=anoDe(d);if(a>='2024')o[a]=1;});});if(S.prog!=='integra')coletasNovas().forEach(function(k){o[anoColeta(k)]=1;});return o;}
 
@@ -132,11 +135,11 @@ function envioHtml(k){
     '<p class="muted pnota">Verde: 90% ou mais. Azul: de 70% a 90%. Laranja: menos de 70%. Quem está como "não se aplica" ou sem a informação fica fora da conta. '+(k.ano==='2026'?'As coletas de 2026 vieram do cadastro de 30/11/2026 e mudam quando alguém marca na aba Coletas ou na ficha. ':'')+(temQ?'Questionário: respostas do formulário online. ':'')+esc(aviso)+'</p></div>';
 }
 
-function carteiraHtml(ano,pt){var k=carteira(ano,pt);
+function carteiraHtml(ano,pf){var k=carteira(ano,pf);
   return carteiraKpis(k)+porTecnicoHtml(k)+'<div class="grid gp">'+ondeHtml(k)+movimentoHtml(k)+'</div>'+envioHtml(k)+saidasHtml(k);}
 function bindCarteira(root){
   bindRows(root);
-  root.querySelectorAll('[data-ptec]').forEach(function(r){var abre=function(){S.fil.q=S.fil.reg=S.fil.dist='';S.fil.status='ativo';S.fil.tec=r.dataset.ptec;S.fil.tecIni=1;go('clientes');};
+  root.querySelectorAll('[data-ptec]').forEach(function(r){var abre=function(){S.fil.q='';S.fil.dist=S.pnfil.dist;S.fil.reg=S.pnfil.reg;S.fil.status='ativo';S.fil.tec=r.dataset.ptec;S.fil.tecIni=1;go('clientes');};
     r.onclick=abre;r.onkeydown=function(e){if(e.key==='Enter')abre();};});
   var de=function(){var y=window.scrollY;vPainel();hydrate($('view'));window.scrollTo(0,y);};
   root.querySelectorAll('[data-po]').forEach(function(b){b.onclick=function(){S.pOnde=b.dataset.po;S.pOndeTudo=false;de();};});

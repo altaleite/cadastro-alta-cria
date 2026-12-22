@@ -533,3 +533,7 @@ body.int .tlogo i{top:calc(100% + 4px)}
 .seg-toggle button.on.ok{background:var(--ok);color:#fff}.seg-toggle button.on.falta{background:var(--warn-50);color:var(--warn)}
 .colin{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--line-2)}
 .colin b,.colin span{display:block}.colin span{color:var(--muted);font-size:12px}
+
+/* filtros em cascata fora da barra de lista: Meu dia e Painel (22/12/2026) */
+.fcasc select{flex:0 1 230px;width:230px;height:38px;padding-top:0;padding-bottom:0;font-size:13.5px}
+.hero .fcasc{margin-top:10px}

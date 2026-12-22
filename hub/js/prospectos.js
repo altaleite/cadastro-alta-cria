@@ -13,14 +13,15 @@ function msgFormulario(p){return 'Olá'+(p.nome?', '+primeiro(p.nome):'')+'! Aqu
 function salvarProsp(o,cb){return call('save_prospecto',{prospecto:o}).then(function(d){if(!d.ok){toast(d.message||d.error,'alert');return d;}
   var L=S.data.prospectos,i=L.findIndex(function(x){return x.id===d.prospecto.id;});if(i>=0)L[i]=d.prospecto;else L.push(d.prospecto);if(cb)cb(d.prospecto);return d;});}
 function vProspectos(){
-  var D=S.data,todos=!!S.session.todos,f=S.pfil=S.pfil||{q:'',tec:''};
+  var D=S.data,todos=!!S.session.todos,f=soltaCasc(S.pfil=S.pfil||novoCasc({q:''}),cadastroProg());
+  var abertos=function(){return D.prospectos.filter(function(p){return p.status!=='sem_interesse'&&p.status!=='convertido';});};
   $('view').innerHTML='<div class="ph"><div><h1>Prospectos</h1><p>Fazendas em conversa para entrar no Alta CRIA. Quem topar segue o formulário normal.</p></div><div class="act"><button class="btn gold" id="pNovo">'+ic('plus')+'Novo prospecto</button></div></div>'+
-    '<div id="pForm"></div><div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="pQ" placeholder="Buscar nome, fazenda, cidade ou telefone" value="'+esc(f.q)+'"></div>'+
+    '<div id="pForm"></div><div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="pQ" placeholder="Buscar nome, fazenda, cidade ou telefone" value="'+esc(f.q)+'"></div>'+cascataHtml('pr','Incluído por: todos')+
     '</div><div id="pList"></div></div>';
   function lista(){
     var q=nrm(f.q);
-    var L=D.prospectos.filter(function(p){return p.status!=='sem_interesse'&&p.status!=='convertido';})
-      .filter(function(p){return !f.tec||p.tecnico===f.tec;})
+    pinta();
+    var L=abertos().filter(function(p){return passaCasc(p,f);})
       .filter(function(p){return !q||nrm([p.nome,p.fazenda,p.municipio,p.regional,p.distrital,p.telefone].join(' ')).indexOf(q)>=0;})
       .sort(function(a,b){return (b.criadoEm||'').localeCompare(a.criadoEm||'');});
     $('pList').innerHTML=L.length?'<div class="cards">'+L.map(function(p){var st=PST[p.status]||PST.aberto,t=telWa(p.telefone);
@@ -65,6 +66,7 @@ function vProspectos(){
     $('fpNome').focus();window.scrollTo(0,0);
   }
   $('pNovo').onclick=function(){formProsp(null);};
+  var pinta=cascata('pr',f,abertos,lista,buscaCasc(f,'pQ'));
   $('pQ').oninput=function(){f.q=this.value;lista();};
   lista();
 }
@@ -80,13 +82,15 @@ function intStatus(id,status,motivo){var o={id:id,status:status};if(status==='se
   return call('save_integra',{cliente:o}).then(function(r){if(!r.ok){toast(r.message||r.error,'alert');return r;}intLocal(r.leve);return r;});}
 function novoInt(o){return call('novo_integra',{cliente:o}).then(function(r){if(!r.ok){toast(r.message||r.error,'alert');return r;}intLocal(r.leve);return r;});}
 function vProspInt(){
-  var D=S.data,todos=!!S.session.todos,f=S.pifil=S.pifil||{q:''};
+  var D=S.data,todos=!!S.session.todos,f=soltaCasc(S.pifil=S.pifil||novoCasc({q:''}));
+  var emConversa=function(){return D.clientes.filter(function(c){return c.status==='prospecto';});};
   $('view').innerHTML='<div class="ph"><div><h1>Prospectos Alta Integra</h1><p>Clientes em conversa para entrar no projeto. Abra a ficha para completar dados, logo e stakeholding.'+(todos?' Quando fechar, use <b>Passar para cliente</b>.':' Quando fechar, avise Rafael ou Ana para passar para cliente.')+'</p></div>'+
     '<div class="act">'+(todos?'<button class="btn ghost" id="piSug">'+ic('trend')+'Ver sugestões</button>':'')+'<button class="btn gold" id="piNovo">'+ic('plus')+'Novo prospecto</button></div></div>'+
-    '<div id="piForm"></div><div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="piQ" placeholder="Buscar cliente, cidade, distrital ou técnico" value="'+esc(f.q)+'"></div></div><div id="piList"></div></div>';
+    '<div id="piForm"></div><div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="piQ" placeholder="Buscar cliente, cidade, distrital ou técnico" value="'+esc(f.q)+'"></div>'+cascataHtml('pi')+'</div><div id="piList"></div></div>';
   function lista(){
     var q=nrm(f.q);
-    var L=D.clientes.filter(function(c){return c.status==='prospecto';}).filter(function(c){return !q||nrm([c.cliente,c.municipio,c.estado,c.regional,c.distrital,c.tecnico].join(' ')).indexOf(q)>=0;})
+    pinta();
+    var L=emConversa().filter(function(c){return passaCasc(c,f)&&(!q||nrm([c.cliente,c.municipio,c.estado,c.regional,c.distrital,c.tecnico].join(' ')).indexOf(q)>=0);})
       .sort(function(a,b){return String(a.cliente).localeCompare(b.cliente);});
     $('piList').innerHTML=L.length?'<div class="cards">'+L.map(function(c){var dd=jsonOu(c.dados,{});
       return '<div class="pcard"><div class="t click" data-id="'+esc(c.id)+'" style="cursor:pointer">'+avCli(c)+'<div style="min-width:0"><b>'+esc(c.cliente)+'</b><span>'+esc(cidUf(c))+'</span></div></div>'+
@@ -94,7 +98,7 @@ function vProspInt(){
         '<div class="bts"><button class="btn sm ghost" data-pio="'+esc(c.id)+'">'+ic('doc',15)+'Abrir ficha</button>'+
         (todos?'<button class="btn sm" data-pia="'+esc(c.id)+'">'+ic('check',15)+'Passar para cliente</button><button class="btn sm danger" data-pin="'+esc(c.id)+'">Sem interesse</button>':'')+'</div>'+
         (todos?'<div data-pinb="'+esc(c.id)+'" class="hidden"><div class="field" style="margin:4px 0 8px"><label>Motivo (opcional)</label><input data-pim placeholder="Ex.: fechou com outra empresa"></div><button class="btn sm danger" data-piok="'+esc(c.id)+'">Confirmar: sem interesse</button></div>':'')+'</div>';}).join('')+'</div>'
-      :'<div class="empty"><div class="ic">'+ic('target')+'</div>'+(f.q?'Nenhum prospecto nesta busca.':'Nenhum prospecto do Alta Integra. Clique em <b>Novo prospecto</b>'+(todos?' ou veja as sugestões em <b>Novos clientes</b>':'')+'.')+'</div>';
+      :'<div class="empty"><div class="ic">'+ic('target')+'</div>'+(f.q||temCasc(f)?'Nenhum prospecto com esse filtro.':'Nenhum prospecto do Alta Integra. Clique em <b>Novo prospecto</b>'+(todos?' ou veja as sugestões em <b>Novos clientes</b>':'')+'.')+'</div>';
     hydrate($('piList'));bindRows($('piList'));
     document.querySelectorAll('[data-pio]').forEach(function(b){b.onclick=function(){openFicha(b.dataset.pio);};});
     document.querySelectorAll('[data-pia]').forEach(function(b){b.onclick=function(){
@@ -133,6 +137,7 @@ function vProspInt(){
   }
   $('piNovo').onclick=form;
   if($('piSug'))$('piSug').onclick=function(){go('sugestoes');};
+  var pinta=cascata('pi',f,emConversa,lista,buscaCasc(f,'piQ'));
   $('piQ').oninput=function(){f.q=this.value;lista();};
   lista();
 }
