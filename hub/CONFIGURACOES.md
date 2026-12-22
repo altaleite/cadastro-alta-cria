@@ -18,6 +18,8 @@ mexeu em uma, mexa na outra.
 | `ACESSOS_PLANILHA_ID` | sim | Planilha de Acessos dos Dashs: a coluna `hub` decide quem entra | Ninguém novo entra no Hub |
 | `SECRET` | não (criada sozinha) | Assinatura das sessões | Criada no primeiro uso; trocar derruba todas as sessões |
 | `BACKUP_FOLDER_ID` | não (criada sozinha) | Pasta dos backups diários | Criada no primeiro backup |
+| `LEMBRETES_FILA_ID` | não | Planilha da fila de lembretes (criada por `instalarLembretes`) | Os lembretes por e-mail não saem |
+| `QUESTIONARIO_URL` | não | Link do questionário online usado no e-mail de julho (só se mudar o endereço) | Vale o endereço do código |
 | `BACKUP_ULTIMO`, `AVISADOS`, `ESQUEMA`, `NOTAS_MIGRADAS` | não (controle interno) | Último backup, avisos já mandados, versão das colunas, migração de notas | Refeitas sozinhas |
 
 ## Formulário de cadastro (script separado, implantação AKfycbyxo…)
