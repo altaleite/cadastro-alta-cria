@@ -1332,7 +1332,8 @@ function saveIntegra_(user, c) {
   } finally { lock.releaseLock(); }
 }
 // Prospecto novo do Alta Integra (21/12/2026, Fael: o Hub centraliza prospectos e novos clientes do Integra).
-// Qualquer um da equipe inclui; fica na carteira de quem incluiu (Rafael/Ana podem indicar o técnico).
+// Qualquer um da equipe inclui; fica na carteira de quem incluiu. Rafael/Ana escolhem o
+// técnico na lista; sem escolha o prospecto fica sem técnico, nunca no nome de quem clicou (22/12/2026).
 // Passar para cliente ativo ou marcar sem interesse segue com ACESSO_TODOS (save_integra, campo status).
 function novoIntegra_(user, c) {
   if (!c || !String(c.cliente || '').trim()) return { ok: false, error: 'Informe o nome do cliente.' };
@@ -1347,7 +1348,7 @@ function novoIntegra_(user, c) {
     var o = { id: 'INT-' + (maxId + 1), status: 'prospecto' };
     INTEGRA_EDITAVEIS.forEach(function (kk) { if (c[kk] != null) o[kk] = String(c[kk]).trim(); });
     ['regional', 'distrital'].forEach(function (kk) { if (c[kk] != null) o[kk] = String(c[kk]).trim(); });
-    if (user.todos && c.tecnicoEmail) { o.tecnicoEmail = String(c.tecnicoEmail).trim().toLowerCase(); o.tecnico = String(c.tecnico || '').trim(); }
+    if (user.todos) { o.tecnicoEmail = String(c.tecnicoEmail || '').trim().toLowerCase(); o.tecnico = String(c.tecnico || '').trim(); padronizaTecnico_(o); }
     else { o.tecnicoEmail = user.email; o.tecnico = user.nome || ''; }
     var d = {};
     ['cpfCnpj', 'origem', 'gerReg', 'vendedor', 'perfil', 'ultCompra'].forEach(function (kk) { if (c[kk]) d[kk] = String(c[kk]); });

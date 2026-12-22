@@ -110,7 +110,7 @@ function vProspInt(){
       '<div class="field bsrch"><label for="piNome">Cliente</label><div style="position:relative"><div class="search">'+ic('search')+'<input id="piNome" autocomplete="off" placeholder="Digite para buscar na lista de clientes da Alta, ou escreva o nome"></div><div class="bsug hidden" id="piSugB"></div></div><div class="muted" id="piInfo" style="font-size:12px;margin-top:6px"></div><div id="piNote"></div></div>'+
       '<div class="f3">'+[['municipio','Município'],['estado','UF'],['regional','Regional'],['distrital','Distrital'],['contato1','Contato'],['tel1','Telefone']].map(function(x){return '<div class="field"><label>'+x[1]+'</label><input data-pk="'+x[0]+'"'+(x[0]==='tel1'?' inputmode="tel"':'')+'></div>';}).join('')+
       '<div class="field"><label>Vacas em lactação</label><input data-pk="vacasLact" inputmode="numeric"></div></div>'+
-      (todos?'<div class="field"><label>Técnico responsável</label><select id="piTec"><option value="">Eu mesmo</option>'+(D.equipe||[]).filter(function(m){return String(m.ativo).toUpperCase()==='SIM';}).map(function(m){return '<option value="'+esc(m.email)+'">'+esc(m.nome)+'</option>';}).join('')+'</select></div>':'')+
+      (todos?'<div class="field"><label>Técnico responsável</label><select id="piTec">'+opcoesTecnico()+'</select></div>':'')+
       '<div class="field"><label>Observação</label><textarea data-pk="obs" style="min-height:70px"></textarea></div>'+
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn gold" id="piSave">'+ic('check')+'Incluir prospecto</button><button class="btn ghost" id="piCancel">Cancelar</button><span class="err" id="piErr" style="margin:0"></span></div></div>';
     hydrate($('piForm'));
@@ -126,7 +126,7 @@ function vProspInt(){
     $('piSave').onclick=function(){var b=this,o={cliente:$('piNome').value.trim()};
       document.querySelectorAll('#piForm [data-pk]').forEach(function(i){o[i.dataset.pk]=i.dataset.pk==='vacasLact'?soDig(i.value):i.value.trim();});
       if(S._piBase)Object.assign(o,S._piBase);else o.origem='manual';
-      if($('piTec')&&$('piTec').value){o.tecnicoEmail=$('piTec').value;o.tecnico=$('piTec').selectedOptions[0].textContent;}
+      if($('piTec'))Object.assign(o,lerTecnico($('piTec')));
       if(!o.cliente){$('piErr').textContent='Informe o cliente.';return;}
       b.disabled=true;novoInt(o).then(function(r){b.disabled=false;if(r.ok){toast('Prospecto incluído.');$('piForm').innerHTML='';lista();}});};
     $('piNome').focus();window.scrollTo(0,0);

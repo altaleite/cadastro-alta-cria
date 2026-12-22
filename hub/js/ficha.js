@@ -244,7 +244,17 @@ function ligarDados(c){
 var INT_CAMPOS=[['cliente','Cliente (titular)'],['categoria','Categoria'],['municipio','Município'],['estado','UF'],['contato1','Contato 1'],['cargo1','Função 1'],['tel1','Telefone 1'],
   ['contato2','Contato 2'],['cargo2','Função 2'],['tel2','Telefone 2'],['compraContato','Contato de compras'],['compraTel','Telefone de compras'],['refAlta','Referência Alta'],['refTel','Telefone da referência'],
   ['altaCria','Também no Alta CRIA?'],['advGenetica','Assessoria genética?'],['software','Software'],['monitoramento','Monitoramento']];
-var INT_GESTAO=[['regional','Regional'],['distrital','Distrital'],['tecnico','Técnico (nome oficial)']];
+var INT_GESTAO=[['regional','Regional'],['distrital','Distrital']];
+// Técnico do Integra (22/12/2026): escolhido na lista da Equipe, nunca digitado. O servidor acha a pessoa pelo e-mail,
+// então o e-mail vai sempre junto com o nome. Técnico atual fora da lista continua aparecendo, para não se perder ao salvar.
+// S.data.equipe já vem do servidor só com quem está ativo (e sem o campo "ativo").
+function equipeAtiva(){return (S.data.equipe||[]).slice()
+  .sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));});}
+function opcoesTecnico(x){x=x||{};var em=String(x.tecnicoEmail||'').trim().toLowerCase(),achou=false;
+  var ops=equipeAtiva().map(function(m){var on=em?String(m.email).toLowerCase()===em:!!x.tecnico&&m.nome===x.tecnico;if(on)achou=true;
+    return '<option value="'+esc(m.email)+'"'+(on?' selected':'')+'>'+esc(m.nome)+'</option>';}).join('');
+  return '<option value="">Escolha o técnico</option>'+(!achou&&(x.tecnico||em)?'<option value="'+esc(em)+'" data-atual="1" selected>'+esc(x.tecnico||em)+'</option>':'')+ops;}
+function lerTecnico(sel){var o=sel.selectedOptions[0];return {tecnicoEmail:sel.value,tecnico:sel.value||o.dataset.atual?o.textContent:''};}
 var SK_PAP=['Decisor','Influenciador','Técnico','Comprador','Usuário','Outro'],SK_REL=['Forte','Neutro','Fraco','Sem contato'];
 function reduzImagem(file,M,cb){if(!file||!/^image\//.test(file.type)){toast('Escolha uma imagem.','alert');return;}
   var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
@@ -290,6 +300,7 @@ function fichaIntegra(c){
       sec('Identificação',INT_SECOES[0][1].map(campo).join('')+ligaCriaHtml(c,x))+
       sec('Localização e carteira',INT_SECOES[1][1].map(campo).join('')+
         (todos?INT_GESTAO.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-fi="'+f[0]+'" value="'+esc(x[f[0]])+'"></div>';}).join('')+
+          '<div class="field"><label for="iTec">Técnico</label><select id="iTec">'+opcoesTecnico(x)+'</select></div>'+
           '<div class="field"><label>Situação</label><select data-fi="status">'+[['ativo','Ativo no projeto'],['prospecto','Prospecto'],['sem_interesse','Prospecto sem interesse'],['saida','Saída'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
           (x.status==='saida'||x.status==='sem_interesse'?'<div class="field"><label>Data de saída</label><input data-fi="saidaEm" value="'+esc(x.saidaEm)+'"></div><div class="field"><label>Motivo</label><input data-fi="motivoSaida" value="'+esc(x.motivoSaida)+'"></div>':'')
         :'<div class="field"><label>Técnico</label><input disabled value="'+esc(x.tecnico)+'"></div><div class="field"><label>Distrital</label><input disabled value="'+esc(x.distrital)+'"></div><div class="field"><label>Regional</label><input disabled value="'+esc(x.regional)+'"></div>'))+
@@ -309,6 +320,7 @@ function fichaIntegra(c){
       var o={id:c.id,logo:logo};
       box.querySelectorAll('[data-fi]').forEach(function(i){o[i.dataset.fi]=i.value.trim();});
       box.querySelectorAll('[data-in]').forEach(function(i){o[i.dataset.in]=soDig(i.value);});
+      if($('iTec'))Object.assign(o,lerTecnico($('iTec')));
       if(!o.cliente){$('iErr').textContent='Informe o cliente.';return;}
       var b=this;b.disabled=true;$('iErr').textContent='';
       call('save_integra',{cliente:o}).then(function(r){b.disabled=false;
