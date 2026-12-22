@@ -13,19 +13,23 @@ function marcaDe(c,k){return (dadosDe(c).coletas||{})[k.id]||null;}
 function sitColeta(c,k){
   var m=marcaDe(c,k);if(m&&CSIT[m.s])return m.s;
   if(k.antiga){var v=nrm(dadosDe(c)[k.id]);if(!v)return '';if(v==='NAO SE APLICA')return 'na';return v==='OK'||v==='SIM'||v==='ENVIADO'?'ok':'falta';}
+  if(k.publico==='vip'&&c.vip!=='SIM')return 'na';
   if(!comecou(k))return 'aguarda';
+  if(k.tipo==='questionario'&&questDe(c)>=k.data)return 'ok'; // a resposta online chega sozinha
   var e=isoDe(c.entrada);return e&&e>k.data?'na':'falta'; // entrou no programa depois da coleta
 }
 function marcarColeta(c,k,s,depois){
   return call('marcar_coleta',{clienteId:c.id,coletaId:k.id,situacao:s}).then(function(d){
     if(!d.ok){toast('Não salvou: '+(d.message||d.error),'alert');if(depois)depois(false);return;}
     c.dados=d.dados;if(depois)depois(true);});}
+function coletaPorId(id){return coletasTodas().filter(function(k){return k.id===id;})[0];}
 function botoesSit(c,k){var s=sitColeta(c,k);
   return '<div class="seg-toggle" role="group" aria-label="'+esc(k.nome)+'">'+[['ok','Recebida'],['falta','Pendente'],['na','Não se aplica']].map(function(o){
     return '<button type="button" data-cm="'+o[0]+'" data-cc="'+esc(c.id)+'" data-ck="'+esc(k.id)+'" aria-pressed="'+(s===o[0])+'" class="'+(s===o[0]?'on '+o[0]:'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
 function quemMarcou(c,k){var m=marcaDe(c,k);if(m)return 'marcado por '+esc(primeiro(m.por))+' em '+fmtD(m.em);
   if(k.antiga)return sitColeta(c,k)?'do cadastro de 30/11/2026':'';
-  return sitColeta(c,k)==='na'?'entrou depois da coleta':'';}
+  var s=sitColeta(c,k);
+  return s==='na'?(k.publico==='vip'&&c.vip!=='SIM'?'coleta só de clientes VIP':'entrou depois da coleta'):s==='ok'?'respondido em '+fmtD(questDe(c)):'';}
 function bindMarcas(root,depois){root.querySelectorAll('[data-cm]').forEach(function(b){b.onclick=function(e){e.stopPropagation();
   var c=S.data.byId[b.dataset.cc],k=coletasTodas().filter(function(x){return x.id===b.dataset.ck;})[0];if(!c||!k||b.classList.contains('on'))return;
   var g=b.parentNode.querySelectorAll('button');g.forEach(function(x){x.disabled=true;});
@@ -38,12 +42,12 @@ function vColetas(){
   soltaCasc(f);var ativos=function(){return D.clientes.filter(function(c){return c.status==='ativo';});};
   if(!T.some(function(k){return k.id===f.id;})){var ab=T.filter(comecou);f.id=ab[ab.length-1].id;}
   var k=T.filter(function(x){return x.id===f.id;})[0];
-  $('view').innerHTML='<div class="ph"><div><h1>Coletas de dados</h1><p>Quem já enviou os dados em cada coleta do Alta CRIA. Marque quando receber; o Painel acompanha sozinho.</p></div>'+
-      (todos?'<div class="act"><button class="btn gold" id="coNova">'+ic('plus')+'Nova coleta</button></div>':'')+'</div><div id="coForm"></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Agenda e coletas</h1><p>As datas do ano e quem já enviou os dados em cada coleta. Marque quando receber; o Painel acompanha sozinho.</p></div>'+
+      (todos?'<div class="act"><button class="btn gold" id="coNova">'+ic('plus')+'Nova etapa</button></div>':'')+'</div><div id="coForm"></div>'+Agenda.quadroHtml()+
     '<div class="cocards">'+T.slice().reverse().map(function(x){var A=D.clientes.filter(function(c){return c.status==='ativo';}),ok=0,t=0;A.forEach(function(c){var s=sitColeta(c,x);if(s==='ok'){ok++;t++;}else if(s==='falta')t++;});
-      return '<button type="button" class="cocard'+(x.id===k.id?' on':'')+'" data-co="'+esc(x.id)+'"><b>'+esc(x.nome)+'</b><span>'+(x.antiga?'histórico de 2026':fmtD(x.data))+'</span><em>'+(comecou(x)?ok+' de '+t+' recebidas':'ainda não começou')+'</em></button>';}).join('')+'</div>'+
-    (coletasNovas().length?'':'<p class="muted pnota" style="margin:0 0 14px">Nenhuma coleta de 2027 criada ainda. '+(todos?'Quando a data for definida, clique em <b>Nova coleta</b>.':'Ela aparece aqui quando a data for definida.')+'</p>')+
-    '<div class="card"><div class="ch"><h2>'+esc(k.nome)+'</h2><span class="sub" id="coN"></span>'+(todos&&!k.antiga?'<div class="r"><button class="btn sm ghost" id="coEd">Editar coleta</button></div>':'')+'</div>'+
+      return '<button type="button" class="cocard'+(x.id===k.id?' on':'')+'" data-co="'+esc(x.id)+'"><b>'+esc(x.nome)+'</b><span>'+(x.antiga?'histórico de 2026':Agenda.faixa(x.data,(Agenda.etapa(x.id)||{}).fim)+'/'+x.data.slice(0,4)+(x.publico==='vip'?' · só VIP':''))+'</span><em>'+(comecou(x)?ok+' de '+t+' recebidas':'ainda não começou')+'</em></button>';}).join('')+'</div>'+
+    (coletasNovas().length?'':'<p class="muted pnota" style="margin:0 0 14px">Nenhuma coleta de 2027 criada ainda. '+(todos?'Quando a data for definida, clique em <b>Nova etapa</b>.':'Ela aparece aqui quando a data for definida.')+'</p>')+
+    '<div class="card"><div class="ch"><h2>'+esc(k.nome)+'</h2><span class="sub" id="coN"></span>'+(todos&&!k.antiga?'<div class="r"><button class="btn sm ghost" id="coEd">Editar etapa</button></div>':'')+'</div>'+
       '<div class="toolbar"><div class="search">'+ic('search')+'<input id="coQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
       '<select id="coS">'+[['falta','Pendentes'],['ok','Recebidas'],['na','Não se aplica'],['','Todas as situações']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.sit?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+cascataHtml('co')+'</div><div id="coL"></div></div>';
   function lista(){
@@ -58,17 +62,14 @@ function vColetas(){
     bindRows($('coL'));bindMarcas($('coL'),function(c){toast((c.fazenda||c.cliente)+': '+CSIT[sitColeta(c,k)][0].toLowerCase()+'.');var y=window.scrollY;vColetas();hydrate($('view'));window.scrollTo(0,y);});
   }
   function form(x){
-    x=x||{};
-    $('coForm').innerHTML='<div class="card"><div class="ch"><h2>'+(x.id?'Editar coleta':'Nova coleta')+'</h2></div><div class="f2"><div class="field"><label for="coNome">Nome</label><input id="coNome" maxlength="60" placeholder="Ex.: 1ª coleta de 2027" value="'+esc(x.nome)+'"></div><div class="field"><label for="coData">Data da coleta</label><input id="coData" type="date" value="'+esc(x.data)+'"></div></div>'+
-      '<p class="muted pnota" style="margin:0 0 12px">Os clientes só aparecem como pendentes a partir dessa data. Quem entrar no programa depois dela fica como "não se aplica".</p>'+
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn gold" id="coOk">'+ic('check')+'Salvar coleta</button><button class="btn ghost" id="coNo">Cancelar</button>'+(x.id?'<button class="btn danger" id="coX">Excluir coleta</button>':'')+'<span class="err" id="coErr" style="margin:0"></span></div></div>';
+    x=x||{};$('coForm').innerHTML=Agenda.formHtml(x);
     var grava=function(b,o,msg){b.disabled=true;call('save_coleta',{coleta:o}).then(function(d){b.disabled=false;if(!d.ok){$('coErr').textContent=d.message||d.error;return;}
-      D.coletas=(D.coletas||[]).filter(function(z){return z.id!==d.coleta.id;});if(d.coleta.excluido!=='SIM'){D.coletas.push(d.coleta);f.id=d.coleta.id;}
+      D.coletas=(D.coletas||[]).filter(function(z){return z.id!==d.coleta.id;});if(d.coleta.excluido!=='SIM'){D.coletas.push(d.coleta);f.id=d.coleta.id;}index();
       toast(msg);vColetas();hydrate($('view'));});};
     $('coNo').onclick=function(){$('coForm').innerHTML='';};
-    $('coOk').onclick=function(){var o={id:x.id||undefined,nome:$('coNome').value.trim(),data:$('coData').value};
-      if(!o.nome||!o.data){$('coErr').textContent='Informe o nome e a data.';return;}grava(this,o,'Coleta salva.');};
-    if($('coX'))$('coX').onclick=function(){if(this.dataset.ok!=='1'){this.dataset.ok='1';this.textContent='Confirmar exclusão';return;}grava(this,{id:x.id,excluido:'SIM'},'Coleta excluída.');};
+    $('coOk').onclick=function(){var o=Agenda.lerForm();if(x.id)o.id=x.id;
+      if(!o.nome||!o.data){$('coErr').textContent='Informe o nome e a data.';return;}grava(this,o,'Etapa salva.');};
+    if($('coX'))$('coX').onclick=function(){if(this.dataset.ok!=='1'){this.dataset.ok='1';this.textContent='Confirmar exclusão';return;}grava(this,{id:x.id,excluido:'SIM'},'Etapa excluída.');};
     $('coNome').focus();window.scrollTo(0,0);
   }
   if($('coNova'))$('coNova').onclick=function(){form();};

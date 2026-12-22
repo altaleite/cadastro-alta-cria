@@ -23,7 +23,7 @@ var COR='#002060', DUR=50;
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 var SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 
-var H, st={cid:'',data:'',hi:'09:00',hf:'09:50',fundo:'',msg:'confirma',q:'',ov:{},corpo:null};
+var H, fil=null, st={cid:'',dMan:false,aid:'',data:'',hi:'09:00',hf:'09:50',fundo:'',msg:'confirma',q:'',ov:{},corpo:null};
 
 function $(id){return document.getElementById(id);}
 function esc(s){return H.esc(s);}
@@ -49,7 +49,13 @@ function lista(){return H.clientes().filter(function(c){return c.status!=='saida
   .sort(function(a,b){return String(a.fazenda||a.cliente).localeCompare(String(b.fazenda||b.cliente));});}
 function contatos(c){return c?(H.contatosDe(c)||[]):[];}
 function emails(c){var m={},o=[];contatos(c).forEach(function(p){String(p.email||'').split(/[;,\s]+/).forEach(function(e){e=e.trim();if(/@/.test(e)&&!m[e.toLowerCase()]){m[e.toLowerCase()]=1;o.push(e);}});});return o;}
-function tecNome(c){return (c&&c.tecnico)||H.sessao().nome||'';}
+// Quem vai fazer a reunião é o dono da arte escolhida (Fael 22/12: o Rafael pode fazer o tá-on de uma fazenda da Paula).
+// Nome completo pela equipe do Hub; sem arte escolhida, o técnico do cliente.
+function quemFaz(c){if(c&&c.tecnico&&(!st.fundo||fundoDe(c.tecnico)===st.fundo))return c.tecnico;
+  var m=(H.data().equipe||[]).filter(function(p){return st.fundo&&fundoDe(p.nome)===st.fundo;})[0],f=F(st.fundo);return m?m.nome:f?f.n:H.sessao().nome||'';}
+function tecNome(c){return quemFaz(c);}
+// Mensagem do dia da reunião (também usada no quadro de ações prioritárias).
+function msgHoje(c,hora,quem){return saud()+', equipe da fazenda '+nomeFazenda(c)+'! Passando para confirmar a nossa reunião Alta CRIA tá-on de hoje'+(hora?', às '+hTxt(hora):'')+', pela plataforma Microsoft Teams. O link de acesso está no e-mail do convite. Podemos confirmar a presença de vocês?\n'+nomeSobrenome(quem);}
 function extrasKey(){return 'altaCriaHub.taon.extras.'+String(H.sessao().email||'').toLowerCase();}
 function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
@@ -67,6 +73,7 @@ function textos(c){
       '👥 Caso queira convidar alguém para participar, é só reencaminhar o e-mail com o link. Fique à vontade!\n\n'+
       '⏰ Teremos uma tolerância de 10 minutos para o início da reunião.\n\n'+
       'Nos vemos em breve!'},
+    hoje:{rot:'Confirmação no dia da reunião',txt:msgHoje(c||{},hi,tecNome(c))},
     lembrete:{rot:'Lembrete (1 hora antes)',txt:
       'Olá, equipe da fazenda '+faz+'! Passando para lembrar que a nossa reunião Alta CRIA tá-on começa daqui a 1 hora, às '+hi+', pela plataforma Microsoft Teams. O link de acesso está no e-mail do convite. Até já!\n'+tec},
     horarios:{rot:'Horários disponíveis',txt:
@@ -83,7 +90,7 @@ function textos(c){
       'Qualquer dúvida, estamos à disposição!\nAbraços'}
   };
 }
-var ORDEM=['relatorio','excel','horarios','confirma','lembrete'];
+var ORDEM=['relatorio','excel','horarios','confirma','hoje','lembrete'];
 
 /* ---------- imagem ---------- */
 var IMGS={};
@@ -126,16 +133,16 @@ function padrao(k){var c=cli();
 function val(k){return Object.prototype.hasOwnProperty.call(st.ov,k)?st.ov[k]:padrao(k);}
 function blob(){return new Promise(function(ok){$('tCv').toBlob(ok,'image/png');});}
 function arquivo(){var c=cli();return 'Convite tá-on - '+(c?nomeFazenda(c):'fazenda')+' - '+(dBr(st.data).replace(/\//g,'-'))+'.png';}
-function baixar(){desenhar().then(blob).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=arquivo();document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);});}
+function baixar(){marcar();desenhar().then(blob).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=arquivo();document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);});}
 function copiarImg(){
   if(!(navigator.clipboard&&window.ClipboardItem)){H.toast('Este navegador não copia imagem. Use Baixar imagem.','alert');return;}
   desenhar().then(function(){return navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]);})
-    .then(function(){H.toast('Imagem copiada. No Outlook ou WhatsApp Web, é só colar (Ctrl+V).');})
+    .then(function(){marcar();H.toast('Imagem copiada. No Outlook ou WhatsApp Web, é só colar (Ctrl+V).');})
     .catch(function(){H.toast('Não consegui copiar. Use Baixar imagem.','alert');});
 }
 function compartilhar(){
   desenhar().then(blob).then(function(b){var f=new File([b],arquivo(),{type:'image/png'});var t=textos(cli()).confirma.txt;
-    if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:t}).catch(function(){});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){marcar();return navigator.share({files:[f],text:t}).catch(function(){});}
     H.toast('Compartilhar imagem funciona no celular. No computador, use Copiar ou Baixar.','alert');});
 }
 
@@ -154,44 +161,65 @@ function linkOutlook(c){
   return 'https://outlook.office.com/calendar/deeplink/compose?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]);}).join('&');
 }
 
-/* ---------- registrar ---------- */
-function registrar(btn){
-  var c=cli();if(!c||!st.data)return;
-  btn.disabled=true;
-  H.call('add_acao',{acao:{clienteId:c.id,tipo:'Reunião Alta CRIA tá-on',data:st.data,participantes:[],
-    resumo:'Reunião agendada para '+dBr(st.data)+', das '+st.hi+' às '+st.hf+' (convite gerado no Hub).',
-    detalhes:{hora:st.hi,horaFim:st.hf,origem:'convite'}}}).then(function(d){
-    btn.disabled=false;
-    if(!d.ok){H.toast(d.error||'Não consegui registrar.','alert');return;}
-    H.toast('Reunião registrada na ficha do cliente.');
-    if(H.refresh)H.refresh();
-  });
+/* ---------- marcar a reunião ----------
+   Gerar o convite (baixar, copiar, compartilhar ou abrir no Outlook) já marca a reunião na ficha e nas ações
+   prioritárias. Cada fazenda tem uma reunião agendada por vez: mudou data, horário ou quem faz, a mesma é atualizada. */
+function agendada(c){return c?(H.data().acoes||[]).filter(function(a){return a.clienteId===c.id&&a.tipo===TIPO_TAON&&situacaoAcao(a)==='agendada'&&a.data>=today();})
+  .sort(function(a,b){return (b.id===st.aid)-(a.id===st.aid)||a.data.localeCompare(b.data);})[0]||null:null;}
+function igual(a,c){var d=detalhes(a);return a.data===st.data&&d.hora===st.hi&&d.horaFim===st.hf&&nrm(d.quem)===nrm(quemFaz(c));}
+var salvando=false;
+function marcar(){
+  var c=cli();if(!c||!st.data||!st.hi||salvando)return;
+  if(st.data<today()){H.toast('A data já passou. Escolha outra para marcar a reunião.','alert');return;}
+  var a=agendada(c);if(a&&igual(a,c))return;
+  var e=Agenda.etapaDoDia(st.data),resumo='Reunião agendada para '+dBr(st.data)+', das '+st.hi+' às '+st.hf+' (convite gerado no Hub).',
+    det={hora:st.hi,horaFim:st.hf,quem:quemFaz(c),etapaId:e?e.id:'',origem:'convite',situacao:'agendada'},D=H.data(),p;
+  salvando=true;situacao(c);
+  if(a)p=H.salvarReuniao(a,{data:st.data,resumo:resumo,detalhes:det},'Reunião atualizada na ficha e nas ações prioritárias.');
+  else p=H.call('add_acao',{acao:{clienteId:c.id,tipo:TIPO_TAON,data:st.data,participantes:[],resumo:resumo,detalhes:det}}).then(function(d){
+    if(!d.ok){H.toast('Não marcou: '+(d.message||d.error),'alert');return false;}
+    D.acoes.push(d.acao);st.aid=d.acao.id;H.toast('Reunião marcada na ficha e nas ações prioritárias.');return true;});
+  p.then(function(ok){salvando=false;if(ok&&H.data()===D)H.index();situacao(cli());});
 }
+function situacao(c){var el=$('tSit');if(!el||!c)return;var a=agendada(c),ok=a&&igual(a,c);
+  el.innerHTML=salvando?'Salvando…':ok?ic('check',14)+' Marcada para '+dBr(a.data)+', às '+esc(detalhes(a).hora)+', com '+esc(nomeSobrenome(quemFaz(c)))+'. No dia, o Hub lembra de confirmar.'
+    :a?'Já marcada para '+dBr(a.data)+', às '+esc(detalhes(a).hora||'')+'. Ao gerar o convite, passa para a data, o horário e o técnico acima.':'Ao gerar o convite, a reunião entra na ficha e nas ações prioritárias.';
+  if($('tReg')){$('tReg').disabled=salvando||!!ok;$('tReg').lastChild.textContent=a&&!ok?'Atualizar reunião':'Marcar reunião';}}
+// Data sugerida: reunião já marcada; senão, o primeiro dia da janela de quem faz (ou o próximo dia útil, se já abriu).
+function sugerir(){var c=cli();if(!c||st.dMan)return;var a=agendada(c),x=Agenda.proximoTaon(c,quemFaz(c)),u=proxUtil();
+  if(a){var d=detalhes(a);st.data=a.data;st.hi=d.hora||st.hi;st.hf=d.horaFim||maisMin(st.hi,DUR);return;}
+  st.data=x&&x.j.ini>u?x.j.ini:u;}
+function avisoJanela(c){
+  var t=quemFaz(c),x=Agenda.proximoTaon(c,t);if(!x)return '';
+  var fora=st.data&&(st.data<x.j.ini||st.data>x.j.fim);
+  return '<div class="bnote'+(fora?' warn':'')+'">'+ic(fora?'alert':'cal',14)+' Tá-on de '+esc(nomeSobrenome(t))+' na '+esc(x.e.nome.toLowerCase())+(x.e.taon.publico==='vip'?' (só VIP)':'')+': <b>'+Agenda.faixa(x.j.ini,x.j.fim)+'</b>'+(x.j.geral?', data geral':'')+(fora?'. A data escolhida está fora desse período.':'')+'</div>';}
 
 /* ---------- tela ---------- */
 function render(view){
   H=window.HubAPI;
   if(!st.data)st.data=proxUtil();
-  var todos=!!H.sessao().todos, L=lista();
+  if(!fil)fil=novoCasc({tec:tecInicial()});soltaCasc(fil);
+  var todos=true, L=lista();
   if(st.cid&&!cli())st.cid='';
   var c=cli();
   if(c&&!st.fundo)st.fundo=fundoDe(c.tecnico)||fundoDe(H.sessao().nome);
   if(!st.fundo)st.fundo=fundoDe(H.sessao().nome);
+  sugerir();
   var T=textos(c), cont=contatos(c), em=c?emails(c):[];
-  var opts=L.filter(function(x){return !st.q||nrm([x.fazenda,x.cliente,x.municipio,x.id,todos?x.tecnico:''].join(' ')).indexOf(nrm(st.q))>=0;});
+  var opts=L.filter(function(x){return x.id===st.cid||passaCasc(x,fil)&&(!st.q||nrm([x.fazenda,x.cliente,x.municipio,x.id,todos?x.tecnico:''].join(' ')).indexOf(nrm(st.q))>=0);});
   view.innerHTML=
     '<div class="ph"><div><h1>Reunião Alta CRIA tá-on</h1><p>Escolha a fazenda, a data e o horário. O Hub monta o convite, as mensagens e o evento do Outlook.</p></div></div>'+
     '<div class="grid g2">'+
-      '<div class="card"><div class="ch"><h2>1. Fazenda e horário</h2>'+(todos?'':'<span class="sub">só a sua carteira</span>')+'</div>'+
+      '<div class="card"><div class="ch"><h2>1. Fazenda e horário</h2></div><div class="fcasc tfil">'+cascataHtml('t')+'</div>'+
         '<div class="field"><label>Buscar fazenda</label><input id="tQ" placeholder="Fazenda, titular, cidade ou código" value="'+esc(st.q)+'"></div>'+
         '<div class="field"><label>Fazenda ('+opts.length+')</label><select id="tCli"><option value="">Escolha a fazenda…</option>'+
-          opts.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===st.cid?' selected':'')+'>'+esc((x.fazenda||x.cliente)+' · '+(x.cliente||'')+(todos&&x.tecnico?' · '+x.tecnico.split(' ')[0]:''))+'</option>';}).join('')+'</select></div>'+
+          opts.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===st.cid?' selected':'')+'>'+esc((x.fazenda||x.cliente)+' · '+(x.cliente||'')+(x.vip==='SIM'?' · VIP':'')+(todos&&x.tecnico?' · '+x.tecnico.split(' ')[0]:''))+'</option>';}).join('')+'</select></div>'+
         '<div class="f3"><div class="field"><label>Data</label><input type="date" id="tData" value="'+esc(st.data)+'"></div>'+
           '<div class="field"><label>Início</label><input type="time" id="tHi" value="'+esc(st.hi)+'" step="300"></div>'+
           '<div class="field"><label>Fim</label><input type="time" id="tHf" value="'+esc(st.hf)+'" step="300"></div></div>'+
-        '<div class="field"><label>Arte do técnico</label><select id="tFundo"><option value="">Escolha…</option>'+FUNDOS.map(function(f){return '<option value="'+f.f+'"'+(f.f===st.fundo?' selected':'')+'>'+esc(f.n)+'</option>';}).join('')+'</select>'+
+        '<div class="field"><label>Quem vai fazer o tá-on (arte do convite)</label><select id="tFundo"><option value="">Escolha…</option>'+FUNDOS.map(function(f){return '<option value="'+f.f+'"'+(f.f===st.fundo?' selected':'')+'>'+esc(f.n)+'</option>';}).join('')+'</select>'+
           (c&&c.tecnico&&!fundoDe(c.tecnico)?'<small class="muted">Ainda não há arte de '+esc(c.tecnico)+' no PPT. Escolha uma acima.</small>':'')+'</div>'+
-        (c?'<div class="bnote">'+ic('check',14)+' Técnico: <b>'+esc(c.tecnico||'—')+'</b>'+(c.municipio?' · '+esc(c.municipio)+(c.estado?'/'+esc(c.estado):''):'')+' · código <b>'+esc(c.id)+'</b></div>':'')+
+        (c?'<div class="bnote">'+ic('check',14)+' Técnico da fazenda: <b>'+esc(c.tecnico||'—')+'</b>'+(st.fundo&&chaveCad(quemFaz(c))!==chaveCad(c.tecnico)?' · convite e mensagens saem em nome de <b>'+esc(nomeSobrenome(quemFaz(c)))+'</b>':'')+(c.municipio?' · '+esc(c.municipio)+(c.estado?'/'+esc(c.estado):''):'')+' · código <b>'+esc(c.id)+'</b></div>'+avisoJanela(c):'')+
       '</div>'+
       '<div class="card"><div class="ch"><h2>2. Imagem do convite</h2></div>'+
         '<canvas id="tCv" width="1080" height="1080" style="width:100%;max-width:440px;display:block;margin:0 auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,32,96,.12)"></canvas>'+
@@ -222,18 +250,19 @@ function render(view){
         '<div class="field"><label>Texto do convite (corpo do e-mail)</label><textarea id="tCorpo" rows="8" style="width:100%">'+esc(corpo(c))+'</textarea></div>'+
         '<ol style="font-size:13px;padding-left:18px;margin:0 0 12px;line-height:1.6"><li>Clique em <b>Abrir no Outlook</b> (o evento abre já preenchido).</li><li>Ligue <b>Reunião do Teams</b>.</li><li>Clique em <b>Copiar imagem</b> aqui e cole (Ctrl+V) no corpo do convite.</li><li>Clique em <b>Enviar</b>.</li></ol>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" id="tOut" target="_blank" rel="noopener">'+ic('ext')+'Abrir no Outlook</a>'+
-        '<button class="btn ghost" id="tReg">'+ic('check')+'Registrar reunião na ficha</button></div>'+
+        '<button class="btn ghost" id="tReg">'+ic('check')+'Marcar reunião</button></div><div class="muted" id="tSit" style="font-size:12.5px;margin-top:10px"></div>'+
       '</div>'+
     '</div>'
     :'<div class="card"><div class="empty"><div class="ic">'+ic('meet')+'</div>Escolha a fazenda para montar o convite.</div></div>');
 
   desenhar();
+  cascata('t',fil,lista,function(){var x=cli();if(x&&!passaCasc(x,fil)){st.cid='';st.ov={};st.corpo=null;st.dMan=false;}render(view);});
   $('tQ').oninput=function(){st.q=this.value;var p=this.selectionStart;render(view);var q=$('tQ');q.focus();try{q.setSelectionRange(p,p);}catch(e){}};
-  $('tCli').onchange=function(){st.cid=this.value;st.ov={};st.corpo=null;var x=cli();st.fundo=x?(fundoDe(x.tecnico)||st.fundo):st.fundo;render(view);};
-  $('tData').onchange=function(){st.data=this.value;delete st.ov.data;st.corpo=null;render(view);};
-  $('tHi').onchange=function(){st.hi=this.value;st.hf=maisMin(this.value,DUR);delete st.ov.horario;st.corpo=null;render(view);};
-  $('tHf').onchange=function(){st.hf=this.value;delete st.ov.horario;st.corpo=null;render(view);};
-  $('tFundo').onchange=function(){st.fundo=this.value;render(view);};
+  $('tCli').onchange=function(){st.cid=this.value;st.ov={};st.corpo=null;st.dMan=false;st.aid='';var x=cli(),a=agendada(x);st.fundo=x?((a&&fundoDe(detalhes(a).quem))||fundoDe(x.tecnico)||st.fundo):st.fundo;render(view);};
+  $('tData').onchange=function(){st.data=this.value;st.dMan=true;delete st.ov.data;st.corpo=null;render(view);};
+  $('tHi').onchange=function(){st.dMan=true;st.hi=this.value;st.hf=maisMin(this.value,DUR);delete st.ov.horario;st.corpo=null;render(view);};
+  $('tHf').onchange=function(){st.dMan=true;st.hf=this.value;delete st.ov.horario;st.corpo=null;render(view);};
+  $('tFundo').onchange=function(){st.fundo=this.value;st.corpo=null;render(view);};
   $('tBaixar').onclick=baixar;$('tCopiar').onclick=copiarImg;$('tShare').onclick=compartilhar;
   if(!c)return;
   $('tMsg').onchange=function(){st.msg=this.value;render(view);};
@@ -243,11 +272,13 @@ function render(view){
   $('tCopTxt').onclick=function(){var v=$('tTxt').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){H.toast('Texto copiado.');}).catch(function(){$('tTxt').select();document.execCommand('copy');H.toast('Texto copiado.');});};
   var out=$('tOut');out.href=linkOutlook(c);
   $('tExtras').oninput=function(){lsSet(extrasKey(),this.value);out.href=linkOutlook(c);};
-  $('tReg').onclick=function(){registrar(this);};
+  out.addEventListener('click',marcar);
+  $('tReg').onclick=marcar;situacao(c);
   view.querySelectorAll('[data-ln]').forEach(function(i){i.oninput=function(){st.ov[i.dataset.ln]=i.value;desenhar();};});
   $('tRest').onclick=function(){st.ov={};render(view);};
   $('tCorpo').oninput=function(){st.corpo=this.value;out.href=linkOutlook(c);};
 }
 
-window.TaOn={render:render,abrir:function(id){st.cid=id||'';st.fundo='';st.ov={};st.corpo=null;}};
+window.TaOn={render:render,msgHoje:msgHoje,abrir:function(id,acaoId){H=window.HubAPI;fil=novoCasc();st.cid=id||'';st.q='';st.aid=acaoId||'';st.ov={};st.corpo=null;st.dMan=false;
+  var c=cli(),a=agendada(c);st.fundo=(a&&fundoDe(detalhes(a).quem))||(c&&fundoDe(c.tecnico))||'';}};
 })();
