@@ -53,6 +53,7 @@ function hydrate(root){(root||document).querySelectorAll('[data-i]').forEach(fun
 var TIPO_INFO={
   'Visita presencial':{cor:'var(--s3)',ic:'pin',curto:'Visita presencial'},
   'Reunião Alta CRIA tá-on':{cor:'var(--s1)',ic:'meet',curto:'Reunião tá-on'},
+  'Reunião de Apresentação do Programa':{cor:'var(--s6)',ic:'users',curto:'Reunião de apresentação'},
   'Relatório individual enviado':{cor:'var(--s2)',ic:'doc',curto:'Relatório enviado'},
   'Questionário respondido':{cor:'var(--s5)',ic:'list',curto:'Questionário'},
   'Outras ações':{cor:'var(--s4)',ic:'dots',curto:'Outras ações'},

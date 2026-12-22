@@ -115,8 +115,10 @@ function abrirContatos(c){
       return '<div class="ctt"><div class="who"><b>'+esc(x.nome||'(sem nome)')+'</b><span>'+esc([x.funcao,fmtTel(x.tel),x.email].filter(Boolean).join(' · '))+'</span></div><div class="bts">'+
         (t?'<a class="btn sm ghost" target="_blank" rel="noopener" href="'+esc(waLink(x.tel))+'">'+ic('chat',15)+'Conversar</a><a class="btn sm gold" target="_blank" rel="noopener" href="'+esc(waLink(x.tel,msgBoasVindas(c)))+'">'+ic('wa',15)+'Boas-vindas</a><a class="btn sm ghost" target="_blank" rel="noopener" href="'+esc(waLink(x.tel,MSG_REGRAS))+'">'+ic('list',15)+'Regras</a>':'<span class="muted" style="font-size:12.5px">sem telefone</span>')+'</div></div>';}).join('')
       :'<div class="empty">Nenhum contato cadastrado. Inclua na aba Dados da ficha.</div>')+
+    NovoCli.contatosHtml(c)+
     '<div class="card" style="margin:14px 0 0;background:#FAFBFE"><h2 style="margin-bottom:8px">Regras do grupo do WhatsApp</h2><div style="white-space:pre-wrap;font-size:13px;color:var(--ink-2)">'+esc(MSG_REGRAS)+'</div>'+
     '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn sm" target="_blank" rel="noopener" href="'+esc(waLink('',MSG_REGRAS))+'">'+ic('wa',15)+'Enviar ao grupo</a><button class="btn sm ghost" data-cp="r">'+ic('copy',15)+'Copiar regras</button><button class="btn sm ghost" data-cp="b">'+ic('copy',15)+'Copiar boas-vindas</button></div></div>');
+  NovoCli.ligaContatos(o,c);
   o.querySelectorAll('[data-cp]').forEach(function(b){b.onclick=function(){copiar(b.dataset.cp==='r'?MSG_REGRAS:msgBoasVindas(c));};});
 }
 // Linha do tempo: ações + data do questionário online (vem sozinha da planilha de controle).
