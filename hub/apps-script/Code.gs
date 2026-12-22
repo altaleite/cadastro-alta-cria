@@ -83,7 +83,7 @@ var SHEETS = {
   Acoes: ['id', 'data', 'clienteId', 'tipo', 'ciclo', 'participantes', 'resumo', 'anexos', 'autorEmail',
     'autorNome', 'criadoEm', 'excluido', 'detalhes'],
   // Uma linha = um card de nota na ficha do cliente. origem: hub | trello | observacao | notas antigas
-  Notas: ['id', 'clienteId', 'data', 'texto', 'autorEmail', 'autorNome', 'origem', 'criadoEm', 'excluido'],
+  Notas: ['id', 'clienteId', 'data', 'texto', 'autorEmail', 'autorNome', 'origem', 'criadoEm', 'excluido', 'anexos'],
   // status: aberto | formulario (link do formulário enviado) | sem_interesse | convertido
   Prospectos: ['id', 'nome', 'fazenda', 'telefone', 'municipio', 'estado', 'regional', 'distrital', 'cpfCnpj',
     'origem', 'tecnico', 'tecnicoEmail', 'status', 'motivo', 'obs', 'statusEm', 'criadoEm', 'criadoPor',
@@ -481,7 +481,7 @@ function appendObj_(name, obj) {
 }
 
 // Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
-var ESQUEMA_VERSAO = '2026-12-21b'; // 21/12: coluna criaId no Integra
+var ESQUEMA_VERSAO = '2026-12-22t'; // 22/12: coluna anexos nas Notas (arquivos do Trello do Integra)
 function garantirEsquema_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
@@ -1436,7 +1436,8 @@ function importTrelloIntegra_(user, req) {
       if (!cid || !(porId[cid] || cria[cid] || linhas.some(function (l) { return l.id === cid; }))) { semCliente++; return null; }
       existentes[n.id] = 1;
       return { id: n.id, clienteId: cid, data: n.data || '', texto: n.texto || '', autorEmail: n.autorEmail || '',
-        autorNome: n.autorNome || '', origem: 'trello', criadoEm: agora, excluido: '' };
+        autorNome: n.autorNome || '', origem: 'trello', criadoEm: agora, excluido: '',
+        anexos: Array.isArray(n.anexos) && n.anexos.length ? JSON.stringify(n.anexos) : '' };
     }).filter(Boolean);
     var atualizar = Object.keys(extra).filter(function (id) { return porId[id]; });
     var resumo = { ok: true, dryRun: !!req.dryRun, clientesNovos: linhas.length, notasRecebidas: notas.length,
