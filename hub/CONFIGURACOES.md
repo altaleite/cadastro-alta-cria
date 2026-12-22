@@ -1,0 +1,30 @@
+# Configurações do servidor do Hub (Apps Script)
+
+Ficam em **Apps Script do Hub → Configurações do projeto (engrenagem) → Propriedades do script**.
+Aqui vão só os nomes e para que servem. Os valores (ids de planilha, chaves) nunca vão ao GitHub:
+a cópia fica nos arquivos privados do projeto.
+
+Desde 22/12/2026 o servidor confere essa lista sozinho: se faltar uma obrigatória, o Hub mostra uma faixa
+amarela no topo dizendo o que não vai funcionar, e a atualização mensal dos dashs
+(leite-dashs `tools/conferir_servidores.py`) não publica. A lista que vale é `CONFIG_HUB_` no `Code.gs`;
+mexeu em uma, mexa na outra.
+
+| Propriedade | Obrigatória | Para que serve | Se faltar |
+|---|---|---|---|
+| `SHEET_ID` | sim | Planilha do Hub (clientes, Integra, ações, notas, prospectos) | O Hub não abre |
+| `FOLDER_ID` | sim | Pasta do Drive com anexos, fotos e documentos | Anexos e documentos falham |
+| `BASE_ALTA_FONTE` | sim | Endereço e chave da base de vendas da Alta, em JSON `{"url": ".../data/hub/<id>.bin", "k": "..."}`. A chave é a de `hub.clientes` no chaves.json | Busca do Novo cliente e aba Novos clientes do Integra ficam sem lista (foi o que aconteceu em 22/12/2026) |
+| `GESTAO_PLANILHA_ID` | sim | Planilha de dados da Gestão do Leite: nomes, e-mails e fotos da Equipe Leite | Pessoas e fotos da equipe não atualizam |
+| `ACESSOS_PLANILHA_ID` | sim | Planilha de Acessos dos Dashs: a coluna `hub` decide quem entra | Ninguém novo entra no Hub |
+| `SECRET` | não (criada sozinha) | Assinatura das sessões | Criada no primeiro uso; trocar derruba todas as sessões |
+| `BACKUP_FOLDER_ID` | não (criada sozinha) | Pasta dos backups diários | Criada no primeiro backup |
+| `BACKUP_ULTIMO`, `AVISADOS`, `ESQUEMA`, `NOTAS_MIGRADAS` | não (controle interno) | Último backup, avisos já mandados, versão das colunas, migração de notas | Refeitas sozinhas |
+
+## Formulário de cadastro (script separado, implantação AKfycbyxo…)
+
+Não usa propriedades: a planilha Cadastros está em `CONFIG.SHEET_ID` dentro de `formulario/apps-script/Code.gs`.
+
+## Como conferir na hora
+
+Abra o endereço do servidor (o de `hub/config.js`) no navegador. A resposta mostra `faltaConfig` (o que falta)
+e `baseAltaArquivo` (o arquivo da base de vendas que o servidor usa). Nenhum valor secreto aparece.

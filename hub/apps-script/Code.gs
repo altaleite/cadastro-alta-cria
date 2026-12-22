@@ -212,7 +212,32 @@ function verificarCadastros() {
 /* ======================= HTTP ======================= */
 
 function doGet() {
-  return json_({ ok: true, app: APP_NAME });
+  // Conferência pública: só os NOMES das configurações que faltam (nunca valores). Usada pelo aviso do Hub e pela
+  // conferência da atualização mensal (leite-dashs tools/conferir_servidores.py).
+  var f = baseAltaFonte_();
+  return json_({ ok: true, app: APP_NAME, faltaConfig: configFaltando_(),
+    baseAltaArquivo: String(f.url || '').split('/').pop().replace(/\.bin.*$/, '') });
+}
+
+/* ===== Configurações do servidor (Script Properties) =====
+ * 22/12/2026: a aba Novos clientes do Integra ficou fora porque faltava BASE_ALTA_FONTE, sem aviso nenhum.
+ * Toda propriedade que o Hub precisa fica listada aqui e em hub/CONFIGURACOES.md. Se faltar uma obrigatória,
+ * o Hub mostra uma faixa amarela dizendo o que não vai funcionar. [nome, para que serve, obrigatória] */
+var CONFIG_HUB_ = [
+  ['SHEET_ID', 'planilha do Hub (clientes, ações, notas)', true],
+  ['FOLDER_ID', 'pasta de anexos e documentos no Drive', true],
+  ['BASE_ALTA_FONTE', 'base de vendas da Alta (busca do Novo cliente e aba Novos clientes do Integra)', true],
+  ['GESTAO_PLANILHA_ID', 'Equipe Leite (nomes, e-mails e fotos da equipe)', true],
+  ['ACESSOS_PLANILHA_ID', 'planilha de Acessos dos Dashs (quem entra no Hub)', true],
+  ['SECRET', 'assinatura das sessões (criada sozinha)', false],
+  ['BACKUP_FOLDER_ID', 'pasta dos backups (criada sozinha no 1º backup)', false]
+];
+function configFaltando_() {
+  var p = PropertiesService.getScriptProperties().getProperties();
+  return CONFIG_HUB_.filter(function (c) {
+    if (!c[2] || p[c[0]]) return false;
+    return !(c[0] === 'BASE_ALTA_FONTE' && BASE_ALTA_FONTE.url && BASE_ALTA_FONTE.k);
+  }).map(function (c) { return { nome: c[0], para: c[1] }; });
 }
 
 function doPost(e) {
@@ -542,7 +567,8 @@ function bootstrap_(user) {
   } catch (e) { quest = {}; }
   var out = { ok: true, user: user, clientes: clientes, acoes: acoes, notas: notas, prospectos: prospectos,
     documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra,
-    pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true) };
+    pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true),
+    faltaConfig: configFaltando_() };
   if (user.todos) {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
   }
@@ -1015,11 +1041,15 @@ function deleteDocumento_(user, id) {
 // preenchida fica nos arquivos do projeto; no GitHub ela vai vazia.
 var BASE_ALTA_FONTE = { url: '', k: '' };
 
-function baseAlta_(user) {
+function baseAltaFonte_() {
   var f = BASE_ALTA_FONTE;
   if (!f.url || !f.k) {
     try { f = JSON.parse(PropertiesService.getScriptProperties().getProperty('BASE_ALTA_FONTE') || '{}'); } catch (e) { f = {}; }
   }
+  return f || {};
+}
+function baseAlta_(user) {
+  var f = baseAltaFonte_();
   if (!f.url || !f.k) return { ok: true, vazia: true };
   return { ok: true, fonte: { url: f.url, k: f.k, aad: 'hub' } };
 }
