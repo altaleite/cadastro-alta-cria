@@ -18,6 +18,7 @@ mexeu em uma, mexa na outra.
 | `ACESSOS_PLANILHA_ID` | sim | Planilha de Acessos dos Dashs: a coluna `hub` decide quem entra | Ninguém novo entra no Hub |
 | `SECRET` | não (criada sozinha) | Assinatura das sessões | Criada no primeiro uso; trocar derruba todas as sessões |
 | `BACKUP_FOLDER_ID` | não (criada sozinha) | Pasta dos backups diários | Criada no primeiro backup |
+| `APROVA_NOVOS` | sim | E-mails de quem aprova ou recusa cliente novo (Ana e Rafael), separados por vírgula | Todos os admins conseguem aprovar |
 | `LEMBRETES_FILA_ID` | não | Planilha da fila de lembretes (criada por `instalarLembretes`) | Os lembretes por e-mail não saem |
 | `QUESTIONARIO_URL` | não | Link do questionário online usado no e-mail de julho (só se mudar o endereço) | Vale o endereço do código |
 | `NOVO_TESTE_PARA` | não | E-mail que recebe os testes do e-mail de cliente novo e pode ligar o envio | No teste, o e-mail completo não sai e a aba Novos avisa |

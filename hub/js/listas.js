@@ -95,7 +95,7 @@ function vNovos(){
         '<div style="position:relative"><div class="search">'+ic('search')+'<input id="nQ'+i+'" autocomplete="off" placeholder="Nome do titular, cidade ou CPF/CNPJ" value="'+esc(f['CPF/CNPJ']||f['Nome de faturamento 1']||'')+'"></div><div class="bsug hidden" id="nS'+i+'"></div></div>'+
         '<div class="muted" id="nI'+i+'" style="font-size:12px;margin-top:6px"></div><div id="nN'+i+'"></div></div>'+
         '<div id="nG'+i+'"></div>'+
-        '<div class="foot"><div class="field"><label>Técnico responsável</label><select id="cT'+i+'">'+tecOpts+'</select></div><button class="btn gold" data-ap="'+i+'">'+ic('check')+'Validar técnico e aprovar</button><button class="btn danger" data-rc="'+i+'">Recusar</button></div><div class="err" id="cE'+i+'"></div></div>';}).join('');
+        '<div class="foot"><div class="field"><label>Técnico responsável</label><select id="cT'+i+'">'+tecOpts+'</select></div>'+(S.session.aprova===false?'<span class="muted" style="font-size:12.5px">Só a Ana e o Rafael aprovam ou recusam.</span>':'<button class="btn gold" data-ap="'+i+'">'+ic('check')+'Validar técnico e aprovar</button><button class="btn danger" data-rc="'+i+'">Recusar</button>')+'</div><div class="err" id="cE'+i+'"></div></div>';}).join('');
   function done(i,msg,cli){D.candidatos.splice(i,1);toast(msg);badge();vNovos();hydrate($('view'));if(cli)NovoCli.aprovado(cli);}
   var liga={};
   L.forEach(function(c,i){

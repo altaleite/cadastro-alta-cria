@@ -236,6 +236,7 @@ var CONFIG_HUB_ = [
   ['BASE_ALTA_FONTE', 'base de vendas da Alta (busca do Novo cliente e aba Novos clientes do Integra)', true],
   ['GESTAO_PLANILHA_ID', 'Equipe Leite (nomes, e-mails e fotos da equipe)', true],
   ['ACESSOS_PLANILHA_ID', 'planilha de Acessos dos Dashs (quem entra no Hub)', true],
+  ['APROVA_NOVOS', 'quem aprova cliente novo: e-mails da Ana e do Rafael, separados por vírgula', true],
   ['SECRET', 'assinatura das sessões (criada sozinha)', false],
   ['BACKUP_FOLDER_ID', 'pasta dos backups (criada sozinha no 1º backup)', false]
 ];
@@ -284,13 +285,13 @@ function doPost(e) {
       case 'clientes_dash': return json_(clientesDash_(user));
       // 21/12/2026: pessoas e fotos vêm da Equipe Leite; acesso ao Hub pela coluna hub da planilha de Acessos.
       case 'save_foto': return json_({ ok: false, error: 'A foto agora é trocada na Equipe Leite (Gestão do Leite).' });
-      case 'aprovar_candidato': return json_(todosOnly_(user) || aprovarCandidato_(user, req));
+      case 'aprovar_candidato': return json_(aprovaOnly_(user) || aprovarCandidato_(user, req));
       // Cliente novo (NovoCliente.gs, 22/12/2026)
       case 'novos_apoio': return json_(todosOnly_(user) || novosApoio_(user));
       case 'salvar_representantes': return json_(todosOnly_(user) || salvarRepresentantes_(user, req.lista));
       case 'config_novos': return json_(todosOnly_(user) || configNovos_(user, req));
       case 'aviso_novo': return json_(todosOnly_(user) || avisoNovo_(user, req));
-      case 'recusar_candidato': return json_(todosOnly_(user) || recusarCandidato_(user, req));
+      case 'recusar_candidato': return json_(aprovaOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(donoOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_({ ok: false, error: 'O acesso ao Hub agora é pela coluna hub da planilha de Acessos dos Dashs.' });
       case 'import_clientes': return json_({ ok: false, error: 'Importação desativada: cliente novo só entra pelo formulário.' });
@@ -323,7 +324,8 @@ function membro_(email) {
         && String(rows[i].ativo).toUpperCase() !== 'NÃO') {
       var perfil = rows[i].perfil === 'admin' ? 'admin' : 'equipe';
       return { email: email, nome: rows[i].nome, perfil: perfil,
-        todos: naLista_(ACESSO_TODOS, email, perfil), dono: naLista_(ACESSO_DONO, email, perfil) };
+        todos: naLista_(ACESSO_TODOS, email, perfil), dono: naLista_(ACESSO_DONO, email, perfil),
+        aprova: naLista_(aprovadores_(), email, perfil) };
     }
   }
   return null;
@@ -418,6 +420,14 @@ function adminOnly_(user) {
 }
 function todosOnly_(user) {
   return user.todos ? null : { ok: false, error: 'Sem permissão para esta tela.' };
+}
+// Só Ana e Rafael aprovam ou recusam cliente novo (Fael, 22/12/2026). E-mails na propriedade APROVA_NOVOS,
+// separados por vírgula. Vazia = todos os admins, para a fila não travar (o Hub avisa que falta preencher).
+function aprovadores_() {
+  return String(PropertiesService.getScriptProperties().getProperty('APROVA_NOVOS') || '').split(/[,;\s]+/).filter(String);
+}
+function aprovaOnly_(user) {
+  return user.aprova ? null : { ok: false, error: 'Só a Ana e o Rafael aprovam ou recusam cliente novo.' };
 }
 function donoOnly_(user) {
   return user.dono ? null : { ok: false, error: 'Sem permissão para esta tela.' };
