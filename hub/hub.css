@@ -544,7 +544,7 @@ body.int .tlogo i{top:calc(100% + 4px)}
 .relh{font-size:14px;margin:16px 0 4px;color:var(--ok)}.relh.warn{color:var(--warn)}
 .relit{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line-2)}
 .relit .who{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}.relit .who>b,.relit .who>span{display:block}.relit .who>span{color:var(--muted);font-size:12.5px}
-.relit .who>span.ruim{color:var(--bad)}.relit .troca{color:var(--warn)}.relit select{flex:0 1 320px;min-width:0}
+.relit .who>span.ruim,.relit b.ruim{color:var(--bad)}.relit .troca{color:var(--warn)}.relit select{flex:0 1 320px;min-width:0}
 .relb{display:inline-flex;gap:6px;justify-content:flex-end}.relf{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px}
 .relta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--navy-50)}
 .relta b,.relta span{display:block}.relta span{color:var(--muted);font-size:12.5px}
