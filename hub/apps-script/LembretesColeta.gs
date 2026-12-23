@@ -149,7 +149,7 @@ function lembMensagem_(et, c, slot) {
       if (sis === 'outro') { B.push(['h', 'Se a fazenda usa DairyComp']); B.push(['p', 'Não é necessário enviar arquivo: nossa equipe faz a coleta diretamente.']); }
     }
   }
-  B.push(['p', 'Se já ' + (q ? 'respondeu' : 'enviou') + ', desconsidere este lembrete. Qualquer dúvida, é só responder a este e-mail' + (c.tecnico ? ' ou falar com ' + c.tecnico + ', responsável técnico da fazenda no programa' : '') + '.']);
+  B.push(['p', (!q && sis === 'dairycomp' ? '' : 'Se já ' + (q ? 'respondeu' : 'enviou') + ', desconsidere este lembrete. ') + 'Qualquer dúvida, é só responder a este e-mail' + (c.tecnico ? ' ou falar com ' + c.tecnico + ', responsável técnico da fazenda no programa' : '') + '.']);
   B.push(['p', 'Muito obrigado pela parceria!']);
   B.push(['p', '**Rafael Azevedo**\nCoordenador e Conselheiro do Programa Alta CRIA']);
   var mais = !q && (sis === 'ideagri' || sis === 'outro');
