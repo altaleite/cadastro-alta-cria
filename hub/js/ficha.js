@@ -78,7 +78,7 @@ function ligarBusca(inp,box,info,pick){
   }).catch(function(e){info.textContent='Não consegui carregar a lista de clientes da Alta ('+(e.message||'erro')+'). A busca mostra só quem já está no Hub.';B={rows:[]};});
 }
 /* ---------- Ficha ---------- */
-var FIELDS=[['fazenda','Fazenda'],['municipio','Município'],['estado','UF'],['regional','Regional'],['entrada','Entrada no programa'],['cpfCnpj','CPF/CNPJ'],['vip','VIP (SIM/NÃO)'],['altaIntegra','AltaIntegra (SIM/NÃO)']];
+var FIELDS=[['fazenda','Fazenda'],['municipio','Município'],['estado','UF'],['entrada','Entrada no programa'],['cpfCnpj','CPF/CNPJ'],['vip','VIP (SIM/NÃO)'],['altaIntegra','AltaIntegra (SIM/NÃO)']];
 var nova={tipo:null,files:[],part:[],outras:[],data:'',resumo:'',pontos:''};
 function soDig(v){return String(v==null?'':v).replace(/\D/g,'');}
 function milhar(v){var d=soDig(v);return d?Number(d).toLocaleString('pt-BR'):'';}
@@ -174,7 +174,7 @@ function openFicha(id,modo){
       '<div class="field"><label>Técnico responsável</label><select id="cTec"'+(podeTec?'':' disabled title="Só admins trocam o técnico"')+'>'+tecOpts+'</select></div>'+
       (adm?'<div class="field"><label>Situação</label><select id="cStatus">'+[['ativo','Ativo'],['candidato','Candidato'],['saida','Saída (deixou o programa)'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(c.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><small class="muted" style="display:block;font-size:11.5px;margin-top:4px">Saída: vai para a aba Inativos. Excluído: some do Hub e do dash.</small></div>':'<div></div>')+
       '</div><div class="field bsrch"><label for="cTit">Titular (faturamento)</label><div style="position:relative"><div class="search">'+ic('search')+'<input id="cTit" data-k="cliente" autocomplete="off" value="'+esc(c.cliente)+'" placeholder="Digite para buscar na lista de clientes da Alta, ou escreva o nome"></div><div class="bsug hidden" id="cTitSug"></div></div><div class="muted" id="cTitInfo" style="font-size:12px;margin-top:6px"></div><div id="cTitNote"></div></div>'+
-      '<div class="kv">'+FIELDS.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]])+'"></div>';}).join('')+
+      '<div class="kv">'+FIELDS.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]])+'"></div>';}).join('')+lugarHtml(distritalDe(c),c.regional)+
       '<div class="field"><label>Vacas em lactação</label><input data-n="vacasLact" inputmode="numeric" value="'+esc(milhar(c.vacasLact))+'"></div>'+
       '<div class="field"><label>Leite/dia (L)</label><input data-n="leiteDia" inputmode="numeric" value="'+esc(milhar(c.leiteDia))+'"></div>'+
       (adm&&c.status==='saida'?'<div class="field"><label>Data de saída</label><input data-k="saidaEm" value="'+esc(c.saidaEm)+'" placeholder="dd/mm/aaaa"></div><div class="field"><label>Motivo da saída</label><input data-k="motivoSaida" value="'+esc(c.motivoSaida)+'"></div>':'')+
@@ -227,13 +227,14 @@ function baixar(btn,fileId){btn.disabled=true;call('get_anexo',{fileId:fileId}).
 function ctRow(x){return '<div class="crow"><input data-cn placeholder="Nome" value="'+esc(x.nome)+'"><input data-cf placeholder="Função (ex.: Proprietário)" value="'+esc(x.funcao)+'"><input data-ct placeholder="Telefone / WhatsApp" inputmode="tel" value="'+esc(x.tel)+'"><input data-ce placeholder="E-mail" type="email" value="'+esc(x.email)+'"><button class="xbtn" type="button" data-crm title="Remover contato" aria-label="Remover contato">'+ic('x',15)+'</button></div>';}
 function ligarDados(c){
   var D=S.data;S._titDados=null;
+  ligarLugar($('fichaBody'));
   document.querySelectorAll('#fichaBody [data-n]').forEach(function(i){i.oninput=function(){var v=milhar(i.value);if(v!==i.value)i.value=v;};});
   // Titular: sugere a lista de clientes da Alta (base de vendas), mas aceita nome digitado.
   ligarBusca($('cTit'),$('cTitSug'),$('cTitInfo'),function(it){
     if(it.base){var r=it.base;$('cTit').value=r.cliente;
       var set=function(k,v){var el=document.querySelector('#fichaBody [data-k="'+k+'"]');if(el&&v&&!el.value.trim())el.value=v;};
       var cpf=document.querySelector('#fichaBody [data-k="cpfCnpj"]');if(cpf&&r.cpfCnpj)cpf.value=fmtDoc(r.cpfCnpj);
-      set('municipio',r.municipio);set('estado',r.estado);set('regional',r.regional);
+      set('municipio',r.municipio);set('estado',r.estado);lugarPoe($('fichaBody'),r.distrital,r.regional);
       S._titDados={distrital:r.distrital,gerReg:r.gerReg,vendedor:r.vendedor,perfil:r.perfil,ultCompra:r.ult,origem:'base de vendas da Alta'};
       $('cTitNote').innerHTML='<div class="bnote">'+ic('check',14)+' Titular ligado à base de vendas'+(r.cpfCnpj?' ('+esc(fmtDoc(r.cpfCnpj))+')':'')+(r.distrital?', distrital '+esc(r.distrital):'')+'. Clique em <b>Salvar dados</b>.</div>';}
     else if(it.hub){$('cTit').value=it.hub.cliente;if(it.hub.id!==c.id)$('cTitNote').innerHTML='<div class="bnote warn">'+ic('alert',14)+' Este titular já está no Hub na fazenda <b>'+esc(it.hub.fazenda||it.hub.cliente)+'</b> (cód. '+esc(it.hub.id)+').</div>';}
@@ -246,6 +247,8 @@ function ligarDados(c){
     if(!$('cTec').disabled){var te=$('cTec').value;o.tecnicoEmail=te;var m=D.equipe.filter(function(e){return e.email===te;})[0];o.tecnico=m?m.nome:'';}
     if($('cStatus'))o.status=$('cStatus').value;
     if(S._titDados)o.dados=S._titDados;
+    var lg=lerLugar($('fichaBody'));if(lg.regional!==undefined)o.regional=lg.regional;
+    if(lg.distrital)o.dados=Object.assign({},o.dados||{},{distrital:lg.distrital});
     if(!o.cliente&&!o.fazenda){$('cErr').textContent='Informe ao menos o titular ou a fazenda.';return;}
     var b=this;b.disabled=true;$('cErr').textContent='';
     call('save_cliente',{cliente:o}).then(function(d){b.disabled=false;
@@ -256,7 +259,6 @@ function ligarDados(c){
 var INT_CAMPOS=[['cliente','Cliente (titular)'],['categoria','Categoria'],['municipio','Município'],['estado','UF'],['contato1','Contato 1'],['cargo1','Função 1'],['tel1','Telefone 1'],
   ['contato2','Contato 2'],['cargo2','Função 2'],['tel2','Telefone 2'],['compraContato','Contato de compras'],['compraTel','Telefone de compras'],['refAlta','Referência Alta'],['refTel','Telefone da referência'],
   ['altaCria','Também no Alta CRIA?'],['advGenetica','Assessoria genética?'],['software','Software'],['monitoramento','Monitoramento']];
-var INT_GESTAO=[['regional','Regional'],['distrital','Distrital']];
 // Técnico do Integra (22/12/2026): escolhido na lista da Equipe, nunca digitado. O servidor acha a pessoa pelo e-mail,
 // então o e-mail vai sempre junto com o nome. Técnico atual fora da lista continua aparecendo, para não se perder ao salvar.
 // S.data.equipe já vem do servidor só com quem está ativo (e sem o campo "ativo").
@@ -311,19 +313,20 @@ function fichaIntegra(c){
         '<div><b style="display:block;margin-bottom:6px">Logo do cliente</b><label class="btn sm ghost">'+ic('upload',15)+'Trocar logo<input type="file" accept="image/*" hidden id="iLogoF"></label> '+(logo?'<button class="btn sm ghost" type="button" id="iLogoX">Tirar logo</button>':'')+'</div></div>'+
       sec('Identificação',INT_SECOES[0][1].map(campo).join('')+ligaCriaHtml(c,x))+
       sec('Localização e carteira',INT_SECOES[1][1].map(campo).join('')+
-        (todos?INT_GESTAO.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-fi="'+f[0]+'" value="'+esc(x[f[0]])+'"></div>';}).join('')+
+        lugarHtml(x.distrital,x.regional)+
+        (todos?
           '<div class="field"><label for="iTec">Técnico</label><select id="iTec">'+opcoesTecnico(x)+'</select></div>'+
           '<div class="field"><label>Situação</label><select data-fi="status">'+[['ativo','Ativo no projeto'],['prospecto','Prospecto'],['sem_interesse','Prospecto sem interesse'],['saida','Saída'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
           (x.status==='saida'||x.status==='sem_interesse'?'<div class="field"><label>Data de saída</label><input data-fi="saidaEm" value="'+esc(x.saidaEm)+'"></div><div class="field"><label>Motivo</label><input data-fi="motivoSaida" value="'+esc(x.motivoSaida)+'"></div>':'')
-        :'<div class="field"><label>Técnico</label><input disabled value="'+esc(x.tecnico)+'"></div><div class="field"><label>Distrital</label><input disabled value="'+esc(x.distrital)+'"></div><div class="field"><label>Regional</label><input disabled value="'+esc(x.regional)+'"></div>'))+
+        :'<div class="field"><label>Técnico</label><input disabled value="'+esc(x.tecnico)+'"></div>'))+
       sec('Rebanho','<div class="field"><label>Vacas em lactação</label><input data-in="vacasLact" inputmode="numeric" value="'+esc(milhar(x.vacasLact))+'"></div><div class="field"><label>Vacas no projeto</label><input data-in="vacasProj" inputmode="numeric" value="'+esc(milhar(x.vacasProj))+'"></div>')+
       sec('Contatos do cadastro',INT_SECOES[2][1].map(campo).join(''))+
       sec('Perfil técnico',INT_SECOES[3][1].map(campo).join(''))+
       '<div class="isec"><h3>Observações</h3><textarea data-fi="obs">'+esc(x.obs)+'</textarea></div>'+
       '<div class="savebar"><button class="btn" id="iSave">'+ic('check')+'Salvar dados</button><button class="btn ghost" type="button" data-ft="pessoas">'+ic('users')+'Ver stakeholders ('+(jsonOu(x.stake,[])||[]).length+')</button><span class="err" id="iErr" style="margin:0"></span></div>'+
       (x.atualizadoEm?'<p class="muted" style="font-size:12px;margin:12px 0 0">Atualizado em '+esc(fmtD(x.atualizadoEm)+' '+String(x.atualizadoEm).slice(11,16))+' por '+esc(x.atualizadoPor)+'</p>':'')+
-      (todos?'':'<p class="muted" style="font-size:12px;margin:6px 0 0">Técnico, distrital, regional e situação: só Rafael e Ana mudam.</p>');
-    hydrate(box);
+      (todos?'':'<p class="muted" style="font-size:12px;margin:6px 0 0">Técnico e situação: só Rafael e Ana mudam.</p>');
+    hydrate(box);ligarLugar(box);
     box.querySelectorAll('[data-ft]').forEach(function(b){b.onclick=function(){S.ftab=b.dataset.ft;openFicha(c.id);};});
     $('iLogoF').onchange=function(){reduzImagem(this.files[0],180,function(u){logo=u;$('iLogo').innerHTML='<img class="ilogo" src="'+u+'" alt="Logo">';});};
     if($('iLogoX'))$('iLogoX').onclick=function(){logo='';$('iLogo').innerHTML='<span class="ilogo vazio">sem logo</span>';};
@@ -333,6 +336,7 @@ function fichaIntegra(c){
       box.querySelectorAll('[data-fi]').forEach(function(i){o[i.dataset.fi]=i.value.trim();});
       box.querySelectorAll('[data-in]').forEach(function(i){o[i.dataset.in]=soDig(i.value);});
       if($('iTec'))Object.assign(o,lerTecnico($('iTec')));
+      Object.assign(o,lerLugar(box));
       if(!o.cliente){$('iErr').textContent='Informe o cliente.';return;}
       var b=this;b.disabled=true;$('iErr').textContent='';
       call('save_integra',{cliente:o}).then(function(r){b.disabled=false;
