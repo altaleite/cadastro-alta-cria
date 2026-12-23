@@ -24,7 +24,8 @@ function abrirRapida(id,btn){
   if(id)rapidaTipos(q,S.data.byId[id],today());else rapidaCliente(q);
 }
 function posRapida(q){
-  var r=q._btn.getBoundingClientRect(),w=q.offsetWidth,h=q.offsetHeight;
+  var z=zTela(),b=q._btn.getBoundingClientRect(),r={left:b.left/z,right:b.right/z,top:b.top/z,bottom:b.bottom/z},w=q.offsetWidth,h=q.offsetHeight;
+  var innerWidth=window.innerWidth/z,innerHeight=window.innerHeight/z;
   var x=Math.min(Math.max(8,r.right-w),innerWidth-w-8),y=r.bottom+6;
   if(r.left<innerWidth/3)x=Math.max(8,Math.min(r.left,innerWidth-w-8));
   if(y+h>innerHeight-8)y=r.top-h-6;

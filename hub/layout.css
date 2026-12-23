@@ -7,7 +7,16 @@
  *   4. a página tem uma rolagem só; o cabeçalho da tabela fica preso embaixo dos filtros;
  *   5. ficha do cliente em janela centrada: trilho do programa à esquerda, conteúdo à direita, Salvar sempre à vista.
  * Alta CRIA = azul-marinho com âmbar. Alta Integra = branco com azul vivo. Tela nova: usar .ph, .toolbar, .card e .kpis. */
-:root{--topo:52px;--barra:50px;--gap:12px;--lado:20px}
+:root{--topo:52px;--barra:50px;--gap:12px;--lado:20px;--z:1}
+
+/* 0. tamanho das letras (Fael, 23/12/2026: "fontes muito grandes"). Em notebook com Windows em 125% ou 150% tudo sai
+ * ampliado na tela; aqui o Hub inteiro volta para um tamanho normal. Igual ao dos dashs e do portal (repo leite-dashs).
+ * Altura em vh precisa dividir por --z; posição calculada em JS usa zTela() (js/base.js). */
+@media (min-width:1001px) and (min-resolution:1.2dppx) and (max-resolution:1.39dppx){:root{--z:.9}}
+@media (min-width:1001px) and (min-resolution:1.4dppx) and (max-resolution:1.9dppx){:root{--z:.8}}
+html{zoom:var(--z)}
+#login{min-height:calc(100vh / var(--z))}
+.ovl .box2{max-height:calc(90vh / var(--z))}.ovl .box2.relbox{height:calc(90vh / var(--z))}
 
 /* 1. topo */
 .tw,header.top .tw,main,footer.bot{max-width:none}
@@ -98,8 +107,8 @@ body.int .ph h1::after{content:"Alta Integra";background:var(--gold);color:#fff}
 .field{margin-bottom:10px;min-width:0}
 .field label{font-size:11.5px;margin-bottom:3px}
 .field small{display:block;font-size:11.5px;line-height:1.35;margin-top:3px}
-input,select{padding:7px 11px}
-.field input:not([type=checkbox]):not([type=file]),.field select{height:35px}
+input,select{padding:6px 10px;font-size:13px}
+.field input:not([type=checkbox]):not([type=file]),.field select{height:32px}
 .bsrch .search input{padding-left:36px}
 
 /* 5. ficha do cliente */
@@ -113,7 +122,7 @@ input,select{padding:7px 11px}
 .fprog{height:30px;width:auto;align-self:flex-start}
 .fquem{display:flex;gap:10px;align-items:flex-start}
 .fquem .av2{width:36px;height:36px;font-size:13px;background:var(--gold);color:var(--navy-900)}
-.fquem h2{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.fquem h2{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .fquem .sub{font-size:12px;line-height:1.35;margin-top:2px;color:#C9D4EC}
 .ftrilho .badges{display:flex;gap:5px;flex-wrap:wrap}
 .ftrilho .badges .pill{border:0;font:700 11.5px/1.5 Lato,system-ui,sans-serif;padding:2px 9px;background:rgba(255,255,255,.14);color:#fff}
@@ -148,7 +157,7 @@ body.int .ftrilho .stats{border-color:var(--line)}
 
 .fconteudo{display:flex;flex-direction:column;min-width:0;min-height:0}
 .fcab{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}
-.fcab h2{font-size:16px;color:var(--navy-900);flex:1}
+.fcab h2{font-size:15px;color:var(--navy-900);flex:1}
 .fcab .x{border:1px solid var(--line);background:#fff;color:var(--ink-2);padding:5px;display:grid;place-items:center}
 .fcab .x:hover{background:var(--line-2)}
 .fbody{flex:1;overflow:auto;padding:12px 16px 16px;scrollbar-width:thin}
@@ -167,7 +176,7 @@ body.int .ftrilho .stats{border-color:var(--line)}
 .ilogo{max-width:112px}
 .fnota{font-size:12.5px;margin:4px 0 0}.fnota .linkbtn{margin:0;padding:0}
 .savebar{position:sticky;bottom:-16px;z-index:4;margin:10px -16px -14px;padding:9px 16px;background:#fff;border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r)}
-.savebar .err{margin:0}.savebar small{margin-left:auto;font-size:11.5px}
+.savebar .err{margin:0}.savebar small{margin-left:auto;font-size:11.5px}.savebar .btn{padding:7px 16px;font-size:13px}
 .chips{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-bottom:10px}
 .chip{padding:7px 10px}
 .fbody textarea{min-height:70px}

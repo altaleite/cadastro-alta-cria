@@ -6,6 +6,8 @@ var API = window.HUB_API_URL;
 var SK = 'altaCriaHub.session';
 var S = {session:null, data:null, prog:'cria', tab:'dia', fil:{q:'',reg:'',dist:'',tec:'',status:'ativo'}, ano:String(new Date().getFullYear()), ftab:'tl', ptab:'graf'};
 var $ = function(id){return document.getElementById(id);};
+/* Escala da tela (--z em layout.css): o mouse e getBoundingClientRect vêm na medida da janela; left/top, na medida da página. */
+function zTela(){return parseFloat(getComputedStyle(document.documentElement).zoom)||1;}
 
 /* ---------- ícones ---------- */
 var IC={
