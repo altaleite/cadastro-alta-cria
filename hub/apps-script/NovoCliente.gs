@@ -15,6 +15,8 @@
  */
 var GUIA_CRIA_URL = 'https://guia-alta-cria.knc8zv22vm.chatgpt.site/';
 // Contatos de distritais e regionais (site da Alta + o que for preenchido à mão). regional só vale para papel Regional.
+// papel Fechada = regional que fechou: regional é a antiga e nome é a regional que ficou com os clientes. A base de vendas
+// continua trazendo a antiga, então o Hub troca ao ler a base e ao aprovar o cadastro (Fael, 23/12/2026: Cajuri → Rio Casca).
 var REP_COLS_ = ['papel', 'nome', 'regional', 'email', 'tel', 'fonte', 'obs', 'atualizadoEm', 'atualizadoPor'];
 
 function repAba_() {
@@ -29,6 +31,23 @@ function repAba_() {
   return sh;
 }
 function representantes_() { repAba_(); return readRows_('Representantes'); }
+// { 'mg cajuri': { de, para, gerReg } }
+function regionaisFechadas_() {
+  var o = {}, reps = representantes_();
+  reps.forEach(function (r) {
+    if (r.papel !== 'Fechada' || !r.nome) return;
+    var resp = reps.filter(function (x) { return x.papel === 'Regional' && nomeChave_(x.regional) === nomeChave_(r.nome); })[0];
+    o[nomeChave_(r.regional)] = { de: r.regional, para: r.nome, gerReg: resp ? String(resp.nome).toUpperCase() : '' };
+  });
+  return o;
+}
+// Cliente novo que chega com regional fechada entra na que ficou com os clientes dela.
+function trocaRegionalFechada_(cli) {
+  var f = regionaisFechadas_()[nomeChave_(cli.regional)];
+  if (!f) return;
+  cli.regional = f.para;
+  var d = jsonObj_(cli.dados); d.gerReg = f.gerReg; cli.dados = JSON.stringify(d);
+}
 function emailOk_(e) { return /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(String(e || '')); }
 
 function cfgNovos_(user) {
@@ -54,6 +73,7 @@ function novosApoio_(user) {
 
 // lista: [{papel, nome, regional, email, tel, fonte, obs}]. Mesma pessoa e regional = atualiza; campo ausente fica como está.
 // antes = nome de quem respondia: troca a pessoa na mesma linha (a regional não fica com dois responsáveis).
+// fechou = regional que ficou com os clientes: a linha deixa de ter responsável e vira papel Fechada.
 function salvarRepresentantes_(user, lista) {
   if (!Array.isArray(lista) || !lista.length) return { ok: false, error: 'Lista vazia.' };
   var ch = function (r) { return [r.papel, nomeChave_(r.nome), nomeChave_(r.regional)].join('|'); };
@@ -67,6 +87,13 @@ function salvarRepresentantes_(user, lista) {
     var por = {}, novos = 0, mudou = 0;
     representantes_().forEach(function (r) { por[ch(r)] = r; });
     lista.forEach(function (x) {
+      if (x.fechou) {
+        var fim = por[ch(x)], vai = Object.keys(por).filter(function (k) { return por[k].papel === 'Regional' && nomeChave_(por[k].regional) === nomeChave_(x.fechou); })[0];
+        if (!fim || !vai || fim === por[vai]) throw new Error('Não achei a regional que fechou ou a que ficou com os clientes: ' + x.regional + ' / ' + x.fechou);
+        delete por[ch(x)];
+        x = { papel: 'Fechada', nome: por[vai].regional, regional: fim.regional, email: '', tel: '', fonte: 'manual', obs: x.obs || '' };
+        por[ch(x)] = fim;
+      }
       var velha = x.antes === undefined ? null : por[ch({ papel: x.papel, nome: x.antes, regional: x.regional })];
       if (x.antes !== undefined && (!velha || (por[ch(x)] && por[ch(x)] !== velha))) throw new Error('Não achei uma linha só para trocar: ' + x.antes + ' ' + (x.regional || ''));
       if (velha) { delete por[ch(velha)]; por[ch(x)] = velha; }

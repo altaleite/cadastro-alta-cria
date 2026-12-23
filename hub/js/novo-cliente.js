@@ -101,7 +101,7 @@ var NovoCli=(function(){
     var el=$('ncTopo');if(!el)return;
     carregaApoio().then(function(ap){
       if(!$('ncTopo'))return;el=$('ncTopo');
-      var cfg=ap.cfg,P=pendentes(cfg),semE=(ap.representantes||[]).filter(function(r){return !r.email;});
+      var cfg=ap.cfg,P=pendentes(cfg),semE=(ap.representantes||[]).filter(function(r){return !r.email&&r.papel!=='Fechada';});
       el.innerHTML='<div class="card"><div class="ch"><h2>E-mail de cliente novo</h2><span class="pill '+(cfg.ligado?'ok':'warn')+'">'+(cfg.ligado?'ligado':'em teste')+'</span></div>'+
         '<p class="muted" style="margin:0 0 10px;font-size:13px">'+(cfg.ligado?'Ao aprovar, técnico, distrital e regional recebem o e-mail na hora.':'Por enquanto o e-mail completo vai só para '+esc(cfg.testePara||'(ninguém: falta configurar)')+'. O técnico recebe o aviso simples de sempre.')+'</p>'+
         (cfg.podeLigar?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn sm ghost" id="ncEx">Mandar um exemplo para mim</button><button class="btn sm'+(cfg.ligado?' ghost':'')+'" id="ncLiga">'+(cfg.ligado?'Voltar para teste':'Ligar o envio de verdade')+'</button></div>':'')+

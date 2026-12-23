@@ -611,6 +611,7 @@ function bootstrap_(user) {
     relatorios: relatoriosHub_(),
     pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true),
     prioFeitas: prioFeitas_(), faltaConfig: configFaltando_() };
+  try { out.regFechadas = regionaisFechadas_(); } catch (e) { out.regFechadas = {}; }
   if (user.todos) {
     try { out.candidatos = candidatos_(); } catch (e) { out.candidatosErro = String(e.message || e); }
   }
@@ -729,6 +730,7 @@ function aprovarCandidato_(user, req) {
       Object.keys(b.dados || {}).forEach(function (k) { if (b.dados[k] !== '' && b.dados[k] != null) dd[k] = String(b.dados[k]); });
       cli.dados = JSON.stringify(dd);
     }
+    try { trocaRegionalFechada_(cli); } catch (e) { log_('erro', 'regional_fechada', String(e)); }
     var cts = [[r['Whats 1'], r['Cargo Whats 1'], r['Número Whats 1']], [r['Whats 2'], r['Cargo Whats 2'], r['Número Whats 2']]]
       .filter(function (x) { return (x[0] && x[0] !== '.') || (x[2] && x[2] !== '.'); })
       .map(function (x) { return { nome: x[0] || '', funcao: x[1] || '', tel: x[2] || '', email: '' }; });

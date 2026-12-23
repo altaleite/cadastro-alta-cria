@@ -156,7 +156,7 @@ function carregarVendasHub(){
       throw new Error('a base de vendas não está ligada no servidor do Hub (BASE_ALTA_FONTE)');}
     var f=Object.assign({},d.fonte,{url:String(d.fonte.url).replace(/\.bin(\?.*)?$/,'-vendas.bin')});
     return abrirBase(f).then(function(t){var r=JSON.parse(t);
-      r.c.forEach(function(x){x._n=nrm(x[0]);x._s=nrm(x[0]+' '+x[3]);});return r;});
+      r.c.forEach(function(x){x._n=nrm(x[0]);x._s=nrm(x[0]+' '+x[3]);var f=regionalFechada(x[2]);if(f)x[2]=f.para;});return r;});
   }).catch(function(e){S.vendasHub=null;throw e;});
   return S.vendasHub;
 }
