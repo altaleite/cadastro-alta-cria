@@ -129,7 +129,7 @@ function agendadas(){return S.data.acoes.filter(function(a){return situacaoAcao(
 Prio.fonte({id:'taon-reuniao',nome:'Reuniões tá-on marcadas',ordem:5,cor:'var(--s1)',ic:'meet',itens:function(){
   var h=today(),o=[];
   agendadas().forEach(function(a){
-    var c=S.data.clientesCria.filter(function(x){return x.id===a.clienteId;})[0];if(!c)return;
+    var c=S.data.clientesCria.filter(function(x){return x.id===a.clienteId;})[0];if(!c||c.status==='excluido')return; // cadastro excluído (ex.: teste)
     var d=detalhes(a),hora=d.hora||'',resp=d.quem&&chaveCad(d.quem)!==chaveCad(c.tecnico)?d.quem:'';
     var base={clienteId:c.id,resp:resp,prazo:a.data};
     if(a.data===h)o.push(Object.assign({},base,{chave:'taon-conf:'+a.id+':'+a.data,titulo:'Confirmar a reunião de hoje'+(hora?', às '+hora:''),detalhe:'',feito:true,feitoRot:'Já confirmei',
