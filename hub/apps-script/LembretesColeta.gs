@@ -165,14 +165,13 @@ function lembTexto_(B) {
 }
 function lembHtml_(B) {
   var f = function (s) { return esc_(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); };
-  return '<div style="background:#F2F5FA;padding:20px 0"><div style="max-width:600px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;font-family:Lato,Arial,sans-serif;font-size:15px;line-height:1.5;color:#24324D">' +
-    '<div style="background:#0F2C66;color:#fff;padding:18px 26px;font-size:18px;font-weight:bold">Programa Alta CRIA</div><div style="padding:20px 26px">' +
+  return molduraEmail_('Programa Alta CRIA',
     B.map(function (b) {
       if (b[0] === 'h') return '<p style="margin:18px 0 6px;font-size:16px;font-weight:bold;color:#0F2C66">' + f(b[1]) + '</p>';
       if (b[0] === 'ol') return '<ol style="margin:0 0 14px;padding-left:22px">' + b[1].map(function (x) { return '<li style="margin:4px 0">' + f(x) + '</li>'; }).join('') + '</ol>';
       if (b[0] === 'link') return '<p style="margin:0 0 10px"><a href="' + esc_(b[2]) + '" style="color:#153D88;font-weight:bold">' + f(b[1]) + '</a></p>';
       return '<p style="margin:0 0 14px">' + f(b[1]) + '</p>';
-    }).join('') + '</div></div></div>';
+    }).join(''));
 }
 
 /* ======================= ROTINA DE HORA EM HORA ======================= */
@@ -233,7 +232,7 @@ function lembAvisa_(et, d0, hoje) {
   if (p.getProperty('LEMBRETES_AVISO') === k) return;
   p.setProperty('LEMBRETES_AVISO', k);
   var para = readRows_('Equipe').filter(function (r) { var m = membro_(r.email); return m && m.dono; }).map(function (r) { return r.email; });
-  if (para.length) MailApp.sendEmail({ to: para.join(','), name: APP_NAME, subject: 'Falta liberar o lembrete: ' + et.nome,
+  if (para.length) enviarEmailCria_({ to: para.join(','), name: APP_NAME, subject: 'Falta liberar o lembrete: ' + et.nome, titulo: 'Falta liberar um lembrete',
     body: 'O lembrete por e-mail "' + et.nome + '" está marcado para ' + lembPeriodo_(d0, d0) + ' e ainda não foi liberado. Sem isso, nada é enviado aos clientes.\n\nConfira o texto e a lista e clique em Liberar, na aba Agenda:\n' + HUB_URL + '#coletas' });
 }
 

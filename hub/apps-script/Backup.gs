@@ -71,9 +71,9 @@ function backupHub() {
     try {
       // ACESSO_DONO fica no Code.gs (preenchido só na cópia publicada). Sem pedir permissão nova ao Google.
       var para = (typeof ACESSO_DONO !== 'undefined' && ACESSO_DONO.length) ? ACESSO_DONO : destinatariosAviso_();
-      if (para.length) MailApp.sendEmail(para.join(','), 'Alta CRIA Hub: o backup de hoje falhou',
+      if (para.length) enviarEmailCria_({ to: para.join(','), subject: 'Alta CRIA Hub: o backup de hoje falhou', titulo: 'O backup de hoje falhou', body:
         'O backup automático do Hub falhou em ' + res.quando + '.\n\nErro: ' + res.erro +
-        '\n\nOs dados do Hub não foram afetados. Se repetir amanhã, peça ao Claude para olhar.');
+        '\n\nOs dados do Hub não foram afetados. Se repetir amanhã, peça ao Claude para olhar.' });
     } catch (e) {}
     throw err;
   }

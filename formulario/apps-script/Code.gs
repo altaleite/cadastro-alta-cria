@@ -2,6 +2,7 @@
 // implantação AKfycbyxo…, a mesma URL do ENDPOINT em index.html). Guardado aqui na faxina da
 // auditoria do bioma (21/12/2026): antes só existia no Apps Script e numa cópia nos arquivos do projeto.
 // No GitHub os e-mails de ALERTAS ficam de exemplo; a versão publicada tem os e-mails reais.
+// Os e-mails usam a moldura com as logos: copie também hub/apps-script/EmailCria.gs para este projeto.
 // Para atualizar: cole no Apps Script e edite a implantação existente (Nova versão), nunca crie outra.
 /**
  * Base Alta CRIA — recebe os cadastros do formulário, grava na planilha
@@ -136,19 +137,21 @@ function enviarAlerta(d) {
     'Envio de dados: ' + (d.envio || '') + '\n\n' +
     'Para aprovar e escolher o técnico, abra a aba Novos do Hub:\n' +
     'https://altaleite.github.io/cadastro-alta-cria/hub/#novos';
-  MailApp.sendEmail(CONFIG.ALERTAS.join(','), assunto, corpo);
+  enviarEmailCria_({ to: CONFIG.ALERTAS.join(','), subject: assunto, titulo: 'Novo cadastro esperando aprovação', body: corpo });
 }
 
 function notificarErro(e, mensagemErro) {
   try {
     var dadosBrutos = e && e.postData ? e.postData.contents : '(sem postData)';
-    MailApp.sendEmail(
-      CONFIG.ALERTAS_ERRO.join(','),
-      'FALHA no cadastro Alta CRIA — dados NÃO foram gravados',
+    enviarEmailCria_({
+      to: CONFIG.ALERTAS_ERRO.join(','),
+      subject: 'FALHA no cadastro Alta CRIA — dados NÃO foram gravados',
+      titulo: 'Falha no cadastro: dados não gravados',
+      body:
       'O formulário de cadastro recebeu uma submissão, mas ela NÃO foi gravada na Base.\n\n' +
       'Erro: ' + mensagemErro + '\n\n' +
       'Dados brutos recebidos (guarde isso para lançar manualmente):\n' + dadosBrutos
-    );
+    });
   } catch (erroNotificacao) {
     // se nem o e-mail de erro sair, não há mais nada a fazer aqui
   }
@@ -164,6 +167,6 @@ function doGet() {
   return ContentService.createTextOutput(
     'Base Alta CRIA — endpoint ativo.\n' +
     'Gravando na planilha: ' + CONFIG.SHEET_ID + '\n' +
-    'Versao do codigo: v5 (aviso so para Rafael e Ana)'
+    'Versao do codigo: v6 (logos nos e-mails)'
   );
 }
