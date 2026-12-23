@@ -25,6 +25,10 @@ O Hub é o lugar onde a equipe cadastra clientes, lança reuniões e envios, ane
 
 Para atualizar, cole o novo `Code.gs` e vá em **Implantar > Gerenciar implantações**. Edite a implantação, escolha **Nova versão** e clique em **Implantar**. A URL continua a mesma.
 
+## Testes automáticos
+
+Cada PR roda sozinho os testes de `testes/`, com Google simulado e dados inventados. Antes de publicar, confira se passaram. Como rodar e o que mudar junto: `testes/README.md`.
+
 ## Aviso de cadastro novo
 
 A cada 10 minutos o Hub confere a aba Base. Quando chega cadastro novo, manda um e-mail aos admins ativos com o link da aba Novos. Quem não deve receber vai em `AVISO_NOVOS_EXCLUIR`, no topo do `Code.gs`.

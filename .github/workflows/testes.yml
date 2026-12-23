@@ -1,0 +1,45 @@
+name: Testes do Hub
+
+# Roda a cada PR e a cada mudança no main. Usa Google simulado e dados inventados:
+# não acessa planilha, não manda e-mail e não precisa de nenhuma senha.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: testes
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # precisa do main para conferir o ?v= dos arquivos que mudaram
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: testes/package-lock.json
+      - run: npm ci
+      - name: Servidor (Apps Script)
+        run: npm run servidor
+        env:
+          BASE_TESTE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+      - name: Instalar o navegador
+        if: ${{ !cancelled() }}
+        run: npx playwright install --with-deps chromium
+      - name: Telas
+        if: ${{ !cancelled() }}
+        run: npm run telas
