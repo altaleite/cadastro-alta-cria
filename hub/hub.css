@@ -466,7 +466,7 @@ table.t{font-size:13px}
 header.top .tw{max-width:1640px}
 @media(min-width:1001px){nav.tabs{flex-wrap:nowrap}}
 @media(min-width:1001px) and (max-width:1620px){.tab>span[data-i]{display:none}.tab{padding:8px 9px}}
-@media(min-width:1001px) and (max-width:1340px){.trow{gap:10px}.tab{padding:8px 7px;font-size:13px}nav.tabs{margin-left:0;gap:0}.prog{margin:0 4px}.prog button{padding:0 10px}}
+@media(min-width:1001px) and (max-width:1340px){.trow{gap:10px}.tab{padding:8px 5px;font-size:13px;gap:4px}.user{gap:8px}.user .portal{padding:10px 12px}nav.tabs{margin-left:0;gap:0}.prog{margin:0 4px}.prog button{padding:0 10px}}
 /* nome de arquivo comprido quebra dentro do cartão */
 .pcard .t>div,.pcard .kv3{min-width:0;overflow-wrap:anywhere}
 /* Ação em 2 toques e "Dados até" (22/12/2026) */
