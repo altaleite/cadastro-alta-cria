@@ -218,13 +218,24 @@ function avisarNovoCliente_(cli, tec, user, linha, sugerido) {
   sheet_('Clientes').getRange(linha, cabecalho_('Clientes').indexOf('dados') + 1).setNumberFormat('@').setValue(cli.dados);
 }
 
+// Distrital mais comum entre os clientes ativos da regional. Só para o exemplo: no cadastro de verdade, vale o escolhido em Novos.
+function distritalDaRegional_(regional) {
+  var k = nomeChave_(regional), n = {};
+  readRows_('Clientes').forEach(function (c) {
+    if (c.status !== 'ativo' || nomeChave_(c.regional) !== k) return;
+    var d = String(jsonObj_(c.dados).distrital || '').trim();
+    if (d) n[d] = (n[d] || 0) + 1;
+  });
+  return Object.keys(n).sort(function (x, y) { return n[y] - n[x]; })[0] || '';
+}
+
 // Aba Novos: manda de novo (faltava e-mail, ou foi aprovado durante o teste). exemplo = cliente inventado, só para quem clicou.
 function avisoNovo_(user, req) {
   if (req.exemplo) {
     var cfg = cfgNovos_(user);
     if (!cfg.podeLigar) return { ok: false, error: 'Só a Ana e o Rafael mandam o exemplo.' };
     var ex = { id: '000', cliente: 'Titular de Exemplo', fazenda: 'Fazenda Exemplo', municipio: 'Uberaba', estado: 'MG', regional: 'MG UBERABA',
-      tecnico: user.nome, tecnicoEmail: user.email, vacasLact: '320', leiteDia: '9600', dados: JSON.stringify({ distrital: 'NOME DO DISTRITAL', gerReg: 'NOME DO REGIONAL', formulario: { 'Envio de dados': 'App Alta CRIA Campo' } }) };
+      tecnico: user.nome, tecnicoEmail: user.email, vacasLact: '320', leiteDia: '9600', dados: JSON.stringify({ distrital: distritalDaRegional_('MG UBERABA'), formulario: { 'Envio de dados': 'App Alta CRIA Campo' } }) };
     var mm = emailNovoCliente_(ex, destinatariosNovo_(ex));
     enviarEmailCria_({ to: cfg.testePara, subject: '[EXEMPLO] ' + mm.assunto, htmlBody: mm.html, name: 'Alta CRIA Leite' });
     return { ok: true, para: cfg.testePara };
