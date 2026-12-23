@@ -20,13 +20,15 @@ function abrirBase(f){
         return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:new TextEncoder().encode(f.aad||'hub')},key,u.slice(12));});})
     .then(function(gz){return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();});
 }
+// Regional que fechou (aba Representantes, papel Fechada): a base de vendas ainda traz a antiga, o Hub mostra a que ficou com os clientes.
+function regionalFechada(reg){return ((S.data&&S.data.regFechadas)||{})[nrm(reg).toLowerCase()]||null;}
 function carregarBase(){
   if(S.base)return S.base;
   S.base=call('base_alta').then(function(d){
     if(!d.ok)throw new Error(d.message||d.error);
     if(d.vazia||!d.fonte){avisoHub('base','A base de vendas da Alta não está ligada no servidor do Hub (propriedade BASE_ALTA_FONTE). A aba Novos clientes do Integra e a busca do Novo cliente ficam sem a lista.');return {rows:[],info:null};}
     return abrirBase(d.fonte).then(function(t){
-      var rows=parseCSV(t),ult='';rows.forEach(function(r){r._n=nrm(r.cliente);r._d=String(r.cpfCnpj||'').replace(/\D/g,'');r.valor=Number(r.valor)||0;if(r.ult>ult)ult=r.ult;});
+      var rows=parseCSV(t),ult='';rows.forEach(function(r){r._n=nrm(r.cliente);r._d=String(r.cpfCnpj||'').replace(/\D/g,'');r.valor=Number(r.valor)||0;if(r.ult>ult)ult=r.ult;var f=regionalFechada(r.regional);if(f){r.regional=f.para;r.gerReg=f.gerReg;}});
       return {rows:rows,info:{ult:ult}};});
   }).catch(function(e){S.base=null;throw e;});
   return S.base;

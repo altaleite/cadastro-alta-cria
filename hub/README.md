@@ -36,7 +36,7 @@ Para ligar, rode a função `instalarAvisos` uma vez no editor do Apps Script e 
 `hub/js/novo-cliente.js` e `hub/apps-script/NovoCliente.gs` (arquivo a mais no projeto do Apps Script, como o `Backup`).
 
 - **Técnico sugerido** (aba Novos): média da distância às 3 fazendas mais próximas da carteira (70%, com 30% da cidade da pessoa na Equipe Leite, quando preenchida) + 1 km por cliente. Só entra quem tem 3 ou mais clientes ativos no CRIA. Vale o técnico escolhido na aprovação. Coordenadas em `municipios-geo.json` (centro de cada município, malha do IBGE).
-- **E-mail** a técnico, distrital e regional ao aprovar. Fica em teste (só para `NOVO_TESTE_PARA`) até essa pessoa ligar na aba Novos. O resultado fica em `dados.avisoNovo` do cliente; contatos na aba `Representantes` da planilha do Hub.
+- **E-mail** a técnico, distrital e regional ao aprovar. Fica em teste (só para `NOVO_TESTE_PARA`) até essa pessoa ligar na aba Novos. O resultado fica em `dados.avisoNovo` do cliente; contatos na aba `Representantes` da planilha do Hub. Regional que fechou fica nessa aba com papel `Fechada`, e o Hub usa a regional que ficou com os clientes.
 - **Ações prioritárias** do cliente novo valem para quem tem `dados.novoCliente` (aprovado a partir desta versão).
 
 ## Busca de clientes no Novo cliente
