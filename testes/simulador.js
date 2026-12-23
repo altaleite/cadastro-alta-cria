@@ -7,9 +7,9 @@ const fs = require('node:fs'), vm = require('node:vm'), crypto = require('node:c
 
 const RAIZ = path.join(__dirname, '..');
 const GS = path.join(RAIZ, 'hub/apps-script');
-const HUB = ['EmailCria', 'Code', 'Agenda', 'NovoCliente', 'LembretesColeta', 'Relatorios', 'Backup'].map(n => path.join(GS, n + '.gs'));
-const ENVIO = ['EmailCria', 'LembretesEnvio'].map(n => path.join(GS, n + '.gs'));
-const FORMULARIO = [path.join(GS, 'EmailCria.gs'), path.join(RAIZ, 'formulario/apps-script/Code.gs')];
+const HUB = ['EmailCria', 'Code', 'Agenda', 'NovoCliente', 'LembretesColeta', 'Relatorios', 'Backup', 'Conferencia'].map(n => path.join(GS, n + '.gs'));
+const ENVIO = ['EmailCria', 'LembretesEnvio', 'Conferencia'].map(n => path.join(GS, n + '.gs'));
+const FORMULARIO = [path.join(GS, 'EmailCria.gs'), path.join(GS, 'Conferencia.gs'), path.join(RAIZ, 'formulario/apps-script/Code.gs')];
 
 const compilados = {};
 const script = f => compilados[f] || (compilados[f] = new vm.Script(fs.readFileSync(f, 'utf8'), { filename: f }));
@@ -83,6 +83,7 @@ class Arquivo {
   getBlob() { return this.blob; }
   setContent(s) { this.blob = blobDe(s, 'application/json', this.nome); }
   setTrashed(v) { this.lixo = v; }
+  getOwner() { return { getEmail: () => 'dono@exemplo.test' }; }
   getParents() { return fila([this.pasta]); }
   makeCopy(nome, pasta) { return this.drive.novo(nome, this.blob, pasta); }
 }

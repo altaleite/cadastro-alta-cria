@@ -23,6 +23,7 @@ mexeu em uma, mexa na outra.
 | `QUESTIONARIO_URL` | não | Link do questionário online usado no e-mail de julho (só se mudar o endereço) | Vale o endereço do código |
 | `NOVO_TESTE_PARA` | não | Reserva: recebe o teste do e-mail de cliente novo quando quem clicou não está em `APROVA_NOVOS` | Sem efeito para Ana e Rafael, que recebem o próprio teste |
 | `NOVO_EMAIL_LIGADO`, `GRUPO_CRIA_LINK` | não (gravadas pela aba Novos) | Envio de verdade ligado; link do grupo do WhatsApp | Envio em teste; convite sem link |
+| `CONFERENCIA_SALVO`, `CONFERENCIA_AVISO` | não (controle interno) | Conferência diária com o GitHub: resumo do código salvo no editor e dia do último aviso | Refeitas sozinhas |
 | `BACKUP_ULTIMO`, `AVISADOS`, `ESQUEMA`, `NOTAS_MIGRADAS` | não (controle interno) | Último backup, avisos já mandados, versão das colunas, migração de notas | Refeitas sozinhas |
 
 ## Formulário de cadastro (script separado, implantação AKfycbyxo…)

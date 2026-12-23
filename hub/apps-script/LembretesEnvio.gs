@@ -6,7 +6,7 @@
  *
  * Ligar (uma vez): escolha a função "ligar" e clique em Executar. O Google pede a autorização.
  * Desligar: rode "desligar".
- * As logos vêm do EmailCria.gs, que também precisa estar neste projeto.
+ * As logos vêm do EmailCria.gs e a conferência com o GitHub do Conferencia.gs; os dois também precisam estar neste projeto.
  * No projeto, o serviço avançado "Gmail API" precisa estar adicionado (appsscript.json em LembretesEnvio.json).
  */
 var FILA_ID = ''; // id da planilha da fila; no GitHub fica vazio
@@ -56,7 +56,9 @@ function enviarFila() {
   } catch (e) { erroGeral = String(e && e.message || e); throw e; }
   finally {
     var st = ss.getSheetByName('Status');
-    st.getRange(2, 1, 2, 2).setNumberFormat('@').setValues([['ultimaRodada', agora_()], ['erro', erroGeral]]);
+    var codigo = '';
+    try { codigo = JSON.stringify(conferencia_()); } catch (e) { codigo = 'erro: ' + e; } // o Hub repassa à conferência com o GitHub
+    st.getRange(2, 1, 3, 2).setNumberFormat('@').setValues([['ultimaRodada', agora_()], ['erro', erroGeral], ['codigo', codigo]]);
     lock.releaseLock();
   }
 }

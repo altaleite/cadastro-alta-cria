@@ -223,7 +223,8 @@ function verificarCadastros() {
 
 /* ======================= HTTP ======================= */
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.conferencia) return conferenciaResposta_(conferenciaHub_()); // Conferencia.gs
   // Conferência pública: só os NOMES das configurações que faltam (nunca valores). Usada pelo aviso do Hub e pela
   // conferência da atualização mensal (leite-dashs tools/conferir_servidores.py).
   var f = baseAltaFonte_();
