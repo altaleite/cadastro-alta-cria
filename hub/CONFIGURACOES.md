@@ -13,7 +13,7 @@ mexeu em uma, mexa na outra.
 |---|---|---|---|
 | `SHEET_ID` | sim | Planilha do Hub (clientes, Integra, ações, notas, prospectos) | O Hub não abre |
 | `FOLDER_ID` | sim | Pasta do Drive com anexos, fotos e documentos | Anexos e documentos falham |
-| `BASE_ALTA_FONTE` | sim | Endereço e chave da base de vendas da Alta, em JSON `{"url": ".../data/hub/<id>.bin", "k": "..."}`. A chave é a de `hub.clientes` no chaves.json | Busca do Novo cliente e aba Novos clientes do Integra ficam sem lista (foi o que aconteceu em 22/12/2026) |
+| `BASE_ALTA_FONTE` | sim | Endereço e chave da base de vendas da Alta, em JSON `{"url": ".../data/hub/<id>.bin", "k": "..."}`. A chave é a de `hub.clientes` no chaves.json. Depois da primeira troca de chaves (23/12/2026) vale antes a linha `base_alta` da aba `servidor` na planilha da Gestão, que o login dos Dashs grava sozinho; esta propriedade fica de reserva | Busca do Novo cliente e aba Novos clientes do Integra ficam sem lista (foi o que aconteceu em 22/12/2026) |
 | `GESTAO_PLANILHA_ID` | sim | Planilha de dados da Gestão do Leite: nomes, e-mails e fotos da Equipe Leite | Pessoas e fotos da equipe não atualizam |
 | `ACESSOS_PLANILHA_ID` | sim | Planilha de Acessos dos Dashs: a coluna `hub` decide quem entra | Ninguém novo entra no Hub |
 | `SECRET` | não (criada sozinha) | Assinatura das sessões | Criada no primeiro uso; trocar derruba todas as sessões |

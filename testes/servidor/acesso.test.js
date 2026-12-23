@@ -2,7 +2,7 @@
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs');
 const { criarHub, b64, ANA, RAFA, PAULA, BIA, EX } = require('../hub-de-teste');
-const { HUB } = require('../simulador');
+const { HUB, Aba } = require('../simulador');
 
 const codigoDe = h => /(\d{6})/.exec(h.emails.at(-1).subject)[1];
 
@@ -58,7 +58,7 @@ test('login pelos Dashs: precisa da sessão válida de lá e de estar na equipe 
   assert.equal(pedir('estranho@exemplo.test').error, 'fora_equipe'); assert.equal(vez, 0);
   assert.equal(pedir(BIA).ok, false);
   h.g.site = () => { throw new Error('fora do ar'); }; assert.equal(pedir(BIA).ok, false);
-  h.g.site = () => ({ ok: true });
+  h.g.site = (u, o) => { assert.ok(!/tk|token|@/.test(u), 'sessão no endereço'); const c = JSON.parse(o.payload); return { ok: o.method === 'post' && c.action === 'verify' && c.token === 'tk' && c.email === BIA }; };
   assert.equal(pedir(BIA, { pexpires: h.g.agora - 1 }).ok, false);
   const r = pedir(BIA); assert.equal(r.ok, true); assert.equal(h.bruto({ action: 'bootstrap', token: r.token }).user.email, BIA);
 });
@@ -131,6 +131,15 @@ test('conferência pública do servidor não mostra valor nenhum', () => {
   for (const v of ['CHAVE-DE-TESTE', 'segredo-de-teste', ANA, 'gestao']) assert.ok(!ver().includes(v), 'vazou: ' + v);
   delete h.props.BASE_ALTA_FONTE;
   assert.deepEqual(JSON.parse(ver()).faltaConfig.map(c => c.nome), ['BASE_ALTA_FONTE']);
+});
+
+test('base de vendas: depois de uma troca de chaves vale a que o login gravou na planilha da Gestão', () => {
+  const h = criarHub(), fonte = () => h.pedir(BIA, 'base_alta').fonte, nova = { url: 'https://altaleite.github.io/leite-dashs/data/hub/nova.bin', k: 'CHAVE-NOVA' };
+  assert.equal(fonte().k, 'CHAVE-DE-TESTE');
+  const aba = new Aba('servidor', [['chave', 'valor', 'atualizado'], ['base_alta', JSON.stringify(nova), '']]); h.g.planilhas.gestao.abas.push(aba);
+  assert.deepEqual([fonte().url, fonte().k], [nova.url, nova.k]);
+  assert.equal(JSON.parse(h.rodar('doGet').texto).baseAltaArquivo, 'nova'); assert.ok(!h.rodar('doGet').texto.includes('CHAVE-NOVA'));
+  aba.linhas[1][1] = '{}'; assert.equal(fonte().k, 'CHAVE-DE-TESTE', 'troca desfeita volta para a propriedade');
 });
 
 test('sincronização da equipe: a coluna hub decide quem entra; nome completo vem da Equipe Leite', () => {
