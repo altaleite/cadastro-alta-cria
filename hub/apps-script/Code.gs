@@ -408,8 +408,9 @@ function entrarPortal_(email, ptoken, pexpires) {
   if (!m) return { ok: false, error: 'fora_equipe' };
   var r;
   try {
-    r = JSON.parse(UrlFetchApp.fetch(LOGIN_DASHS_URL + '?action=verify&email=' + encodeURIComponent(email) +
-      '&token=' + encodeURIComponent(ptoken) + '&expires=' + encodeURIComponent(pexpires), { muteHttpExceptions: true }).getContentText());
+    // POST: a sessão vai no corpo, nunca no endereço (23/12/2026).
+    r = JSON.parse(UrlFetchApp.fetch(LOGIN_DASHS_URL, { method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true,
+      payload: JSON.stringify({ action: 'verify', email: email, token: ptoken, expires: pexpires }) }).getContentText());
   } catch (e) { return { ok: false, error: 'Login dos Dashs fora do ar.' }; }
   if (!r || !r.ok) return { ok: false, error: 'Sessão dos Dashs inválida.' };
   log_(email, 'login', 'pelos Dashs Leite');
@@ -1138,17 +1139,29 @@ function deleteDocumento_(user, id) {
 // Lista de todos os clientes da Alta (vendas de 2025 em diante), usada na busca do
 // "Novo cliente". Sai sozinha na atualização mensal dos dashs (repo leite-dashs,
 // tools/base_clientes_hub.py + gerar.py) como arquivo criptografado em
-// https://altaleite.github.io/leite-dashs/data/hub/<id>.bin. Aqui fica só o endereço
-// e a chave (fixos), entregues apenas a quem fez login. A cópia com a chave
-// preenchida fica nos arquivos do projeto; no GitHub ela vai vazia.
+// https://altaleite.github.io/leite-dashs/data/hub/<id>.bin. Endereço e chave são entregues
+// apenas a quem fez login. Desde 23/12/2026 eles mudam a cada troca de chaves (sempre que alguém
+// sai da equipe): o login dos Dashs grava os de agora na planilha privada da Gestão, aba
+// "servidor", linha "base_alta" (leite-dashs, tools/TrocaChaves.gs). Sem essa linha, vale a
+// propriedade BASE_ALTA_FONTE. No GitHub nunca vai chave.
 var BASE_ALTA_FONTE = { url: '', k: '' };
 
 function baseAltaFonte_() {
-  var f = BASE_ALTA_FONTE;
+  var f = baseAltaTrocada_() || BASE_ALTA_FONTE;
   if (!f.url || !f.k) {
     try { f = JSON.parse(PropertiesService.getScriptProperties().getProperty('BASE_ALTA_FONTE') || '{}'); } catch (e) { f = {}; }
   }
   return f || {};
+}
+function baseAltaTrocada_() {
+  try {
+    var id = PropertiesService.getScriptProperties().getProperty('GESTAO_PLANILHA_ID');
+    var sh = id && SpreadsheetApp.openById(id).getSheetByName('servidor');
+    if (!sh) return null;
+    var l = sh.getDataRange().getValues().filter(function (r) { return r[0] === 'base_alta'; })[0];
+    var f = l ? JSON.parse(l[1]) : null;
+    return f && f.url && f.k ? f : null;
+  } catch (e) { return null; }
 }
 function baseAlta_(user) {
   var f = baseAltaFonte_();
