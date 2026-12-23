@@ -78,7 +78,7 @@ function vClientes(){
 
 /* ---------- Painel ---------- */
 var tipEl=$('tip');
-function tipOn(e,h){tipEl.innerHTML=h;tipEl.classList.remove('hidden');var x=e.clientX+14,y=e.clientY+14;var w=tipEl.offsetWidth,hh=tipEl.offsetHeight;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tipEl.style.left=x+'px';tipEl.style.top=y+'px';}
+function tipOn(e,h){tipEl.innerHTML=h;tipEl.classList.remove('hidden');var z=zTela(),cx=e.clientX/z,cy=e.clientY/z,x=cx+14,y=cy+14;var w=tipEl.offsetWidth,hh=tipEl.offsetHeight;if(x+w>innerWidth/z-8)x=cx-w-14;if(y+hh>innerHeight/z-8)y=cy-hh-14;tipEl.style.left=x+'px';tipEl.style.top=y+'px';}
 function tipOff(){tipEl.classList.add('hidden');}
 function bindTips(root){root.querySelectorAll('[data-tip]').forEach(function(el){el.onmousemove=function(e){tipOn(e,el.dataset.tip);};el.onmouseleave=tipOff;});}
 function vPainel(){
