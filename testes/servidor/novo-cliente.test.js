@@ -65,6 +65,16 @@ test('exemplo do e-mail vai só para quem clicou; link do grupo só aceita convi
   const h = criarHub(); assert.equal(h.pedir(RAFA, 'aviso_novo', { exemplo: true }).para, RAFA); assert.deepEqual(h.emails.map(m => [m.to, m.cc]), [[RAFA, undefined]]);
   assert.equal(h.pedir(ANA, 'config_novos', { grupoLink: 'https://site-estranho.test/x' }).ok, false); assert.equal(h.pedir(ANA, 'config_novos', { grupoLink: 'https://chat.whatsapp.com/ABC123' }).cfg.grupoLink, 'https://chat.whatsapp.com/ABC123');
 });
+test('exemplo do e-mail traz o distrital de verdade da regional, sem texto genérico', () => {
+  const h = criarHub(); for (const [id, d] of [[21, 'DORA DISTRITAL'], [22, 'DINO DISTRITAL'], [23, 'DINO DISTRITAL']]) h.poeCliente(id, 'Fazenda ' + id, { regional: 'MG UBERABA', dados: { distrital: d } });
+  h.pedir(ANA, 'aviso_novo', { exemplo: true }); assert.match(h.emails[0].htmlBody, /Dino Distrital/); assert.doesNotMatch(h.emails[0].htmlBody, /Nome do (Distrital|Regional)|Dora/i);
+});
+test('cadastro que chega pelo formulário não vira cliente enquanto ninguém aprova', () => {
+  const h = criarHub(), n = h.linhas('Clientes').length, f = h.poeFormulario('Fazenda Sem Aval'); h.rodar('verificarCadastros');
+  for (const quem of [ANA, PAULA, BIA]) assert.doesNotMatch(JSON.stringify(h.pedir(quem, 'bootstrap').clientes), /Sem Aval/);
+  for (const quem of [PAULA, BIA]) assert.equal(h.pedir(quem, 'aprovar_candidato', { ...f, tecnicoEmail: BIA, base }).ok, false);
+  assert.equal(h.pedir(BIA, 'save_cliente', { cliente: { fazenda: 'Fazenda Sem Aval' } }).ok, false); assert.equal(h.linhas('Clientes').length, n);
+});
 test('texto digitado no formulário não vira código dentro do e-mail', () => {
   const h = criarHub(); h.poeFormulario('Primeira'); h.rodar('verificarCadastros');
   aprova(h, h.poeFormulario('<img src=x onerror=alert(1)>')); h.poeFormulario('<script>1</script>'); h.rodar('verificarCadastros');
