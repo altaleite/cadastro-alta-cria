@@ -27,9 +27,9 @@ function vDia(){
   var quem=lugar?'Esta seleção':mine?'Você':(ft?'A carteira de '+esc(primeiro(ft)):'O programa');
   var resumo=meus.length?(semContato.length?quem+' tem <b>'+semContato.length+'</b> cliente'+(semContato.length>1?'s':'')+' sem contato há mais de 90 dias.'+(todos||lugar?'':' Que tal começar por eles?'):(todos||lugar?quem+' está com todos os clientes com contato nos últimos 90 dias.':'Todos os seus clientes tiveram contato nos últimos 90 dias. Bom trabalho!')):(temCasc(f)||S.session.todos?'Nenhum cliente ativo nesta seleção.':'Nenhum cliente está ligado a você ainda. Escolha um técnico no filtro para ver a carteira dele.');
   $('view').innerHTML=
-    '<div class="hero"><div class="dia"></div><div class="dia b"></div><small>'+esc(dt)+'</small><h1>'+saud()+', '+esc(primeiro(S.session.nome))+'</h1><p>'+resumo+'</p>'+
-      '<div class="act"><button class="btn gold" id="qNova">'+ic('plus')+'Registrar ação</button><button class="btn ghost" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" id="qCli">'+ic('users')+'Ver clientes</button>'+
-        '</div><div class="act fcasc">'+cascataHtml('d')+'</div></div>'+Prio.quadroHtml(f,mine)+
+    '<div class="ph"><div><h1>'+saud()+', '+esc(primeiro(S.session.nome))+'</h1><p>'+esc(dt)+'. '+resumo+'</p></div>'+
+      '<div class="act"><button class="btn ghost" id="qCli">'+ic('users')+'Ver clientes</button><button class="btn gold" id="qNova">'+ic('plus')+'Registrar ação</button></div></div>'+
+    '<div class="toolbar solta">'+cascataHtml('d')+'</div>'+Prio.quadroHtml(f,mine)+
     '<div class="kpis">'+
       kpi('users','var(--navy)','var(--navy-50)',meus.length,todos?'Clientes':'Meus clientes',lugar?'ativos na seleção':'ativos no programa')+
       kpi('trend','var(--s3)','#E3F4F1',minhas.length,'Ações em '+ano,'nos clientes '+(lugar?'da seleção':todos&&!ft?'do programa':'da carteira'))+
@@ -59,7 +59,7 @@ function vClientes(){
   var D=S.data,f=S.fil;if(!f.tecIni){f.tecIni=1;f.tec=tecInicial();}
   soltaCasc(f);
   var base=D.clientes.filter(function(c){return c.status!=='excluido';}),naSit=function(){return base.filter(function(c){return !f.status||c.status===f.status;});};
-  $('view').innerHTML='<div class="ph"><div><h1>Clientes'+(S.prog==='integra'?' Alta Integra':'')+'</h1><p id="cCount"></p></div><div class="act"><span class="muted" style="font-size:12.5px">'+(S.prog==='integra'?'Ficha, logo e stakeholding do Integra são editados só aqui (o dash Alta Integra mostra o que está no Hub).':'Cliente novo entra só pelo formulário (aba Novos).')+'</span></div></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Clientes</h1><p id="cCount"></p></div><div class="act"><span class="muted" style="font-size:12.5px">'+(S.prog==='integra'?'Ficha, logo e stakeholding do Integra são editados só aqui (o dash Alta Integra mostra o que está no Hub).':'Cliente novo entra só pelo formulário (aba Novos).')+'</span></div></div>'+
     '<div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="fQ" placeholder="Buscar fazenda, titular, cidade ou código" value="'+esc(f.q)+'"></div>'+
     '<select id="fSt" aria-label="Situação">'+(S.prog==='integra'?[['ativo','Ativos'],['saida','Saídas'],['','Todos']]:[['ativo','Ativos'],['candidato','Candidatos'],['saida','Saídas'],['','Todos']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+cascataHtml('f')+'</div><div id="cList"></div></div>';
   function lista(){
@@ -112,8 +112,8 @@ function vPainel(){
   var heat=Object.keys(reunMes).length?'<div style="overflow-x:auto"><table class="heat"><thead><tr><th></th>'+meses.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Total</th></tr></thead><tbody>'+
       Object.keys(reunMes).sort().map(function(t){var tot=reunMes[t].reduce(function(a,b){return a+b;},0);return '<tr><th class="l"><span class="lbf">'+avPessoa(t)+'</span>'+esc(t)+'</th>'+reunMes[t].map(function(n,i){return '<td style="'+heatC(n)+'" data-tip="<b>'+esc(t)+'</b>'+meses[i]+'/'+ano+': '+n+' '+enc[n===1?0:1]+'">'+(n||'')+'</td>';}).join('')+'<td style="background:#fff;color:var(--ink)">'+tot+'</td></tr>';}).join('')+'</tbody></table></div>':'';
   var none=function(msg){return '<div class="empty"><div class="ic">'+ic('chart')+'</div>'+msg+'</div>';};
-  $('view').innerHTML='<div class="ph"><div><h1>Painel '+(integ?'Alta Integra':'Alta CRIA')+'</h1><p>Clientes ativos hoje, movimento e ações de '+ano+(temCasc(pf)?' · '+esc(textoCasc(pf)):' · todos os técnicos')+'</p></div><div class="act">'+'<select id="pAno" style="width:auto">'+Object.keys(anos).sort().reverse().map(function(y){return '<option'+(y===ano?' selected':'')+'>'+y+'</option>';}).join('')+'</select><button class="btn ghost" id="bCsv">'+ic('dl')+'Exportar CSV</button></div></div>'+
-    '<div class="toolbar fcasc">'+cascataHtml('p')+'</div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Painel</h1><p>Clientes ativos hoje, movimento e ações de '+ano+(temCasc(pf)?' · '+esc(textoCasc(pf)):' · todos os técnicos')+'</p></div><div class="act">'+'<select id="pAno" style="width:auto">'+Object.keys(anos).sort().reverse().map(function(y){return '<option'+(y===ano?' selected':'')+'>'+y+'</option>';}).join('')+'</select><button class="btn ghost" id="bCsv">'+ic('dl')+'Exportar CSV</button></div></div>'+
+    '<div class="toolbar solta">'+cascataHtml('p')+'</div>'+
     carteiraHtml(ano,pf)+
     '<h2 class="psec">Ações lançadas em '+ano+'</h2>'+
     '<div class="kpis">'+kpi('trend','var(--navy)','var(--navy-50)',acoes.length,'Ações no ano','todos os tipos')+kpi(integ?'pin':'meet','var(--gold-600)','var(--gold-50)',nReun,Enc,integ?'presenciais':'tá-on')+

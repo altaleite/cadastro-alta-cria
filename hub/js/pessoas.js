@@ -24,7 +24,7 @@ function vPessoas(c){
   carregar.then(function(k){
     var box=$('ppBox');if(!box)return;
     var L=k.lista,fotos=k.fotos;
-    if(integ)c.nStake=L.length;var tb=document.querySelector('.ftabs button[data-ft="pessoas"]');if(tb)tb.textContent=(integ?'Stakeholders (':'Pessoas (')+L.length+')';var ns=$('fNStake');if(ns)ns.textContent=L.length;
+    if(integ)c.nStake=L.length;var tb=document.querySelector('.ftabs button[data-ft="pessoas"] span');if(tb)tb.textContent=(integ?'Stakeholders (':'Pessoas (')+L.length+')';
     function porId(id){return L.filter(function(p){return p.id===id;})[0];}
     function desc(id){var out={},fila=[id];while(fila.length){var a=fila.shift();L.forEach(function(p){if(p.pai===a&&!out[p.id]){out[p.id]=1;fila.push(p.id);}});}return out;}
     function salvar(lista,fotosNovas,msg){
@@ -55,8 +55,8 @@ function vPessoas(c){
     if(!L.length)corpo='<div class="empty"><div class="ic">'+ic('users')+'</div><b>Ninguém mapeado ainda</b><div style="margin:4px 0 12px">Cadastre quem decide, influencia, valida a parte técnica, compra e usa os produtos na fazenda.</div></div>';
     else if(st.view==='org')corpo='<div class="pp-org">'+arvore('',{})+'</div><p class="muted" style="font-size:12px;margin:8px 0 0">Para montar o organograma, edite a pessoa e escolha a quem ela <b>reporta</b>.</p>';
     else{var ord=PAPEIS.map(function(x){return x[0];}).concat(['']),rk={Forte:0,Neutro:1,Fraco:2,'Sem contato':3};
-      corpo=ord.map(function(n){var g=L.filter(function(p){return (papeisDe(p)[0]||'')===n;}).sort(function(a,b){return (rk[a.rel]==null?3:rk[a.rel])-(rk[b.rel]==null?3:rk[b.rel])||String(a.nome).localeCompare(b.nome);});
-        if(!g.length)return '';return '<div class="pp-grp"><h3><i style="background:'+(n?papCor(n):'#cbd5e1')+'"></i>'+(n||'Sem papel definido')+' <span class="muted">'+g.length+'</span></h3><div class="pp-cards">'+g.map(cartao).join('')+'</div></div>';}).join('');}
+      corpo='<div class="pp-grps">'+ord.map(function(n){var g=L.filter(function(p){return (papeisDe(p)[0]||'')===n;}).sort(function(a,b){return (rk[a.rel]==null?3:rk[a.rel])-(rk[b.rel]==null?3:rk[b.rel])||String(a.nome).localeCompare(b.nome);});
+        if(!g.length)return '';return '<div class="pp-grp"><h3><i style="background:'+(n?papCor(n):'#cbd5e1')+'"></i>'+(n||'Sem papel definido')+' <span class="muted">'+g.length+'</span></h3><div class="pp-cards">'+g.map(cartao).join('')+'</div></div>';}).join('')+'</div>';}
     box.innerHTML='<div class="card"><div class="ch"><h2>'+(integ?'Stakeholders':'Pessoas da fazenda')+'</h2><span class="sub">'+L.length+' pessoa'+(L.length===1?'':'s')+'</span><div class="r">'+
         (L.length?'<span class="seg"><button data-v="papel" class="'+(st.view!=='org'?'on':'')+'">Por papel</button><button data-v="org" class="'+(st.view==='org'?'on':'')+'">Organograma</button></span>':'')+
         (imp.length?'<button class="btn sm ghost" id="ppImp" title="Cria cartões a partir dos contatos 1, 2 e de compras da aba Dados">'+ic('users',15)+'Importar '+imp.length+' do cadastro</button>':'')+
@@ -118,7 +118,7 @@ function ligarNova(c){
     document.querySelectorAll('#fichaBody [data-tp]').forEach(function(x){x.classList.toggle('on',x===b);});desenha();};});
   function desenha(){
     var t=nova.tipo,h='',data='<div class="field" style="max-width:240px"><label for="aData">Data</label><input type="date" id="aData" value="'+esc(nova.data||today())+'"></div>';
-    var salvar='<div style="display:flex;gap:10px;margin-top:16px;align-items:center"><button class="btn gold" id="aSave">'+ic('check')+'Salvar</button><span class="err" id="aErr" style="margin:0"></span></div>';
+    var salvar='<div class="savebar"><button class="btn gold" id="aSave">'+ic('check')+'Salvar</button><span class="err" id="aErr" style="margin:0"></span></div>';
     if(t==='Visita presencial')h=data+partHtml()+'<div class="field"><label for="aRes">Resumo da visita</label><textarea id="aRes" placeholder="O que foi visto e conversado">'+esc(nova.resumo)+'</textarea></div><div class="field"><label for="aPts">Principais pontos de atenção</label><textarea id="aPts" placeholder="O que precisa de acompanhamento">'+esc(nova.pontos)+'</textarea></div>'+anexoHtml('Anexar fotos ou relatório')+salvar;
     else if(t==='Reunião Alta CRIA tá-on'||t==='Reunião de Apresentação do Programa')h=data+partHtml()+'<div class="field"><label for="aRes">Principais pontos discutidos</label><textarea id="aRes" placeholder="O que foi apresentado e conversado na reunião">'+esc(nova.resumo)+'</textarea></div>'+anexoHtml('Anexar apresentação ou lista de presença')+salvar;
     else if(t==='Relatório individual enviado')h=data+anexoHtml('Anexar o relatório enviado')+salvar;

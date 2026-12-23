@@ -1,0 +1,196 @@
+/* Padrão de espaço e enquadramento dos Hubs (23/12/2026, Fael: "aproveitar a capacidade da tela do computador").
+ * Medida de referência: notebook com 1280 x 600 px úteis (Windows em 150%); em tela maior tudo estica até a borda.
+ * Regras, iguais em todas as abas dos dois programas:
+ *   1. barra do topo de 52px, sempre fixa: logo do programa, menu, voltar;
+ *   2. título da tela numa linha só, com o nome do programa do lado;
+ *   3. filtros numa linha só (.toolbar), sempre fixos embaixo do topo;
+ *   4. a página tem uma rolagem só; o cabeçalho da tabela fica preso embaixo dos filtros;
+ *   5. ficha do cliente em janela centrada: trilho do programa à esquerda, conteúdo à direita, Salvar sempre à vista.
+ * Alta CRIA = azul-marinho com âmbar. Alta Integra = branco com azul vivo. Tela nova: usar .ph, .toolbar, .card e .kpis. */
+:root{--topo:52px;--barra:50px;--gap:12px;--lado:20px}
+
+/* 1. topo */
+.tw,header.top .tw,main,footer.bot{max-width:none}
+.tw{padding:0 var(--lado)}
+.trow{min-height:var(--topo);gap:14px}
+.tlogo{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:0 10px;flex:none}
+.tlogo img{height:34px;grid-row:1/3}
+.tlogo .sep{grid-row:1/3}
+.tlogo b{font-size:14px;line-height:1.1;align-self:end}
+.tlogo i,body.int .tlogo i{position:static;font-size:10px;line-height:1.2;align-self:start}
+.tlogo i:empty{display:none}
+.tlogo b:has(+ i:empty){grid-row:1/3;align-self:center}
+body.int .tlogo img{height:21px}
+header.top .prog{height:30px;margin:0}
+header.top .prog button{height:24px;line-height:24px;padding:0 11px}
+nav.tabs{margin-left:0}
+.tab{padding:7px 9px}
+.user .av{width:32px;height:32px}
+.user .portal{padding:9px 14px;font-size:13px}
+/* o item aberto do menu tem a cor do programa: âmbar no CRIA, azul cheio no Integra */
+.tab.on{background:rgba(var(--gold-rgb),.16);box-shadow:inset 0 -3px 0 var(--gold)}
+body.int .tab.on{background:var(--gold);color:#fff;box-shadow:none}
+body.int header.top{background:#fff;box-shadow:0 3px 0 var(--gold),0 6px 14px rgba(4,26,58,.06)}
+
+/* 2. página e título */
+main{padding:var(--gap) var(--lado) 32px}
+footer.bot{padding:0 var(--lado) 16px}
+.ph{align-items:center;gap:6px 16px;margin-bottom:10px;min-height:34px;flex-wrap:nowrap}
+.ph>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;min-width:0}
+.ph h1{font-size:20px;line-height:1.3;white-space:nowrap}
+.ph h1::after{content:"Alta CRIA";display:inline-block;margin-left:9px;padding:0 9px;border-radius:99px;font-size:11px;line-height:19px;font-weight:700;vertical-align:3px;letter-spacing:.01em;background:var(--navy-900);color:var(--gold)}
+body.int .ph h1::after{content:"Alta Integra";background:var(--gold);color:#fff}
+.ph p{margin:0;font-size:13px;line-height:1.4}
+.ph .act{flex:none;flex-wrap:nowrap;align-items:center}
+.ph .act>span.muted{white-space:normal;max-width:420px;text-align:right}
+.ph .act .btn{padding:7px 14px;font-size:13px}
+.ph .act select{height:34px}
+
+/* cartões */
+.card{padding:14px 16px;margin-bottom:var(--gap)}
+.ch{margin-bottom:10px;gap:4px 10px}
+.card>h2,.ch h2{font-size:15px}
+.grid{gap:var(--gap)}
+.psec{font-size:17px;margin:16px 0 8px}
+.kpis{gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 9px;padding:11px 14px 9px}
+.kpi .h{grid-column:1/-1;gap:7px;font-size:10.5px}
+.kpi .h .ic{width:20px;height:20px;border-radius:6px}.kpi .h .ic svg{width:13px!important;height:13px!important}
+.kpi .v{margin-top:3px;font-size:23px}
+.kpi .s{margin:0;min-width:0;line-height:1.25}
+.kpi .prog{grid-column:1/-1;margin-top:5px}
+.empty{padding:20px 16px}
+.empty .ic{width:40px;height:40px;border-radius:12px}
+.cards{gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.pcard{padding:12px 14px;gap:6px}
+.pcard .btn.sm{padding:4px 10px;font-size:12px}
+
+/* 3. filtros: uma linha, sempre presos embaixo do topo */
+.toolbar{position:sticky;top:calc(var(--topo) + 3px);z-index:6;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:var(--barra);box-sizing:border-box;padding:7px 16px;margin:0 0 var(--gap);background:#fff}
+.card>.toolbar{margin:-14px -16px 10px;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}
+.card>.ch+.toolbar{margin-top:0;border-top:1px solid var(--line);border-radius:0}
+.toolbar.solta{border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.toolbar .search{flex:1.7 1 200px;min-width:0}
+.toolbar select{flex:1 1 130px;min-width:0;max-width:280px}
+.toolbar input,.toolbar select{height:34px;font-size:13px}
+.toolbar .btn{flex:none}
+.toolbar input[type=checkbox]{height:auto}
+.toolbar:empty{display:none}
+/* Novos clientes do Integra: filtros demais para uma linha; ficam soltos, sem prender */
+.toolbar.larga{position:static;flex-wrap:wrap;align-items:flex-end}
+
+/* 4. tabelas: linha baixa, cabeçalho preso, uma rolagem só */
+.t td{padding:5px 12px}
+.t th{padding:8px 12px}
+.cell{gap:10px}
+.av2{width:30px;height:30px;border-radius:9px;font-size:11.5px}
+.cell b{line-height:1.25}.cell span{font-size:12px;line-height:1.3}
+.prio li{padding:6px 4px;gap:10px}.feed li{padding:6px 0;gap:10px}
+.dot{width:30px;height:30px;border-radius:9px}
+@media(min-width:1001px){
+  .tblw:not([style*="max-height"]){overflow:visible;max-height:none}
+  .tblw:not([style*="max-height"]) .t th{top:calc(var(--topo) + 3px)}
+  main:has(.toolbar:not(.larga)) .tblw:not([style*="max-height"]) .t th{top:calc(var(--topo) + var(--barra) + 2px)}
+  .tblw .t th:first-child{border-top-left-radius:13px}.tblw .t th:last-child{border-top-right-radius:13px}
+}
+
+/* campos */
+.field{margin-bottom:10px;min-width:0}
+.field label{font-size:11.5px;margin-bottom:3px}
+.field small{display:block;font-size:11.5px;line-height:1.35;margin-top:3px}
+input,select{padding:7px 11px}
+.field input:not([type=checkbox]):not([type=file]),.field select{height:35px}
+.bsrch .search input{padding-left:36px}
+
+/* 5. ficha do cliente */
+#ficha{position:fixed;inset:0;z-index:60;background:rgba(10,30,71,.5);display:grid;place-items:center;padding:14px;animation:fd .15s ease}
+@keyframes fd{from{opacity:0}}
+#ficha .panel{display:grid;grid-template-columns:264px minmax(0,1fr);width:min(1320px,100%);height:min(880px,100%);background:var(--bg);border-radius:18px;overflow:hidden;box-shadow:var(--sh-lg)}
+@media(prefers-reduced-motion:reduce){#ficha{animation:none}}
+.ftrilho{display:flex;flex-direction:column;gap:8px;overflow:auto;padding:11px 14px;color:#fff;background:linear-gradient(170deg,var(--navy) 0%,var(--navy-900) 75%);border-top:4px solid var(--gold);scrollbar-width:thin}
+.ftrilho>*{flex:none}
+
+.fprog{height:30px;width:auto;align-self:flex-start}
+.fquem{display:flex;gap:10px;align-items:flex-start}
+.fquem .av2{width:36px;height:36px;font-size:13px;background:var(--gold);color:var(--navy-900)}
+.fquem h2{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.fquem .sub{font-size:12px;line-height:1.35;margin-top:2px;color:#C9D4EC}
+.ftrilho .badges{display:flex;gap:5px;flex-wrap:wrap}
+.ftrilho .badges .pill{border:0;font:700 11.5px/1.5 Lato,system-ui,sans-serif;padding:2px 9px;background:rgba(255,255,255,.14);color:#fff}
+.ftrilho .badges button{cursor:pointer}
+.ftrilho .badges .vip-tg:not(.vip){background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.ftrilho .badges .pill.vip{background:var(--gold);color:var(--navy-900)}
+.ftrilho .act{display:flex;gap:6px}
+.ftrilho .act .btn{padding:7px 10px;font-size:12.5px;gap:4px}
+.ftrilho .act .btn.gold{flex:1}
+.ftrilho .act .btn.ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.ftabs{display:flex;flex-direction:column;gap:2px}
+.ftabs button{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:#DCE4F4;text-align:left;font-weight:700;font-size:13px;padding:5px 10px;border-radius:9px}
+.ftabs button:hover{background:rgba(255,255,255,.1)}
+.ftabs button.on{background:#fff;color:var(--navy-900);box-shadow:inset 4px 0 0 var(--gold)}
+.ftrilho .stats{display:grid;gap:1px;border-top:1px solid rgba(255,255,255,.16);padding-top:7px;font-size:12px}
+.ftrilho .stats div{display:flex;justify-content:space-between;gap:10px}
+.ftrilho .stats span{color:#B9C7E6}.ftrilho .stats b{text-align:right}
+/* Integra: trilho claro, com a logo na cor dela */
+body.int .ftrilho{color:var(--navy-900);background:#fff;border-right:1px solid var(--line)}
+body.int .fprog{height:22px;margin:4px 0 6px}
+body.int .fquem .av2{color:#fff}
+body.int .fquem .sub,body.int .ftrilho .stats span{color:var(--muted)}
+body.int .ftrilho .badges .pill{background:var(--navy-50);color:var(--navy)}
+body.int .ftrilho .act .btn.ghost{background:#fff;border-color:#c9d5ea;color:var(--navy)}
+body.int .ftabs button{color:#3B4A63}
+body.int .ftabs button:hover{background:var(--navy-50)}
+body.int .ftabs button.on{background:var(--gold);color:#fff;box-shadow:none}
+body.int .ftrilho .stats{border-color:var(--line)}
+.ftrilho .badges .pill.bad,body.int .ftrilho .badges .pill.bad{background:var(--bad-50);color:var(--bad)}
+.ftrilho .badges .pill.ok,body.int .ftrilho .badges .pill.ok{background:var(--ok-50);color:var(--ok)}
+.ftrilho .badges .pill.warn,body.int .ftrilho .badges .pill.warn{background:var(--warn-50);color:var(--warn)}
+
+.fconteudo{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fcab{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.fcab h2{font-size:16px;color:var(--navy-900);flex:1}
+.fcab .x{border:1px solid var(--line);background:#fff;color:var(--ink-2);padding:5px;display:grid;place-items:center}
+.fcab .x:hover{background:var(--line-2)}
+.fbody{flex:1;overflow:auto;padding:12px 16px 16px;scrollbar-width:thin}
+.fbody>.card:last-child,.fbody>div:last-child>.card:last-child{margin-bottom:0}
+.fbody .tblw{overflow:auto!important}.fbody .t th{top:0!important}
+.kv{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:0 12px}
+.kv .d2{grid-column:span 2}
+.kv .dt{grid-column:1/-1}
+.kv.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kv.k3>.lin{grid-column-start:1}
+.isec{padding-top:10px;margin-top:4px}
+.isec:first-child{border-top:0;padding-top:0;margin-top:0}
+.isec h3{font-size:11.5px;letter-spacing:.05em;margin-bottom:7px;color:var(--navy)}
+.idlogo{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px}
+.ilogo-row{flex-direction:column;align-items:center;gap:6px}
+.ilogo-row .linkbtn{margin:0;padding:0;font-size:12px}
+.ilogo{max-width:112px}
+.fnota{font-size:12.5px;margin:4px 0 0}.fnota .linkbtn{margin:0;padding:0}
+.savebar{position:sticky;bottom:-16px;z-index:4;margin:10px -16px -14px;padding:9px 16px;background:#fff;border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r)}
+.savebar .err{margin:0}.savebar small{margin-left:auto;font-size:11.5px}
+.chips{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-bottom:10px}
+.chip{padding:7px 10px}
+.fbody textarea{min-height:70px}
+.drop{padding:9px}
+.pp-grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:start}
+.pp-grp{margin-top:6px}.pp-grp h3{margin-bottom:7px}.pp-cards{grid-template-columns:1fr}
+/* registrar ação: data e participantes lado a lado, resumo e pontos de atenção também */
+#novaBox{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#novaBox>*{grid-column:1/-1;min-width:0}#novaBox>.field{grid-column:auto}
+#novaBox:not(:has(#aPts))>.field:has(textarea){grid-column:1/-1}
+.pp-card{padding:10px 12px}
+.tl .box{padding:9px 12px}.tl li{padding-bottom:10px}
+
+/* telas estreitas: tudo empilha e nada fica preso além do topo */
+@media(max-width:1000px){
+  :root{--lado:14px}
+  .trow{padding:8px 0 0}
+  .ph{flex-wrap:wrap}.ph h1{white-space:normal}.ph .act{flex-wrap:wrap}
+  .toolbar{position:static;flex-wrap:wrap}.toolbar .search{flex-basis:100%}.toolbar select{max-width:none}
+}
+@media(max-width:820px){
+  #ficha{padding:0}
+  #ficha .panel{display:block;overflow:auto;border-radius:0}
+  .ftrilho{overflow:visible}.ftabs{flex-direction:row;flex-wrap:wrap}
+  .fconteudo{display:block}.fbody{overflow:visible}
+  #novaBox{display:block}.kv.k3{grid-template-columns:1fr}.kv .d2{grid-column:1/-1}.idlogo{grid-template-columns:1fr}
+}

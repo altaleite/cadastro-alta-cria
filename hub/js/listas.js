@@ -55,7 +55,7 @@ function fmtTam(n){n=Number(n)||0;return n>1048576?(n/1048576).toFixed(1).replac
 function vDocumentos(){
   var D=S.data,pode=!!S.session.todos;
   var L=D.documentos.slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));});
-  $('view').innerHTML='<div class="ph"><div><h1>Documentos</h1><p>Arquivos do programa para baixar: planilha de coleta, consulta SQL do Ideagri, apresentação e outros.</p></div></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Documentos</h1><p>'+(S.prog==='integra'?'Arquivos da equipe para baixar.':'Arquivos do programa para baixar: planilha de coleta, consulta SQL do Ideagri, apresentação e outros.')+'</p></div></div>'+
     (pode?'<div class="card"><div class="ch"><h2>Adicionar documento</h2></div><div class="f2"><div class="field"><label for="dNome">Nome</label><input id="dNome" placeholder="Ex.: Planilha de coleta de dados"></div><div class="field"><label for="dDesc">Descrição (opcional)</label><input id="dDesc" placeholder="Para que serve"></div></div>'+
       '<label class="drop">'+ic('upload')+'<div><b>Escolher arquivo</b></div><div style="font-size:12.5px" id="dArq">até 20 MB</div><input type="file" id="dFile"></label>'+
       '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn gold" id="dSave">'+ic('check')+'Enviar documento</button><span class="err" id="dErr" style="margin:0"></span></div></div>':'')+

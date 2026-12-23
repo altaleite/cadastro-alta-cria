@@ -133,22 +133,25 @@ function openFicha(id,modo){
   var D=S.data, c=D.byId[id];
   if(!c){toast('Cliente não encontrado na sua lista do Hub.','alert');return;}
   if(modo==='nova'){S.ftab='nova';nova={tipo:null,files:[],part:[],outras:[],data:'',resumo:'',pontos:''};}
-  else if(!S._fid||S._fid!==id){S.ftab=c.prog==='integra'?'dados':'tl';nova={tipo:null,files:[],part:[],outras:[],data:'',resumo:'',pontos:''};}
+  else if(!S._fid||S._fid!==id){S.ftab='dados';nova={tipo:null,files:[],part:[],outras:[],data:'',resumo:'',pontos:''};}
   S._fid=id;
   var tl=itensTl(c), notas=D.notasPor[id]||[];
   if(c.prog==='integra'){var kc=intCache(c.id);if(kc)c.nStake=(jsonOu(kc.x.stake,[])||[]).length;}
   var vac=Number(soDig(c.vacasLact)),lei=Number(soDig(c.leiteDia));
   var adm=S.session.perfil==='admin';
-  var hero='<div class="fhero"><div class="top"><div class="av2">'+esc(ini(c.fazenda||c.cliente))+'</div>'+
-    '<div><h2>'+esc(c.fazenda||c.cliente)+'</h2><div class="sub">'+esc([subCli(c),'cód. '+c.id].filter(Boolean).join(' · '))+'</div>'+
-    '<div class="badges">'+statusPill(c)+(c.prog==='integra'?'<span class="pill">Alta Integra</span>':'<button class="pill vip-tg'+(c.vip==='SIM'?' vip':'')+'" id="fVip" title="'+(c.vip==='SIM'?'Tirar o VIP':'Marcar como VIP')+'">'+(c.vip==='SIM'?'★ VIP':'☆ Marcar VIP')+'</button>')+((D.par||{})[c.id]?'<button class="pill" id="fPar" title="Abrir a ficha deste cliente no outro programa">'+(c.prog==='integra'?'Também no Alta CRIA ↗':'Também no Alta Integra ↗')+'</button>':(c.altaIntegra==='SIM'?'<span class="pill">AltaIntegra</span>':''))+(c.tecnico?'<span class="pill">'+esc(c.tecnico)+'</span>':'')+'</div></div>'+
-    '<button class="x" id="fClose" aria-label="Fechar">'+ic('x')+'</button></div>'+
-    '<div class="stats"><div><b>'+nfmt(vac)+'</b><span>vacas em lactação</span></div>'+(c.prog==='integra'?'<div><b>'+nfmt(Number(soDig(c.vacasProj)))+'</b><span>vacas no projeto</span></div><div><b id="fNStake">'+(c.nStake||0)+'</b><span>pessoas no stakeholding</span></div>':'<div><b>'+nfmt(lei)+'</b><span>litros/dia</span></div><div><b>'+(vac&&lei?(lei/vac).toFixed(1).replace('.',','):'—')+'</b><span>L/vaca/dia</span></div>')+'<div><b>'+(nAno(c,S.ano))+'</b><span>ações em '+S.ano+'</span></div><div><b>'+esc(rel(ultima(c)))+'</b><span>último registro</span></div></div>'+
-    '<div class="act"><button class="btn gold" data-ft="nova">'+ic('plus')+'Registrar ação</button><button class="btn ghost" id="fWa" title="Contatos da fazenda, boas-vindas e regras do grupo">'+ic('wa')+'WhatsApp</button></div></div>';
-  var nPes=c.prog==='integra'?(c.nStake||0):contatosDe(c).filter(function(x){return x.nome;}).length;
-  var abas=c.prog==='integra'?[['dados','Dados do cliente'],['pessoas','Stakeholders ('+nPes+')'],['tl','Linha do tempo ('+tl.length+')'],['nova','Registrar ação'],['notas','Notas ('+notas.length+')']]
-    :[['tl','Linha do tempo ('+tl.length+')'],['nova','Registrar ação'],['dados','Dados'],['pessoas','Pessoas ('+nPes+')'],['coletas','Coletas'],['rel','Relatórios ('+relDoCliente(c.id).length+')'],['notas','Notas ('+notas.length+')']];
-  var tabs='<div class="ftabs">'+abas.map(function(t){return '<button data-ft="'+t[0]+'" class="'+(S.ftab===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div>';
+  // Ficha em janela centrada (23/12/2026): trilho à esquerda com quem é o cliente, os números e o menu; à direita o conteúdo.
+  // Mesma ordem de menu e mesma aba de entrada nos dois programas; a logo e a cor dizem em qual deles a pessoa está.
+  var integ=c.prog==='integra',num=function(v,r,id){return '<div><span>'+r+'</span><b'+(id?' id="'+id+'"':'')+'>'+v+'</b></div>';};
+  var nPes=integ?(c.nStake||0):contatosDe(c).filter(function(x){return x.nome;}).length;
+  var abas=[['dados','doc','Dados do cliente'],['pessoas','users',(integ?'Stakeholders (':'Pessoas (')+nPes+')'],['tl','clock','Linha do tempo ('+tl.length+')']]
+    .concat(integ?[]:[['coletas','cal','Coletas'],['rel','chart','Relatórios ('+relDoCliente(c.id).length+')']],[['notas','note','Notas ('+notas.length+')']]);
+  var trilho='<aside class="ftrilho"><img class="fprog" src="assets/'+(integ?'alta-integra.png" alt="Alta Integra"':'alta-cria.png" alt="Alta CRIA"')+'>'+
+    '<div class="fquem"><div class="av2">'+esc(ini(c.fazenda||c.cliente))+'</div><div><h2>'+esc(c.fazenda||c.cliente)+'</h2><div class="sub">'+esc([subCli(c),'cód. '+c.id].filter(Boolean).join(' · '))+'</div></div></div>'+
+    '<div class="badges">'+statusPill(c)+(integ?'':'<button class="pill vip-tg'+(c.vip==='SIM'?' vip':'')+'" id="fVip" title="'+(c.vip==='SIM'?'Tirar o VIP':'Marcar como VIP')+'">'+(c.vip==='SIM'?'★ VIP':'☆ Marcar VIP')+'</button>')+((D.par||{})[c.id]?'<button class="pill" id="fPar" title="Abrir a ficha deste cliente no outro programa">'+(integ?'Também no Alta CRIA ↗':'Também no Alta Integra ↗')+'</button>':(c.altaIntegra==='SIM'?'<span class="pill">AltaIntegra</span>':''))+'</div>'+
+    '<div class="act"><button class="btn gold'+(S.ftab==='nova'?' on':'')+'" data-ft="nova">'+ic('plus',16)+'Registrar ação</button><button class="btn ghost" id="fWa" title="Contatos da fazenda, boas-vindas e regras do grupo">'+ic('wa',16)+'WhatsApp</button></div>'+
+    '<nav class="ftabs" aria-label="Partes da ficha">'+abas.map(function(t){return '<button data-ft="'+t[0]+'" class="'+(S.ftab===t[0]?'on':'')+'">'+ic(t[1],16)+'<span>'+t[2]+'</span></button>';}).join('')+'</nav>'+
+    '<div class="stats">'+num(c.tecnico?esc(nomeSobrenome(c.tecnico)):'—','Técnico')+num(nfmt(vac),'Vacas em lactação')+(integ?num(nfmt(Number(soDig(c.vacasProj))),'Vacas no projeto'):num(nfmt(lei),'Litros/dia')+num(vac&&lei?(lei/vac).toFixed(1).replace('.',','):'—','L/vaca/dia'))+num(nAno(c,S.ano),'Ações em '+S.ano)+num(esc(rel(ultima(c))),'Último registro')+'</div></aside>';
+  var titulo=S.ftab==='nova'?'Registrar ação':abas.filter(function(t){return t[0]===S.ftab;}).map(function(t){return t[2];})[0]||'';
   var body='';
   if(S.ftab==='tl'){
     body=tl.length?'<ul class="tl">'+tl.map(function(a){var at=jsonOu(a.anexos,[]),det=detalhes(a),pt=partTexto(a.participantes);
@@ -170,23 +173,26 @@ function openFicha(id,modo){
     var podeTec=S.session.todos||adm;
     var tecOpts='<option value="">—</option>'+D.equipe.map(function(e){return '<option value="'+esc(e.email)+'"'+(String(c.tecnicoEmail).toLowerCase()===String(e.email).toLowerCase()?' selected':'')+'>'+esc(e.nome)+'</option>';}).join('');
     var cts=contatosDe(c);if(!cts.length)cts=[{nome:'',funcao:'',tel:'',email:''}];
-    body='<div class="card"><div class="kv">'+
-      '<div class="field"><label>Técnico responsável</label><select id="cTec"'+(podeTec?'':' disabled title="Só admins trocam o técnico"')+'>'+tecOpts+'</select></div>'+
-      (adm?'<div class="field"><label>Situação</label><select id="cStatus">'+[['ativo','Ativo'],['candidato','Candidato'],['saida','Saída (deixou o programa)'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(c.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><small class="muted" style="display:block;font-size:11.5px;margin-top:4px">Saída: vai para a aba Inativos. Excluído: some do Hub e do dash.</small></div>':'<div></div>')+
-      '</div><div class="field bsrch"><label for="cTit">Titular (faturamento)</label><div style="position:relative"><div class="search">'+ic('search')+'<input id="cTit" data-k="cliente" autocomplete="off" value="'+esc(c.cliente)+'" placeholder="Digite para buscar na lista de clientes da Alta, ou escreva o nome"></div><div class="bsug hidden" id="cTitSug"></div></div><div class="muted" id="cTitInfo" style="font-size:12px;margin-top:6px"></div><div id="cTitNote"></div></div>'+
-      '<div class="kv">'+FIELDS.map(function(f){return '<div class="field"><label>'+f[1]+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]])+'"></div>';}).join('')+lugarHtml(distritalDe(c),c.regional)+
-      '<div class="field"><label>Vacas em lactação</label><input data-n="vacasLact" inputmode="numeric" value="'+esc(milhar(c.vacasLact))+'"></div>'+
-      '<div class="field"><label>Leite/dia (L)</label><input data-n="leiteDia" inputmode="numeric" value="'+esc(milhar(c.leiteDia))+'"></div>'+
-      (adm&&c.status==='saida'?'<div class="field"><label>Data de saída</label><input data-k="saidaEm" value="'+esc(c.saidaEm)+'" placeholder="dd/mm/aaaa"></div><div class="field"><label>Motivo da saída</label><input data-k="motivoSaida" value="'+esc(c.motivoSaida)+'"></div>':'')+
-      '</div><div class="qinfo" style="margin:4px 0 0;font-size:13px">'+ic('users',15)+' Contatos e pessoas da fazenda (papel, relação, telefone, e-mail) ficam na aba <button class="linkbtn" type="button" data-ft="pessoas" style="padding:0;margin:0">Pessoas</button>. São eles que aparecem no botão WhatsApp e no convite tá-on.</div>'+
-      '<div style="display:flex;gap:10px;align-items:center;margin-top:16px"><button class="btn" id="cSave">'+ic('check')+'Salvar dados</button><span class="err" id="cErr" style="margin:0"></span></div>'+
-      (c.atualizadoEm?'<p class="muted" style="font-size:12px;margin:12px 0 0">Atualizado em '+esc(fmtD(c.atualizadoEm)+' '+String(c.atualizadoEm).slice(11,16))+' por '+esc(c.atualizadoPor)+'</p>':'')+'</div>';
+    var fld=function(k){var f=FIELDS.filter(function(x){return x[0]===k;})[0];return '<div class="field"><label>'+f[1]+'</label><input data-k="'+k+'" value="'+esc(c[k])+'"></div>';};
+    var sec=function(t,html){return '<div class="isec"><h3>'+t+'</h3><div class="kv">'+html+'</div></div>';};
+    body='<div class="card">'+
+      sec('Identificação','<div class="field bsrch d2"><label for="cTit">Titular (faturamento)</label><div style="position:relative"><div class="search">'+ic('search')+'<input id="cTit" data-k="cliente" autocomplete="off" value="'+esc(c.cliente)+'" placeholder="Digite para buscar na lista de clientes da Alta, ou escreva o nome"></div><div class="bsug hidden" id="cTitSug"></div></div><small class="muted" id="cTitInfo"></small><div id="cTitNote"></div></div>'+fld('fazenda')+fld('cpfCnpj'))+
+      sec('Localização e carteira',fld('municipio')+fld('estado')+lugarHtml(distritalDe(c),c.regional)+
+        '<div class="field"><label>Técnico responsável</label><select id="cTec"'+(podeTec?'':' disabled title="Só admins trocam o técnico"')+'>'+tecOpts+'</select></div>'+
+        (adm?'<div class="field"><label>Situação</label><select id="cStatus" title="Saída: vai para a aba Inativos. Excluído: some do Hub e do dash.">'+[['ativo','Ativo'],['candidato','Candidato'],['saida','Saída (deixou o programa)'],['excluido','Excluído (cadastro errado)']].map(function(o){return '<option value="'+o[0]+'"'+(c.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><small class="muted">Saída vai para Inativos. Excluído some do Hub e do dash.</small></div>':'')+
+        (adm&&c.status==='saida'?'<div class="field"><label>Data de saída</label><input data-k="saidaEm" value="'+esc(c.saidaEm)+'" placeholder="dd/mm/aaaa"></div><div class="field"><label>Motivo da saída</label><input data-k="motivoSaida" value="'+esc(c.motivoSaida)+'"></div>':''))+
+      sec('Rebanho','<div class="field"><label>Vacas em lactação</label><input data-n="vacasLact" inputmode="numeric" value="'+esc(milhar(c.vacasLact))+'"></div>'+
+        '<div class="field"><label>Leite/dia (L)</label><input data-n="leiteDia" inputmode="numeric" value="'+esc(milhar(c.leiteDia))+'"></div>')+
+      sec('Programa',fld('entrada')+fld('vip')+fld('altaIntegra'))+
+      '<p class="muted fnota">Contatos e pessoas da fazenda ficam em <button class="linkbtn" type="button" data-ft="pessoas">Pessoas</button>: são eles que aparecem no botão WhatsApp e no convite tá-on.</p>'+
+      '<div class="savebar"><button class="btn" id="cSave">'+ic('check')+'Salvar dados</button><span class="err" id="cErr"></span>'+
+      (c.atualizadoEm?'<small class="muted">Atualizado em '+esc(fmtD(c.atualizadoEm)+' '+String(c.atualizadoEm).slice(11,16))+' por '+esc(c.atualizadoPor)+'</small>':'')+'</div></div>';
   } else if(S.ftab==='coletas'){
     body=fichaColetasHtml(c);
   } else if(S.ftab==='rel'){
     body=fichaRelatoriosHtml(c);
   } else if(S.ftab==='notas'){
-    body='<div class="card"><h2 style="margin-bottom:4px">Nova nota</h2><p class="muted" style="margin:0 0 10px">Cada nota vira um card, com data e quem escreveu.</p><textarea id="nTxt" placeholder="Escreva a nota"></textarea>'+
+    body='<div class="card"><div class="ch"><h2>Nova nota</h2><span class="sub">cada nota vira um card, com data e quem escreveu</span></div><textarea id="nTxt" placeholder="Escreva a nota"></textarea>'+
       '<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn" id="nSave">'+ic('check')+'Salvar nota</button><span class="err" id="nErr" style="margin:0"></span></div></div>'+
       (notas.length?notas.map(function(n){var o=n.origem||'hub',tg={trello:'Trello',observacao:'Observação do cadastro','notas antigas':'Notas antigas'}[o];
         return '<div class="ncard"><div class="m">'+ic('note',14)+'<b style="color:var(--ink)">'+fmtD(n.data)+'</b>'+(n.autorNome?' · '+esc(n.autorNome):'')+(tg?' <span class="tag '+(o==='trello'?'trello':o==='observacao'?'observacao':'antigas')+'">'+tg+'</span>':'')+(outroProg(c,n.clienteId)?' <span class="pill">nota do '+outroProg(c,n.clienteId)+'</span>':'')+'</div><div class="x">'+esc(n.texto)+'</div>'+
@@ -194,7 +200,7 @@ function openFicha(id,modo){
           ((n.autorEmail===S.session.email||adm||S.session.todos)?'<button class="del" title="Apagar nota" aria-label="Apagar nota" data-dn="'+esc(n.id)+'">'+ic('trash',15)+'</button>':'')+'</div>';}).join('')
         :'<div class="empty"><div class="ic">'+ic('note')+'</div>Nenhuma nota ainda.</div>');
   }
-  $('fichaBody').innerHTML=hero+'<div class="fbody">'+Prio.fichaHtml(c)+tabs+body+'</div>';
+  $('fichaBody').innerHTML=trilho+'<section class="fconteudo"><header class="fcab"><h2>'+titulo+'</h2><button class="x" id="fClose" aria-label="Fechar">'+ic('x')+'</button></header><div class="fbody">'+Prio.fichaHtml(c)+body+'</div></section>';S._sujo=false;
   $('ficha').classList.remove('hidden');document.body.style.overflow='hidden';
   $('fClose').onclick=closeFicha;
   Prio.ligar($('fichaBody'),function(){openFicha(c.id);render();});
@@ -291,9 +297,9 @@ var INT_SECOES=[
 function ligaCriaHtml(c,x){var D=S.data,auto=(D.paresAuto||{})[c.id]||'',v=String(x.criaId||''),cria=(D.clientesCria||[]).filter(function(k){return k.status!=='excluido';})
     .sort(function(a,b){return String(a.cliente).localeCompare(String(b.cliente));});
   var nome=function(k){return k?(k.cliente+(k.fazenda?' · '+k.fazenda:'')+' (cód. '+k.id+')'):'';},ak=cria.filter(function(k){return k.id===auto;})[0];
-  return '<div class="field" style="grid-column:1/-1"><label>Mesmo cliente no Alta CRIA</label><select data-fi="criaId"><option value=""'+(v?'':' selected')+'>Automático'+(ak?': '+esc(nome(ak)):' (não achei pelo CPF/CNPJ nem pelo titular)')+'</option>'+
+  return '<div class="field dt"><label>Mesmo cliente no Alta CRIA</label><select data-fi="criaId"><option value=""'+(v?'':' selected')+'>Automático'+(ak?': '+esc(nome(ak)):' (não achei pelo CPF/CNPJ nem pelo titular)')+'</option>'+
     '<option value="NAO"'+(v==='NAO'?' selected':'')+'>Não é cliente do Alta CRIA</option>'+cria.map(function(k){return '<option value="'+esc(k.id)+'"'+(v===k.id?' selected':'')+'>'+esc(nome(k))+'</option>';}).join('')+'</select>'+
-    '<small class="muted" style="display:block;margin-top:4px">Ligado, as ações e notas lançadas em um programa aparecem no outro e contam para o "sem contato".</small></div>';}
+    '<small class="muted">Ligado, as ações e notas lançadas em um programa aparecem no outro e contam para o "sem contato".</small></div>';}
 function intCache(id){S._ic=S._ic||{};return S._ic[id];}
 function intCarregar(id,forca){var k=intCache(id);if(k&&!forca)return Promise.resolve(k);
   return call('get_integra',{id:id}).then(function(d){if(!d.ok)throw new Error(d.message||d.error);S._ic[id]={x:d.cliente,fotos:d.fotos||{}};return S._ic[id];});}
@@ -304,14 +310,14 @@ function fichaIntegra(c){
   intCarregar(c.id,true).then(function(k){
     var box=$('iDados');if(!box)return;
     var x=k.x,logo=x.logo||'';
-    var nS=(jsonOu(x.stake,[])||[]).length;c.nStake=nS;var tb=document.querySelector('.ftabs button[data-ft="pessoas"]');if(tb)tb.textContent='Stakeholders ('+nS+')';var ns=$('fNStake');if(ns)ns.textContent=nS;
+    var nS=(jsonOu(x.stake,[])||[]).length;c.nStake=nS;var tb=document.querySelector('.ftabs button[data-ft="pessoas"] span');if(tb)tb.textContent='Stakeholders ('+nS+')';
     var campo=function(f){var v=x[f[0]];
       if(f[2]==='sn'){var u=String(v||'').toUpperCase();return '<div class="field"><label>'+f[1]+'</label><select data-fi="'+f[0]+'"><option value="">—</option>'+['SIM','NÃO'].map(function(o){return '<option'+(u===o||(o==='NÃO'&&u==='NAO')?' selected':'')+'>'+o+'</option>';}).join('')+(u&&u!=='SIM'&&u!=='NÃO'&&u!=='NAO'?'<option selected>'+esc(v)+'</option>':'')+'</select></div>';}
-      return '<div class="field"><label>'+f[1]+'</label><input data-fi="'+f[0]+'" value="'+esc(v)+'"'+(/^tel|Tel$/.test(f[0])?' inputmode="tel"':'')+'></div>';};
-    var sec=function(t,html){return '<div class="isec"><h3>'+t+'</h3><div class="kv">'+html+'</div></div>';};
-    box.innerHTML='<div class="ilogo-row"><div id="iLogo">'+(logo?'<img class="ilogo" src="'+esc(logo)+'" alt="Logo">':'<span class="ilogo vazio">sem logo</span>')+'</div>'+
-        '<div><b style="display:block;margin-bottom:6px">Logo do cliente</b><label class="btn sm ghost">'+ic('upload',15)+'Trocar logo<input type="file" accept="image/*" hidden id="iLogoF"></label> '+(logo?'<button class="btn sm ghost" type="button" id="iLogoX">Tirar logo</button>':'')+'</div></div>'+
-      sec('Identificação',INT_SECOES[0][1].map(campo).join('')+ligaCriaHtml(c,x))+
+      return '<div class="field'+(f[0]==='cliente'?' d2':/^(contato|compraContato|refAlta)/.test(f[0])?' lin':'')+'"><label>'+f[1]+'</label><input data-fi="'+f[0]+'" value="'+esc(v)+'"'+(/^tel|Tel$/.test(f[0])?' inputmode="tel"':'')+'></div>';};
+    var sec=function(t,html,k){return '<div class="isec"><h3>'+t+'</h3><div class="kv'+(k||'')+'">'+html+'</div></div>';};
+    box.innerHTML='<div class="isec idlogo"><div class="ilogo-row"><div id="iLogo">'+(logo?'<img class="ilogo" src="'+esc(logo)+'" alt="Logo">':'<span class="ilogo vazio">sem logo</span>')+'</div>'+
+        '<label class="btn sm ghost">'+ic('upload',14)+'Trocar logo<input type="file" accept="image/*" hidden id="iLogoF"></label>'+(logo?'<button class="linkbtn" type="button" id="iLogoX">Tirar logo</button>':'')+'</div>'+
+        '<div><h3>Identificação</h3><div class="kv">'+INT_SECOES[0][1].map(campo).join('')+ligaCriaHtml(c,x)+'</div></div></div>'+
       sec('Localização e carteira',INT_SECOES[1][1].map(campo).join('')+
         lugarHtml(x.distrital,x.regional)+
         (todos?
@@ -320,12 +326,11 @@ function fichaIntegra(c){
           (x.status==='saida'||x.status==='sem_interesse'?'<div class="field"><label>Data de saída</label><input data-fi="saidaEm" value="'+esc(x.saidaEm)+'"></div><div class="field"><label>Motivo</label><input data-fi="motivoSaida" value="'+esc(x.motivoSaida)+'"></div>':'')
         :'<div class="field"><label>Técnico</label><input disabled value="'+esc(x.tecnico)+'"></div>'))+
       sec('Rebanho','<div class="field"><label>Vacas em lactação</label><input data-in="vacasLact" inputmode="numeric" value="'+esc(milhar(x.vacasLact))+'"></div><div class="field"><label>Vacas no projeto</label><input data-in="vacasProj" inputmode="numeric" value="'+esc(milhar(x.vacasProj))+'"></div>')+
-      sec('Contatos do cadastro',INT_SECOES[2][1].map(campo).join(''))+
+      sec('Contatos do cadastro',INT_SECOES[2][1].map(campo).join(''),' k3')+
       sec('Perfil técnico',INT_SECOES[3][1].map(campo).join(''))+
       '<div class="isec"><h3>Observações</h3><textarea data-fi="obs">'+esc(x.obs)+'</textarea></div>'+
-      '<div class="savebar"><button class="btn" id="iSave">'+ic('check')+'Salvar dados</button><button class="btn ghost" type="button" data-ft="pessoas">'+ic('users')+'Ver stakeholders ('+(jsonOu(x.stake,[])||[]).length+')</button><span class="err" id="iErr" style="margin:0"></span></div>'+
-      (x.atualizadoEm?'<p class="muted" style="font-size:12px;margin:12px 0 0">Atualizado em '+esc(fmtD(x.atualizadoEm)+' '+String(x.atualizadoEm).slice(11,16))+' por '+esc(x.atualizadoPor)+'</p>':'')+
-      (todos?'':'<p class="muted" style="font-size:12px;margin:6px 0 0">Técnico e situação: só Rafael e Ana mudam.</p>');
+      '<div class="savebar"><button class="btn" id="iSave">'+ic('check')+'Salvar dados</button><span class="err" id="iErr"></span>'+
+      '<small class="muted">'+[todos?'':'Técnico e situação: só Rafael e Ana mudam.',x.atualizadoEm?'Atualizado em '+esc(fmtD(x.atualizadoEm)+' '+String(x.atualizadoEm).slice(11,16))+' por '+esc(x.atualizadoPor):''].filter(Boolean).join(' ')+'</small></div>';
     hydrate(box);ligarLugar(box);
     box.querySelectorAll('[data-ft]').forEach(function(b){b.onclick=function(){S.ftab=b.dataset.ft;openFicha(c.id);};});
     $('iLogoF').onchange=function(){reduzImagem(this.files[0],180,function(u){logo=u;$('iLogo').innerHTML='<img class="ilogo" src="'+u+'" alt="Logo">';});};
