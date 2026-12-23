@@ -103,7 +103,10 @@ var SHEETS = {
   // tipo (coleta | questionario), publico (todos | vip) e agenda (JSON com as outras datas): ver Agenda.gs.
   Coletas: ['id', 'nome', 'data', 'criadoEm', 'criadoPor', 'atualizadoEm', 'atualizadoPor', 'excluido', 'tipo', 'publico', 'agenda'],
   // Ações prioritárias marcadas como feitas (Agenda.gs).
-  Prioridades: ['chave', 'clienteId', 'feitoEm', 'feitoPor', 'excluido']
+  Prioridades: ['chave', 'clienteId', 'feitoEm', 'feitoPor', 'excluido'],
+  // Relatórios das fazendas (Relatorios.gs, 22/12/2026)
+  Relatorios: ['id', 'etapaId', 'clienteId', 'arquivo', 'fileId', 'tamanho', 'hash', 'token', 'expiraEm', 'como', 'criadoEm', 'criadoPor',
+    'trocadoEm', 'enviadoEm', 'enviadoPor', 'enviadoPara', 'acaoId', 'abertoEm', 'aberturas', 'excluido']
 };
 // Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico, distrital, regional nem situação.
 var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
@@ -255,6 +258,7 @@ function doPost(e) {
     var a = req.action;
     if (a === 'request_code') return json_(requestCode_(req.email));
     if (a === 'verify_code') return json_(verifyCode_(req.email, req.code));
+    if (a === 'relatorio_abrir') return json_(abrirRelatorioPublico_(req.t)); // página do cliente, sem login
     if (a === 'entrar_portal') return json_(entrarPortal_(req.email, req.ptoken, req.pexpires));
 
     var user = auth_(req.token);
@@ -277,6 +281,11 @@ function doPost(e) {
       case 'prio_feita': return json_(prioFeita_(user, req));
       case 'atualizar_acao': return json_(atualizarAcao_(user, req));
       case 'marcar_coleta': return json_(marcarColeta_(user, req));
+      case 'subir_relatorio': return json_(todosOnly_(user) || subirRelatorio_(user, req));
+      case 'excluir_relatorio': return json_(todosOnly_(user) || excluirRelatorio_(user, req.id));
+      case 'relatorio_enviado': return json_(relatorioEnviado_(user, req));
+      case 'relatorio_desfazer': return json_(relatorioDesfazer_(user, req.id));
+      case 'renovar_relatorio': return json_(renovarRelatorio_(user, req.id));
       // Lembretes de coleta por e-mail: arquivo LembretesColeta.gs
       case 'lembretes_painel': return json_(todosOnly_(user) || lembretesPainel_());
       case 'lembrete_liberar': return json_(todosOnly_(user) || lembreteLiberar_(user, req));
@@ -511,7 +520,7 @@ function appendObj_(name, obj) {
 }
 
 // Cria as abas e colunas novas na primeira chamada depois de publicar (e uma vez só).
-var ESQUEMA_VERSAO = '2026-12-22v'; // 22/12: agenda nas Coletas e aba Prioridades
+var ESQUEMA_VERSAO = '2026-12-22v-rel'; // 22/12: agenda nas Coletas e aba Prioridades + Relatorios
 function garantirEsquema_() {
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('ESQUEMA') === ESQUEMA_VERSAO) return;
@@ -599,6 +608,7 @@ function bootstrap_(user) {
   var out = { ok: true, user: user, clientes: clientes, acoes: acoes, notas: notas, prospectos: prospectos,
     documentos: documentos, questionarios: quest, equipe: equipe, tipos: TIPOS_ACAO, integra: integra,
     coletas: readRows_('Coletas').filter(function (c) { return c.excluido !== 'SIM'; }).map(function (c) { delete c._row; return c; }),
+    relatorios: relatoriosHub_(),
     pares: paresCriaIntegra_(clientes, integra), paresAuto: paresCriaIntegra_(clientes, integra, true),
     prioFeitas: prioFeitas_(), faltaConfig: configFaltando_() };
   if (user.todos) {

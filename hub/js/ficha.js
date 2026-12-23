@@ -145,7 +145,7 @@ function openFicha(id,modo){
     '<div class="act"><button class="btn gold" data-ft="nova">'+ic('plus')+'Registrar ação</button><button class="btn ghost" id="fWa" title="Contatos da fazenda, boas-vindas e regras do grupo">'+ic('wa')+'WhatsApp</button></div></div>';
   var nPes=c.prog==='integra'?(c.nStake||0):contatosDe(c).filter(function(x){return x.nome;}).length;
   var abas=c.prog==='integra'?[['dados','Dados do cliente'],['pessoas','Stakeholders ('+nPes+')'],['tl','Linha do tempo ('+tl.length+')'],['nova','Registrar ação'],['notas','Notas ('+notas.length+')']]
-    :[['tl','Linha do tempo ('+tl.length+')'],['nova','Registrar ação'],['dados','Dados'],['pessoas','Pessoas ('+nPes+')'],['coletas','Coletas'],['notas','Notas ('+notas.length+')']];
+    :[['tl','Linha do tempo ('+tl.length+')'],['nova','Registrar ação'],['dados','Dados'],['pessoas','Pessoas ('+nPes+')'],['coletas','Coletas'],['rel','Relatórios ('+relDoCliente(c.id).length+')'],['notas','Notas ('+notas.length+')']];
   var tabs='<div class="ftabs">'+abas.map(function(t){return '<button data-ft="'+t[0]+'" class="'+(S.ftab===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div>';
   var body='';
   if(S.ftab==='tl'){
@@ -181,6 +181,8 @@ function openFicha(id,modo){
       (c.atualizadoEm?'<p class="muted" style="font-size:12px;margin:12px 0 0">Atualizado em '+esc(fmtD(c.atualizadoEm)+' '+String(c.atualizadoEm).slice(11,16))+' por '+esc(c.atualizadoPor)+'</p>':'')+'</div>';
   } else if(S.ftab==='coletas'){
     body=fichaColetasHtml(c);
+  } else if(S.ftab==='rel'){
+    body=fichaRelatoriosHtml(c);
   } else if(S.ftab==='notas'){
     body='<div class="card"><h2 style="margin-bottom:4px">Nova nota</h2><p class="muted" style="margin:0 0 10px">Cada nota vira um card, com data e quem escreveu.</p><textarea id="nTxt" placeholder="Escreva a nota"></textarea>'+
       '<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn" id="nSave">'+ic('check')+'Salvar nota</button><span class="err" id="nErr" style="margin:0"></span></div></div>'+
@@ -204,6 +206,7 @@ function openFicha(id,modo){
   if(S.ftab==='dados')(c.prog==='integra'?fichaIntegra:ligarDados)(c);
   if(S.ftab==='pessoas')vPessoas(c);
   if(S.ftab==='coletas')ligarFichaColetas(c);
+  if(S.ftab==='rel')ligarRel($('fichaBody'));
   if($('nSave'))$('nSave').onclick=function(){var b=this,t=$('nTxt').value.trim();if(!t){$('nErr').textContent='Escreva a nota.';return;}
     b.disabled=true;call('add_nota',{nota:{clienteId:c.id,texto:t,data:today()}}).then(function(d){b.disabled=false;if(!d.ok){$('nErr').textContent=d.message||d.error;return;}
       D.notas.push(d.nota);index();toast('Nota salva.');openFicha(c.id);});};
