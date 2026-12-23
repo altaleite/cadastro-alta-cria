@@ -159,7 +159,7 @@ var NovoCli=(function(){
       var det='cliente novo, entrou em '+fmtD(n.em),env=((dadosDe(c).formulario)||{})['Envio de dados'],wa={rot:'WhatsApp',ic:'wa',fn:function(){abrirContatos(c);}};
       out.push({chave:'novo-boasvindas:'+c.id,clienteId:c.id,titulo:'Enviar as boas-vindas',detalhe:det,prazo:mais(n.em,2),botoes:[wa],feito:true});
       out.push({chave:'novo-coleta:'+c.id,clienteId:c.id,titulo:'Combinar como a fazenda vai enviar os dados'+(env?' ('+env+')':''),detalhe:det,prazo:mais(n.em,7),botoes:[wa],feito:true});
-      if(!tem('Visita presencial'))out.push({chave:'novo-visita:'+c.id,clienteId:c.id,titulo:'Marcar a primeira visita',detalhe:det+'; some quando a visita for lançada',prazo:mais(n.em,30),botoes:[wa]});
+      // Primeira visita não é cobrada: nem toda fazenda recebe visita presencial (Ana, 23/12/2026). Segue em Registrar ação.
       out.push({chave:'novo-grupo:'+c.id,clienteId:c.id,titulo:'Colocar os contatos no grupo do WhatsApp',detalhe:det,prazo:mais(n.em,2),resp:ANA_APRES,botoes:[wa],feito:true});
       if(!tem(TIPO_APRES))out.push({chave:'novo-apresentacao:'+c.id,clienteId:c.id,titulo:TIPO_APRES,detalhe:det+'; some quando for preenchida',prazo:mais(n.em,15),resp:ANA_APRES,botoes:[wa,{rot:'Preencher',ic:'check',fn:function(){abrirApres(c.id);}}]});
     });

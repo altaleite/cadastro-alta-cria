@@ -88,16 +88,30 @@ function salvarReuniao(a,dados,msg){
 function abrirReuniao(id,modo){
   var a=S.data.acoes.filter(function(x){return x.id===id;})[0];if(!a)return;
   var D=S.data,c=D.byId[a.clienteId]||D.byId[(D.par||{})[a.clienteId]]||{},det=detalhes(a),reg=modo!=='remarcar';
-  var pess=contatosDe(c).filter(function(p){return p.nome;}),ja={};(partLista(a.participantes)||[]).forEach(function(p){ja[p.nome]=1;});
+  var pess=contatosDe(c).filter(function(p){return p.nome;}),part=(partLista(a.participantes)||[]).map(function(p){return {nome:p.nome||'',funcao:p.funcao||''};});
   var o=overlay('<div class="hd">'+ic('meet')+'<h2>'+esc((reg?'Registrar: ':'Alterar: ')+curto(a.tipo))+'</h2><button class="x" data-x aria-label="Fechar">'+ic('x')+'</button></div>'+
     '<p class="muted" style="margin:0 0 12px">'+esc(c.fazenda||c.cliente||'')+' · marcada para '+fmtD(a.data)+(det.hora?', das '+esc(det.hora)+(det.horaFim?' às '+esc(det.horaFim):''):'')+(det.quem?' · com '+esc(det.quem):'')+'</p>'+
     (reg?'<div class="field"><label for="arData">Data em que aconteceu</label><input type="date" id="arData" max="'+today()+'" value="'+esc(a.data>today()?today():a.data)+'"></div>'+
-        (pess.length?'<div class="field"><label>Quem participou</label><div class="arp">'+pess.map(function(p,i){return '<label><input type="checkbox" data-ap="'+i+'"'+(ja[p.nome]?' checked':'')+'>'+esc(p.nome)+(p.funcao?' <small>'+esc(p.funcao)+'</small>':'')+'</label>';}).join('')+'</div></div>':'')+
+        '<div id="arPart"></div>'+
         '<div class="field"><label for="arRes">Resumo da conversa</label><textarea id="arRes" rows="4"></textarea></div><div class="field"><label for="arPon">Pontos de atenção</label><textarea id="arPon" rows="2">'+esc(det.pontos||'')+'</textarea></div>'
       :'<div class="f3"><div class="field"><label for="arData">Data</label><input type="date" id="arData" value="'+esc(a.data)+'"></div><div class="field"><label for="arHi">Início</label><input type="time" id="arHi" value="'+esc(det.hora||'')+'"></div><div class="field"><label for="arHf">Fim</label><input type="time" id="arHf" value="'+esc(det.horaFim||'')+'"></div></div>'+
         '<p class="muted pnota" style="margin:0 0 12px">Mudou o horário? Avise a fazenda e altere também o convite no Outlook.</p>')+
     '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn gold" id="arOk">'+ic('check')+(reg?'Salvar como realizada':'Salvar nova data')+'</button>'+
       '<button class="btn ghost" id="arTroca">'+(reg?'Remarcar':'Já aconteceu')+'</button><button class="btn danger" id="arCanc">Cancelar reunião</button><span class="err" id="arErr" style="margin:0"></span></div>');
+  // Participantes (Ana, 23/12/2026): número e nome/função livres, como no registro pela ficha; os contatos são atalho.
+  function lerPart(){o.querySelectorAll('#arPart .prow').forEach(function(r,i){part[i]={nome:r.querySelector('[data-pn]').value,funcao:r.querySelector('[data-pf]').value};});}
+  // Nome e função juntos: a fazenda pode ter dois contatos com o mesmo nome.
+  function linhaDe(p){var k=function(x){return nrm(x.nome)+'|'+nrm(x.funcao);};return part.map(k).indexOf(k(p));}
+  function pintaPart(){
+    $('arPart').innerHTML=(pess.length?'<div class="field"><label>Contatos da fazenda que participaram</label><div class="arp">'+pess.map(function(p,i){return '<label><input type="checkbox" data-ap="'+i+'"'+(linhaDe(p)>=0?' checked':'')+'>'+esc(p.nome)+(p.funcao?' <small>'+esc(p.funcao)+'</small>':'')+'</label>';}).join('')+'</div></div>':'')+partCampos(part,'arNP');
+    $('arNP').onchange=function(){lerPart();var n=+this.value;while(part.length<n)part.push({nome:'',funcao:''});part.length=n;pintaPart();
+      var v=Array.prototype.filter.call(o.querySelectorAll('#arPart [data-pn]'),function(x){return !x.value;})[0];if(v)v.focus();};
+    o.querySelectorAll('[data-ap]').forEach(function(x){x.onchange=function(){lerPart();var p=pess[x.dataset.ap],i=linhaDe(p);
+      if(!x.checked){if(i>=0)part.splice(i,1);}
+      else if(i<0){var n={nome:p.nome,funcao:p.funcao||''},v=part.map(function(y){return !y.nome.trim()&&!y.funcao.trim();}).indexOf(true);if(v>=0)part[v]=n;else part.push(n);}
+      pintaPart();o.querySelector('[data-ap="'+x.dataset.ap+'"]').focus();};});
+  }
+  if(reg)pintaPart();
   var fim=function(bt,dados,msg){bt.disabled=true;salvarReuniao(a,dados,msg).then(function(ok){bt.disabled=false;if(ok){o.remove();Prio.atualizar();}});};
   $('arTroca').onclick=function(){o.remove();abrirReuniao(id,reg?'remarcar':'');};
   $('arCanc').onclick=function(){if(this.dataset.ok!=='1'){this.dataset.ok='1';this.textContent='Clique de novo para cancelar';return;}fim(this,{detalhes:{situacao:'cancelada'}},'Reunião cancelada.');};
@@ -107,8 +121,7 @@ function abrirReuniao(id,modo){
       var hi=$('arHi').value,hf=$('arHf').value;fim(this,{data:d,resumo:'Reunião agendada para '+fmtD(d)+(hi?', das '+hi+(hf?' às '+hf:''):'')+'.',detalhes:{hora:hi,horaFim:hf,situacao:'agendada'}},'Reunião remarcada.');return;}
     if(d>today()){$('arErr').textContent='A data não pode ser depois de hoje.';return;}
     res=$('arRes').value.trim();if(!res){$('arErr').textContent='Escreva um resumo.';$('arRes').focus();return;}
-    var part=[];o.querySelectorAll('[data-ap]').forEach(function(x){if(x.checked){var p=pess[x.dataset.ap];part.push({nome:p.nome,funcao:p.funcao||''});}});
-    fim(this,{data:d,resumo:res,participantes:part,detalhes:{pontos:$('arPon').value.trim(),situacao:'realizada'}},'Reunião registrada.');
+    lerPart();fim(this,{data:d,resumo:res,participantes:partLimpa(part),detalhes:{pontos:$('arPon').value.trim(),situacao:'realizada',nPart:part.length}},'Reunião registrada.');
   };
 }
 // WhatsApp com a mensagem pronta: um contato com telefone abre direto; mais de um, escolhe na lista.

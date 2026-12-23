@@ -108,9 +108,12 @@ function lerNova(){
   var ps=document.querySelectorAll('#novaBox .prow');if(ps.length||$('aNP'))nova.part=Array.prototype.map.call(ps,function(r){return {nome:r.querySelector('[data-pn]').value,funcao:r.querySelector('[data-pf]').value};});
   var os=document.querySelectorAll('#novaBox .orow');if(os.length)nova.outras=Array.prototype.map.call(os,function(r){return {data:r.querySelector('[data-od]').value,txt:r.querySelector('[data-ot]').value};});
 }
-function partHtml(){var n=nova.part.length;
-  return '<div class="field" style="max-width:240px"><label for="aNP">Número de participantes</label><select id="aNP"><option value="0">—</option>'+Array.from({length:30},function(_,i){return '<option'+(i+1===n?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select></div>'+
-    '<div id="aPL">'+nova.part.map(function(p,i){return '<div class="prow"><span class="n">'+(i+1)+'</span><input data-pn placeholder="Nome" value="'+esc(p.nome)+'"><input data-pf placeholder="Função (ex.: Proprietário, Bezerreiro)" value="'+esc(p.funcao)+'"></div>';}).join('')+'</div>';}
+// Número de participantes e uma linha (nome e função) para cada um. Usado na ficha e na janela da reunião agendada.
+function partHtml(){return partCampos(nova.part,'aNP');}
+function partLimpa(l){return l.map(function(p){return {nome:p.nome.trim(),funcao:p.funcao.trim()};}).filter(function(p){return p.nome||p.funcao;});}
+function partCampos(part,id){var n=part.length;
+  return '<div class="field" style="max-width:240px"><label for="'+id+'">Número de participantes</label><select id="'+id+'"><option value="0">—</option>'+Array.from({length:30},function(_,i){return '<option'+(i+1===n?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select></div>'+
+    '<div>'+part.map(function(p,i){return '<div class="prow"><span class="n">'+(i+1)+'</span><input data-pn placeholder="Nome" value="'+esc(p.nome)+'"><input data-pf placeholder="Função (ex.: Proprietário, Bezerreiro)" value="'+esc(p.funcao)+'"></div>';}).join('')+'</div>';}
 function anexoHtml(rot){return '<label class="drop">'+ic('upload')+'<div><b>'+rot+'</b></div><div style="font-size:12.5px">clique para escolher · até 10 MB cada</div><input type="file" id="aFiles" multiple></label><div class="files" id="aList">'+nova.files.map(function(f){return '<span class="att">'+ic('clip',14)+esc(f.name)+'</span>';}).join('')+'</div>';}
 function ligarNova(c){
   var D=S.data;
@@ -146,9 +149,10 @@ function ligarNova(c){
       if(!nova.data){$('aErr').textContent='Informe a data.';return;}
       var big=nova.files.filter(function(f){return f.size>10*1024*1024;});
       if(big.length){$('aErr').textContent='Arquivo acima de 10 MB: '+big[0].name;return;}
-      var part=nova.part.map(function(p){return {nome:p.nome.trim(),funcao:p.funcao.trim()};}).filter(function(p){return p.nome||p.funcao;});
+      var part=partLimpa(nova.part);
       var a={clienteId:c.id,tipo:t,data:nova.data,participantes:part,resumo:(nova.resumo||'').trim()};
       if(t==='Visita presencial'&&nova.pontos.trim())a.detalhes={pontos:nova.pontos.trim()};
+      if(nova.part.length)a.detalhes=Object.assign(a.detalhes||{},{nPart:nova.part.length});
       if(t!=='Visita presencial'&&!/^Reunião/.test(t))a.resumo='';
       pedidos=[a];
     }

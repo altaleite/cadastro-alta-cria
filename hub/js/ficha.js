@@ -85,7 +85,7 @@ function milhar(v){var d=soDig(v);return d?Number(d).toLocaleString('pt-BR'):'';
 function jsonOu(v,def){if(v==null||v==='')return def;try{var x=JSON.parse(v);return x==null?def:x;}catch(e){return def;}}
 // Participantes: lista [{nome,funcao}] (novo) ou texto livre (lançamentos antigos).
 function partLista(p){if(!p)return [];if(Array.isArray(p))return p;var x=jsonOu(p,null);return Array.isArray(x)?x:null;}
-function partTexto(p){var l=partLista(p);if(l===null)return String(p||'');return l.map(function(x){return (x.nome||'?')+(x.funcao?' ('+x.funcao+')':'');}).join(', ');}
+function partTexto(p){var l=partLista(p);if(l===null)return String(p||'');return l.map(function(x){return x.nome?x.nome+(x.funcao?' ('+x.funcao+')':''):x.funcao||'?';}).join(', ');}
 function detalhes(a){var d=jsonOu(a.detalhes,{});return d&&typeof d==='object'?d:{};}
 // Contatos da fazenda: coluna "contatos" (JSON). Clientes antigos: monta a partir de contato1/2.
 function contatosDe(c){
@@ -154,10 +154,10 @@ function openFicha(id,modo){
   var titulo=S.ftab==='nova'?'Registrar ação':abas.filter(function(t){return t[0]===S.ftab;}).map(function(t){return t[2];})[0]||'';
   var body='';
   if(S.ftab==='tl'){
-    body=tl.length?'<ul class="tl">'+tl.map(function(a){var at=jsonOu(a.anexos,[]),det=detalhes(a),pt=partTexto(a.participantes);
+    body=tl.length?'<ul class="tl">'+tl.map(function(a){var at=jsonOu(a.anexos,[]),det=detalhes(a),pt=partTexto(a.participantes),np=Number(det.nPart)||0;
       return '<li><span class="dot" style="background:'+tCor(a.tipo)+'">'+ic(tIc(a.tipo),16)+'</span><div class="box"><div class="t1"><b>'+esc(a.tipo)+'</b>'+(a.ciclo?'<span class="pill">'+esc(a.ciclo)+'</span>':'')+(det.situacao==='agendada'?'<button class="pill warn" data-ar="'+esc(a.id)+'" title="Registrar, remarcar ou cancelar">Agendada ↗</button>':det.situacao==='cancelada'?'<span class="pill off">Cancelada</span>':'')+'<span class="when">'+fmtD(a.data)+(det.hora?' · '+esc(det.hora):'')+'</span></div>'+
         '<div class="m">'+(a.virtual?'data do controle do questionário online':'por '+esc(a.autorNome))+(outroProg(c,a.clienteId)?' <span class="pill">lançada no '+outroProg(c,a.clienteId)+'</span>':'')+'</div>'+
-        (pt?'<div class="m">Participantes: '+esc(pt)+'</div>':'')+(a.resumo?'<div class="x">'+esc(a.resumo)+'</div>':'')+
+        (pt||np?'<div class="m">Participantes'+(np?' ('+np+')':'')+(pt?': '+esc(pt):'')+'</div>':'')+(a.resumo?'<div class="x">'+esc(a.resumo)+'</div>':'')+
         (det.pontos?'<div class="x"><b>Pontos de atenção:</b> '+esc(det.pontos)+'</div>':'')+
         at.map(function(f){return '<button class="att" data-f="'+esc(f.fileId)+'">'+ic('clip',14)+esc(f.nome)+'</button>';}).join('')+
         (!a.virtual&&(a.autorEmail===S.session.email||adm)?'<button class="del" title="Excluir ação" aria-label="Excluir ação" data-del="'+esc(a.id)+'">'+ic('trash',15)+'</button>':'')+'</div></li>';}).join('')+'</ul>'
