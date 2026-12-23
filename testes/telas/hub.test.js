@@ -56,6 +56,22 @@ test('ação em 2 toques: grava com a data de hoje e o Desfazer apaga', async ()
   const h = criarHub(), p = await N.abrir(h, BIA); await aba(p, 'clientes'); await p.click('[data-qk="10"]'); await p.click('[data-qt="Visita presencial"]'); await espera(() => h.linhas('Acoes').length === 1, 'gravar a ação');
   const a = h.linhas('Acoes')[0]; assert.deepEqual([a.clienteId, a.data, a.autorEmail], ['10', '2027-01-11', BIA]); await p.click('.qka button'); await espera(() => h.linhas('Acoes')[0].excluido === 'SIM', 'desfazer'); limpo(p);
 });
+test('tá-on agendado: registra pelas ações prioritárias com contatos, gente de fora do cadastro e o número de participantes', async () => {
+  const h = criarHub(); h.pedir(BIA, 'save_cliente', { cliente: { id: '10', contatos: JSON.stringify([{ nome: 'Gil', funcao: 'Gerente', tel: '', email: '' }, { nome: 'Gil', funcao: 'Proprietário', tel: '', email: '' }]) } });
+  h.pedir(BIA, 'add_acao', { acao: { clienteId: '10', tipo: 'Reunião Alta CRIA tá-on', data: '2027-01-11', detalhes: { hora: '09:00', horaFim: '09:50', situacao: 'agendada' } } });
+  const p = await N.abrir(h, BIA); await p.click('.prq [data-pb]:has-text("Registrar")'); await p.check('[data-ap="0"]');
+  assert.equal(await p.isChecked('[data-ap="1"]'), false, 'contato com o mesmo nome não marca junto'); assert.equal(await p.inputValue('#arNP'), '1');
+  await p.selectOption('#arNP', '4'); await p.fill('#arPart .prow:nth-child(2) [data-pn]', 'Tina'); await p.fill('#arPart .prow:nth-child(2) [data-pf]', 'Bezerreiro'); await p.fill('#arPart .prow:nth-child(3) [data-pf]', 'Equipe do bezerreiro');
+  await p.check('[data-ap="1"]'); assert.equal(await p.inputValue('#arNP'), '4', 'contato entra na linha vazia'); await p.uncheck('[data-ap="1"]'); assert.equal(await p.inputValue('#arNP'), '3'); await p.selectOption('#arNP', '5');
+  await p.fill('#arRes', 'Falamos de colostro'); await p.click('#arOk'); await espera(() => JSON.parse(h.linhas('Acoes')[0].detalhes).situacao === 'realizada', 'registrar');
+  const a = h.linhas('Acoes')[0]; assert.deepEqual(JSON.parse(a.participantes), [{ nome: 'Gil', funcao: 'Gerente' }, { nome: 'Tina', funcao: 'Bezerreiro' }, { nome: '', funcao: 'Equipe do bezerreiro' }]); assert.equal(JSON.parse(a.detalhes).nPart, 5);
+  await p.waitForSelector('.ovl', { state: 'detached' }); await p.evaluate(() => { openFicha('10'); S.ftab = 'tl'; openFicha('10'); }); assert.match(await p.innerText('#fichaBody'), /Participantes \(5\): Gil \(Gerente\), Tina \(Bezerreiro\), Equipe do bezerreiro/); limpo(p);
+});
+test('cliente novo: a primeira visita não é cobrada, mas continua disponível para registrar', async () => {
+  const h = criarHub(); h.poeFormulario('Fazenda Nova'); const p = await N.abrir(h, ANA);
+  const r = await p.evaluate(() => { const c = S.data.clientesCria.find(x => x.id === '10'); c.dados = JSON.stringify(Object.assign(dadosDe(c), { novoCliente: { em: today() } })); return { chaves: NovoCli.itens().map(i => i.chave.split(':')[0]), tipos: S.data.tipos }; });
+  assert.ok(r.chaves.includes('novo-boasvindas') && r.chaves.includes('novo-apresentacao')); assert.ok(!r.chaves.includes('novo-visita')); assert.ok(r.tipos.includes('Visita presencial'));
+});
 test('ficha do CRIA: técnico troca distrital e regional pela lista; escolher um limita o outro', async () => {
   const h = criarHub(), p = await N.abrir(h, BIA); await p.evaluate(() => openFicha('10')); assert.equal(await p.isDisabled('#cTec'), true); assert.equal(await p.locator('#cStatus').count(), 0);
   await p.waitForSelector('[data-lugar=d]:not([disabled])'); await p.selectOption('[data-lugar=d]', { label: 'Dora Distrital' }); assert.equal(await p.inputValue('[data-lugar=r]'), ''); assert.equal(await p.getAttribute('[data-lugar=r] optgroup', 'label'), 'Do distrital Dora Distrital');
