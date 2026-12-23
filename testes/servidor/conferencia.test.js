@@ -11,7 +11,10 @@ test('conferência: só nome e hash, e nada das listas privadas', () => {
   for (const [k, v] of Object.entries(r.codigo)) assert.match(v, /^([0-9a-f]{10}|privada)$/, k);
   for (const k of ['ACESSO_DONO', 'SEED_EQUIPE', 'BASE_ALTA_FONTE']) assert.equal(r.codigo[k], 'privada');
   assert.deepEqual(pede(criarHub()).codigo, r.codigo, 'preencher uma lista privada não conta como diferença');
-  assert.ok(pede(h, FORMULARIO).codigo.doPost);
+  const f = pede(h, FORMULARIO).codigo; assert.ok(f.doPost);
+  const real = FORMULARIO.map(x => x), n = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'conf-')), 'Code.gs'), i = real.findIndex(x => x.includes('formulario'));
+  fs.writeFileSync(n, fs.readFileSync(real[i], 'utf8').replace(/fulano@/g, 'outra.pessoa@')); real[i] = n;
+  assert.deepEqual(pede(h, real).codigo, f, 'os e-mails de ALERTAS são privados');
 });
 test('conferência: função mudada e variável mudada aparecem', () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'conf-')), troca = (de, para) => HUB.map(f => {
