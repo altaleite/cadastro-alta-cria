@@ -30,7 +30,9 @@ async function ligar() {
     h.props.BASE_ALTA_FONTE = JSON.stringify({ url: 'https://altaleite.github.io/leite-dashs/data/hub/teste.bin', k: CHAVE.toString('base64') });
     const cx = await nav.newContext({ viewport: { width: largura, height: altura }, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR' }), p = await cx.newPage();
     p.setDefaultTimeout(8000); p.erros = []; p.fora = []; p.pedidos = [];
-    p.on('pageerror', e => p.erros.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED/.test(m.text())) p.erros.push(m.text()); });
+    // O relógio de teste do Playwright tenta rodar dentro do exemplo de e-mail, que é isolado e bloqueia. O aviso é do teste, não do Hub.
+    const doRelogio = /^Blocked script execution in 'about:srcdoc'/;
+    p.on('pageerror', e => p.erros.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED/.test(m.text()) && !doRelogio.test(m.text())) p.erros.push(m.text()); });
     await p.clock.setFixedTime(new Date(h.g.agora));
     await cx.route('**/*', async rota => {
       const u = rota.request().url(), livre = { 'access-control-allow-origin': '*' };

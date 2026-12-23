@@ -76,7 +76,7 @@ test('ligar o e-mail de verdade pede confirmação', async () => {
 });
 test('lembretes: Ana libera pela Agenda; outro admin só confere', async () => {
   const h = criarHub({ agora: '2027-01-02T10:00:00-03:00' }); h.pedir(ANA, 'bootstrap'); h.rodar('instalarLembretes'); const abre = async e => { const p = await N.abrir(h, e); await aba(p, 'coletas'); await p.locator('[data-lb]').first().click(); await p.waitForSelector('[data-tst]'); return p; };
-  assert.equal(await (await abre(PAULA)).locator('[data-ok]').count(), 0); const p = await abre(ANA); await p.click('[data-ok]'); await espera(() => JSON.parse(h.props.LEMBRETES_OK || '{}')['col-2027-01'], 'liberar'); limpo(p);
+  assert.equal(await (await abre(PAULA)).locator('[data-ok]').count(), 0); const p = await abre(ANA), mails = await p.locator('iframe[sandbox]').evaluateAll(L => L.map(i => i.srcdoc)); assert.ok(mails.length && mails.every(x => !/<script/i.test(x)), 'exemplo de e-mail sem script'); await p.click('[data-ok]'); await espera(() => JSON.parse(h.props.LEMBRETES_OK || '{}')['col-2027-01'], 'liberar'); limpo(p);
 });
 test('cliente nos dois programas: a ação lançada em um aparece no outro', async () => {
   const h = criarHub(); h.poeCliente(30, 'Fazenda Dupla', { cliente: 'Titular Integra Um' }); h.pedir(BIA, 'add_acao', { acao: { clienteId: '30', tipo: 'Visita presencial', data: '2027-01-10' } });
