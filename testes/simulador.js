@@ -83,6 +83,7 @@ class Arquivo {
   getBlob() { return this.blob; }
   setContent(s) { this.blob = blobDe(s, 'application/json', this.nome); }
   setTrashed(v) { this.lixo = v; }
+  getOwner() { return { getEmail: () => 'dono@exemplo.test' }; }
   getParents() { return fila([this.pasta]); }
   makeCopy(nome, pasta) { return this.drive.novo(nome, this.blob, pasta); }
 }

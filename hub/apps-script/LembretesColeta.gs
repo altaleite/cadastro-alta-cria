@@ -312,10 +312,12 @@ var CONFERENCIA_PAGINA = 'https://github.com/altaleite/leite-dashs/actions/workf
 function conferenciaRotina_() {
   var p = PropertiesService.getScriptProperties(), hoje = lembHoje_();
   p.setProperty('CONFERENCIA_SALVO', JSON.stringify({ quando: nowIso_(), resumo: conferenciaResumo_() }));
-  if (Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'H')) < 8 || p.getProperty('CONFERENCIA_AVISO') === hoje || !ACESSO_DONO.length) return;
+  if (Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'H')) < 8 || p.getProperty('CONFERENCIA_AVISO') === hoje) return;
   var selo = UrlFetchApp.fetch(CONFERENCIA_PAGINA + '/badge.svg?branch=main&d=' + hoje, { muteHttpExceptions: true }).getContentText();
   p.setProperty('CONFERENCIA_AVISO', hoje);
   if (!/failing/.test(selo)) return;
-  enviarEmailCria_({ to: ACESSO_DONO.join(','), name: APP_NAME, subject: 'Um servidor está diferente do GitHub', titulo: 'Um servidor está diferente do GitHub',
+  // Sem ACESSO_DONO preenchido, vai para o dono da planilha do Hub, e não para todos os admins.
+  var para = ACESSO_DONO.length ? ACESSO_DONO.join(',') : DriveApp.getFileById(p.getProperty('SHEET_ID')).getOwner().getEmail();
+  enviarEmailCria_({ to: para, name: APP_NAME, subject: 'Um servidor está diferente do GitHub', titulo: 'Um servidor está diferente do GitHub',
     body: 'A conferência de hoje achou um servidor que não respondeu ou com código diferente do guardado no GitHub.\n\nA lista está no resumo da última rodada:\n' + CONFERENCIA_PAGINA + '\n\nPeça ao Claude para olhar.' });
 }
