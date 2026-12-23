@@ -2,7 +2,8 @@
  * Ana sobe todos os HTML da coleta de uma vez; o Hub acha a fazenda pelo nome do arquivo. O técnico manda pelo WhatsApp um
  * link que só abre aquele relatório e, no mesmo lugar, vai para o tá-on. Servidor: apps-script/Relatorios.gs.
  * Regra que não se mexe: relatório na fazenda errada expõe dados de outro cliente. Só casa sozinho o nome IGUAL ao de uma
- * única fazenda; parecido nunca casa, só aparece como sugestão. */
+ * única fazenda; parecido nunca casa, só aparece como sugestão. O relatório traz dentro o código da fazenda, o mesmo do Hub
+ * (conferido em 3 relatórios reais, 23/12/2026): ele separa nomes repetidos e barra arquivo com nome trocado. */
 'use strict';
 var REL_URL='https://altaleite.github.io/cadastro-alta-cria/relatorio/#';
 var REL_MB=20;
@@ -68,6 +69,13 @@ function relDentro(html,c){
   var t=' '+nrm((d.title||'')+' '+(d.documentElement?d.documentElement.textContent:'')+' '+cru)+' ';
   return [relPartes(nrm(c.fazenda)).nome,nrm(c.cliente)].some(function(k){return k&&k.length>2&&t.indexOf(' '+k+' ')>=0;});}
 
+// Código e nome da fazenda gravados dentro do relatório. Mais de uma fazenda no mesmo arquivo: varios.
+function relFicha(html){
+  var re=/"fazenda":\{"codigo":"?([^",}]*)"?,"fazenda":("(?:[^"\\]|\\.)*")/g,m,o=null;
+  while((m=re.exec(html))){var x={codigo:m[1].trim(),nome:JSON.parse(m[2])};if(!x.codigo)continue;if(o&&o.codigo!==x.codigo)return {codigo:'',nome:'',varios:true};o=x;}
+  return o;}
+function relFichaTxt(k){return k.nome+' (código '+k.codigo+')';}
+
 /* Cada arquivo vira {file, cid, como, ok, motivo, sug}. ok = pode subir. */
 function relAnalisa(file){
   var it={file:file,nome:file.name,cid:'',como:'manual',ok:false,motivo:'',sug:[],k:'r'+Math.random().toString(36).slice(2)};
@@ -75,7 +83,14 @@ function relAnalisa(file){
   if(file.size>REL_MB*1048576){it.motivo='Passa de '+REL_MB+' MB.';it.ruim=true;return Promise.resolve(it);}
   if(!file.size){it.motivo='Arquivo vazio.';it.ruim=true;return Promise.resolve(it);}
   return file.arrayBuffer().then(function(b){
-    var html=VerRelatorio.texto(new Uint8Array(b)),L=relIguais(file.name);it.html=html;
+    var html=VerRelatorio.texto(new Uint8Array(b)),L=relIguais(file.name),k=relFicha(html);it.html=html;it.ficha=k;
+    if(k&&k.varios){it.sug=L.filter(function(c){return c.status==='ativo';});it.motivo='O arquivo traz dados de mais de uma fazenda. Confira.';return it;}
+    if(k){
+      var d=S.data.clientesCria.filter(function(c){return String(c.id)===k.codigo&&c.status!=='excluido';})[0];
+      if(L.length&&L.indexOf(d)<0){it.sug=(d&&d.status==='ativo'?[d]:[]).concat(L.filter(function(c){return c.status==='ativo';}));it.motivo='O nome do arquivo não bate com o relatório, que é de '+relFichaTxt(k)+'. Confira.';return it;}
+      if(!L.length&&d&&d.status==='ativo'){it.sug=[d];it.motivo='O relatório é de '+relFichaTxt(k)+', mas o nome do arquivo não é o dessa fazenda. Confira.';return it;}
+      if(d&&L.length&&relPartes(nrm(k.nome)).nome===relPartes(nrm(d.fazenda)).nome)L=[d];
+    }
     if(L.length>1){it.sug=L.filter(function(c){return c.status==='ativo';});it.motivo='Há '+L.length+' cadastros com esse nome. Escolha o certo.';return it;}
     if(!L.length){it.sug=relParecidos(file.name);it.motivo=it.sug.length?'Nenhuma fazenda com esse nome exato.':'Não achei fazenda com esse nome.';return it;}
     var c=L[0];it.sug=[c];
@@ -149,7 +164,7 @@ function relSobeTela(){
     var rot=function(c){return esc(relNome(c)+' · '+[c.cliente&&nrm(c.cliente)!==nrm(c.fazenda)?c.cliente:'',cidUf(c),'cód. '+c.id].filter(Boolean).join(' · '));};
     var tem={};relTodos().forEach(function(r){if(r.etapaId===S.rfil.et)tem[r.clienteId]=1;});
     var linha=function(i){var c=i.cid&&relCli(i.cid);
-      return '<div class="relit"><div class="who"><b>'+esc(i.nome)+'</b><span'+(i.erro?' class="ruim"':'')+'>'+(i.erro?esc(i.erro):i.ok?'vai para '+rot(c)+(c.tecnico?' · '+esc(primeiro(c.tecnico)):'')+(tem[c.id]?' · <b class="troca">substitui o que já estava</b>':''):esc(i.motivo))+'</span></div>'+
+      return '<div class="relit"><div class="who"><b>'+esc(i.nome)+'</b><span'+(i.erro?' class="ruim"':'')+'>'+(i.erro?esc(i.erro):i.ok?(i.ficha&&i.ficha.codigo&&i.ficha.codigo!==String(c.id)?'<b class="ruim">Atenção: o relatório é de '+esc(relFichaTxt(i.ficha))+'.</b> ':'')+'vai para '+rot(c)+(c.tecnico?' · '+esc(primeiro(c.tecnico)):'')+(tem[c.id]?' · <b class="troca">substitui o que já estava</b>':''):esc(i.motivo))+'</span></div>'+
         (i.ruim||i.ok?'':'<select data-rc="'+i.k+'" aria-label="Fazenda de '+esc(i.nome)+'"><option value="">Escolha a fazenda</option>'+(i.sug.length?'<optgroup label="Parecidas">'+i.sug.map(function(c){return '<option value="'+esc(c.id)+'">'+rot(c)+'</option>';}).join('')+'</optgroup>':'')+'<optgroup label="Todas as ativas">'+A.map(function(c){return '<option value="'+esc(c.id)+'">'+rot(c)+'</option>';}).join('')+'</optgroup></select>')+
         '<div class="relb">'+(i.html?'<button type="button" class="btn sm ghost" data-rp="'+i.k+'">Ver</button>':'')+(i.ok&&i.como==='manual'?'<button type="button" class="btn sm ghost" data-rt="'+i.k+'">Trocar</button>':'')+'<button type="button" class="btn sm ghost" data-rr="'+i.k+'">Tirar</button></div></div>';};
     box.innerHTML='<div class="ch"><h2>Relatórios de '+esc(relMes(S.rfil.et))+'</h2><span class="sub">confira antes de subir</span></div>'+
