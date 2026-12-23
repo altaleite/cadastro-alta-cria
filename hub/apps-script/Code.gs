@@ -240,7 +240,7 @@ var CONFIG_HUB_ = [
   ['BASE_ALTA_FONTE', 'base de vendas da Alta (busca do Novo cliente e aba Novos clientes do Integra)', true],
   ['GESTAO_PLANILHA_ID', 'Equipe Leite (nomes, e-mails e fotos da equipe)', true],
   ['ACESSOS_PLANILHA_ID', 'planilha de Acessos dos Dashs (quem entra no Hub)', true],
-  ['APROVA_NOVOS', 'quem aprova cliente novo: e-mails da Ana e do Rafael, separados por vírgula', true],
+  ['APROVA_NOVOS', 'quem aprova cliente novo e libera os e-mails: endereços da Ana e do Rafael, separados por vírgula', true],
   ['SECRET', 'assinatura das sessões (criada sozinha)', false],
   ['BACKUP_FOLDER_ID', 'pasta dos backups (criada sozinha no 1º backup)', false]
 ];
@@ -289,7 +289,7 @@ function doPost(e) {
       case 'renovar_relatorio': return json_(renovarRelatorio_(user, req.id));
       // Lembretes de coleta por e-mail: arquivo LembretesColeta.gs
       case 'lembretes_painel': return json_(todosOnly_(user) || lembretesPainel_());
-      case 'lembrete_liberar': return json_(todosOnly_(user) || lembreteLiberar_(user, req));
+      case 'lembrete_liberar': return json_(aprovaOnly_(user, 'liberam ou pausam os lembretes') || lembreteLiberar_(user, req));
       case 'lembrete_teste': return json_(todosOnly_(user) || lembreteTeste_(user, req));
       case 'painel_dados': return json_(painelDados_(user));
       case 'clientes_dash': return json_(clientesDash_(user));
@@ -299,8 +299,8 @@ function doPost(e) {
       // Cliente novo (NovoCliente.gs, 22/12/2026)
       case 'novos_apoio': return json_(todosOnly_(user) || novosApoio_(user));
       case 'salvar_representantes': return json_(todosOnly_(user) || salvarRepresentantes_(user, req.lista));
-      case 'config_novos': return json_(todosOnly_(user) || configNovos_(user, req));
-      case 'aviso_novo': return json_(todosOnly_(user) || avisoNovo_(user, req));
+      case 'config_novos': return json_(aprovaOnly_(user, 'mudam o envio e o link do grupo') || configNovos_(user, req));
+      case 'aviso_novo': return json_(aprovaOnly_(user, 'mandam o e-mail de cliente novo') || avisoNovo_(user, req));
       case 'recusar_candidato': return json_(aprovaOnly_(user) || recusarCandidato_(user, req));
       case 'list_equipe': return json_(donoOnly_(user) || { ok: true, equipe: readRows_('Equipe') });
       case 'save_membro': return json_({ ok: false, error: 'O acesso ao Hub agora é pela coluna hub da planilha de Acessos dos Dashs.' });
@@ -434,11 +434,12 @@ function todosOnly_(user) {
 }
 // Só Ana e Rafael aprovam ou recusam cliente novo (Fael, 22/12/2026). E-mails na propriedade APROVA_NOVOS,
 // separados por vírgula. Vazia = todos os admins, para a fila não travar (o Hub avisa que falta preencher).
+// Desde 23/12/2026 a mesma lista vale para o que manda e-mail para fora: liberar lembrete e e-mail de cliente novo.
 function aprovadores_() {
   return String(PropertiesService.getScriptProperties().getProperty('APROVA_NOVOS') || '').split(/[,;\s]+/).filter(String);
 }
-function aprovaOnly_(user) {
-  return user.aprova ? null : { ok: false, error: 'Só a Ana e o Rafael aprovam ou recusam cliente novo.' };
+function aprovaOnly_(user, oque) {
+  return user.aprova ? null : { ok: false, error: 'Só a Ana e o Rafael ' + (oque || 'aprovam ou recusam cliente novo') + '.' };
 }
 function donoOnly_(user) {
   return user.dono ? null : { ok: false, error: 'Sem permissão para esta tela.' };

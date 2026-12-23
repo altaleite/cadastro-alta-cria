@@ -5,12 +5,13 @@
  *   avisarNovoCliente_  depois de aprovar um cadastro da aba Novos
  *   novosApoio_, salvarRepresentantes_, configNovos_, avisoNovo_  pelas ações do doPost
  *
- * E-mail de cliente novo: técnico, distrital e regional. Sai em MODO TESTE (só para quem está em NOVO_TESTE_PARA)
- * até essa mesma pessoa ligar na aba Novos do Hub. No teste, o técnico continua recebendo o aviso curto que já existia.
+ * E-mail de cliente novo: técnico, distrital e regional. Sai em MODO TESTE até a Ana ou o Rafael (APROVA_NOVOS) ligarem
+ * na aba Novos do Hub (Fael, 23/12/2026: a Ana testa e aprova tudo). No teste, o e-mail completo vai só para quem clicou,
+ * e o técnico continua recebendo o aviso curto que já existia.
  *
- * Propriedades do script (NOVO_TESTE_PARA é posta à mão; as outras a aba Novos grava):
+ * Propriedades do script (gravadas pela aba Novos, menos NOVO_TESTE_PARA):
  *   NOVO_EMAIL_LIGADO  'SIM' = envio de verdade
- *   NOVO_TESTE_PARA    e-mail que recebe os testes e pode ligar o envio (sem isso, nada sai no teste)
+ *   NOVO_TESTE_PARA    reserva: recebe o teste se quem clicou não estiver em APROVA_NOVOS
  *   GRUPO_CRIA_LINK    link de convite do grupo do WhatsApp
  */
 var GUIA_CRIA_URL = 'https://guia-alta-cria.knc8zv22vm.chatgpt.site/';
@@ -52,9 +53,11 @@ function emailOk_(e) { return /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(Stri
 
 function cfgNovos_(user) {
   var p = PropertiesService.getScriptProperties();
-  var para = String(p.getProperty('NOVO_TESTE_PARA') || '').trim().toLowerCase();
+  // Lista vazia não libera ninguém: aí só NOVO_TESTE_PARA recebe os testes.
+  var pode = !!user && !!user.aprova && aprovadores_().length > 0;
+  var para = pode ? user.email : String(p.getProperty('NOVO_TESTE_PARA') || '').trim().toLowerCase();
   return { ligado: p.getProperty('NOVO_EMAIL_LIGADO') === 'SIM', testePara: para,
-    podeLigar: !!para && !!user && user.email === para, grupoLink: p.getProperty('GRUPO_CRIA_LINK') || '' };
+    podeLigar: pode, grupoLink: p.getProperty('GRUPO_CRIA_LINK') || '' };
 }
 
 // O que a aba Novos precisa além do bootstrap: cidade de cada pessoa (Equipe Leite), contatos e configuração.
@@ -120,7 +123,7 @@ function configNovos_(user, req) {
     log_(user.email, 'config_novos', l ? 'link do grupo gravado' : 'link do grupo apagado');
   }
   if (req.ligado !== undefined) {
-    if (!cfgNovos_(user).podeLigar) return { ok: false, error: 'Só quem recebe os testes liga ou desliga o envio.' };
+    if (!cfgNovos_(user).podeLigar) return { ok: false, error: 'Só a Ana e o Rafael ligam ou desligam o envio.' };
     p.setProperty('NOVO_EMAIL_LIGADO', req.ligado ? 'SIM' : 'NAO');
     log_(user.email, 'config_novos', req.ligado ? 'envio ligado' : 'envio em teste');
   }
@@ -215,11 +218,11 @@ function avisarNovoCliente_(cli, tec, user, linha, sugerido) {
   sheet_('Clientes').getRange(linha, cabecalho_('Clientes').indexOf('dados') + 1).setNumberFormat('@').setValue(cli.dados);
 }
 
-// Aba Novos: manda de novo (faltava e-mail, ou foi aprovado durante o teste). exemplo = cliente inventado, só para quem recebe os testes.
+// Aba Novos: manda de novo (faltava e-mail, ou foi aprovado durante o teste). exemplo = cliente inventado, só para quem clicou.
 function avisoNovo_(user, req) {
   if (req.exemplo) {
     var cfg = cfgNovos_(user);
-    if (!cfg.podeLigar) return { ok: false, error: 'O exemplo só vai para quem recebe os testes.' };
+    if (!cfg.podeLigar) return { ok: false, error: 'Só a Ana e o Rafael mandam o exemplo.' };
     var ex = { id: '000', cliente: 'Titular de Exemplo', fazenda: 'Fazenda Exemplo', municipio: 'Uberaba', estado: 'MG', regional: 'MG UBERABA',
       tecnico: user.nome, tecnicoEmail: user.email, vacasLact: '320', leiteDia: '9600', dados: JSON.stringify({ distrital: 'NOME DO DISTRITAL', gerReg: 'NOME DO REGIONAL', formulario: { 'Envio de dados': 'App Alta CRIA Campo' } }) };
     var mm = emailNovoCliente_(ex, destinatariosNovo_(ex));

@@ -14,7 +14,7 @@
  */
 var LEMB_CONTA = 'altacriabr@gmail.com';
 var LEMB_HORA_INI = 8, LEMB_HORA_FIM = 18;
-var LEMB_AVISO_DIAS = 4; // avisa ACESSO_DONO por e-mail quando falta isso e a etapa não foi liberada
+var LEMB_AVISO_DIAS = 4; // avisa Ana e Rafael (APROVA_NOVOS) por e-mail quando falta isso e a etapa não foi liberada
 var LEMB_ANEXO_IDEAGRI = 'Consulta SQL do Ideagri'; // nome na aba Documentos
 var LEMB_CAB = {
   // status e o que vem depois são escritos só pelo script de envio; cancelado, só pelo Hub.
@@ -231,7 +231,7 @@ function lembAvisa_(et, d0, hoje) {
   var p = PropertiesService.getScriptProperties(), k = et.id + '|' + hoje;
   if (p.getProperty('LEMBRETES_AVISO') === k) return;
   p.setProperty('LEMBRETES_AVISO', k);
-  var para = readRows_('Equipe').filter(function (r) { var m = membro_(r.email); return m && m.dono; }).map(function (r) { return r.email; });
+  var para = readRows_('Equipe').filter(function (r) { var m = membro_(r.email); return m && m.aprova; }).map(function (r) { return r.email; });
   if (para.length) enviarEmailCria_({ to: para.join(','), name: APP_NAME, subject: 'Falta liberar o lembrete: ' + et.nome, titulo: 'Falta liberar um lembrete',
     body: 'O lembrete por e-mail "' + et.nome + '" está marcado para ' + lembPeriodo_(d0, d0) + ' e ainda não foi liberado. Sem isso, nada é enviado aos clientes.\n\nConfira o texto e a lista e clique em Liberar, na aba Agenda:\n' + HUB_URL + '#coletas' });
 }

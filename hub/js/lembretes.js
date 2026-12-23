@@ -75,7 +75,7 @@ function lembCartao(){
       return '<tr><td><b>'+esc(e.nome)+'</b><br><span class="muted" style="font-size:12.5px">'+fmtD(e.ini)+' a '+fmtD(e.fim)+' · '+(e.publico==='vip'?'só VIP':'todos')+'</span></td><td>'+e.lembretes.map(fmtD).join('<br>')+'</td>'+
         '<td><b>'+e.fazendas+'</b> fazendas, '+e.emails+' e-mails'+(e.jaEnviaram?'<br><span class="muted" style="font-size:12.5px">'+e.jaEnviaram+' já enviaram</span>':'')+(e.semEmail.length?'<br><span class="pill bad">'+e.semEmail.length+' sem e-mail</span>':'')+'</td>'+
         '<td><span class="pill '+(e.liberado?'ok':'warn')+'">'+esc(sit)+'</span>'+(f.erros.length?'<br><span class="pill bad">'+f.erros.length+' com erro</span>':'')+'</td>'+
-        '<td class="n"><button class="btn sm '+(e.liberado?'ghost':'gold')+'" data-lb="'+i+'">'+(e.liberado?'Ver':'Conferir e liberar')+'</button></td></tr>';}).join('')+'</tbody></table></div>'
+        '<td class="n"><button class="btn sm '+(e.liberado?'ghost':'gold')+'" data-lb="'+i+'">'+(e.liberado||!S.session.aprova?'Ver':'Conferir e liberar')+'</button></td></tr>';}).join('')+'</tbody></table></div>'
       :'<p class="muted" style="margin:0">Nenhum lembrete futuro na agenda.</p>');
 }
 function lembPinta(){var el=$('lembCard');if(!el)return;el.innerHTML=lembCartao();
@@ -87,9 +87,9 @@ function lembAbre(e){
     (e.semEmail.length?'<div class="card" style="margin:0 0 12px"><b>Sem e-mail no cadastro</b><p class="muted" style="margin:4px 0 0;font-size:13px">Estas só recebem pelo WhatsApp do técnico: '+esc(e.semEmail.map(function(x){return x.nome;}).join(', '))+'</p></div>':'')+
     (e.fila.erros.length?'<div class="card" style="margin:0 0 12px"><b>Não saíram</b>'+e.fila.erros.map(function(x){return '<p class="muted" style="margin:4px 0 0;font-size:13px">'+esc(x.fazenda+' ('+x.para+'): '+x.erro)+'</p>';}).join('')+'</div>':'')+
     e.exemplos.map(function(x,i){return '<details'+(i?'':' open')+' style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:700">'+(x.sistema==='todos'?'Todas as fazendas':'Fazendas com '+esc(LEMB_SIS[x.sistema]))+' ('+x.n+')</summary><p class="muted" style="margin:8px 0;font-size:13px">Assunto: '+esc(x.assunto)+(x.anexo?'<br>Anexo: '+esc(x.anexo):'')+'</p><iframe sandbox title="Exemplo do e-mail" style="width:100%;height:340px;border:1px solid var(--line);border-radius:10px" srcdoc="'+esc(x.html.replace('cid:logosaltacria',new URL('assets/logos-email.png',location.href).href))+'"></iframe></details>';}).join('')+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn gold" data-ok>'+(e.liberado?'Pausar envio':'Liberar envio para '+e.fazendas+' fazendas')+'</button><button class="btn ghost" data-tst>Enviar teste para mim</button></div>');
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(S.session.aprova?'<button class="btn gold" data-ok>'+(e.liberado?'Pausar envio':'Liberar envio para '+e.fazendas+' fazendas')+'</button>':'')+'<button class="btn ghost" data-tst>Enviar teste para mim</button></div>');
   var B=o.querySelector('[data-ok]'),T=o.querySelector('[data-tst]');
-  B.onclick=function(){B.disabled=true;call('lembrete_liberar',{id:e.id,liberado:!e.liberado}).then(function(d){B.disabled=false;
+  if(B)B.onclick=function(){B.disabled=true;call('lembrete_liberar',{id:e.id,liberado:!e.liberado}).then(function(d){B.disabled=false;
     if(!d.ok){toast('Não salvou: '+(d.message||d.error),'alert');return;}toast(e.liberado?'Envio pausado.':'Envio liberado.');o.remove();lembCarrega();});};
   T.onclick=function(){T.disabled=true;call('lembrete_teste',{id:e.id}).then(function(d){T.disabled=false;
     toast(d.ok?'Teste na fila: '+d.n+' e-mail'+(d.n>1?'s':'')+' para '+d.para+' em até 10 minutos.':(d.message||d.error),d.ok?'check':'alert');});};
