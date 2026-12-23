@@ -84,7 +84,7 @@ function novoInt(o){return call('novo_integra',{cliente:o}).then(function(r){if(
 function vProspInt(){
   var D=S.data,todos=!!S.session.todos,f=soltaCasc(S.pifil=S.pifil||novoCasc({q:''}));
   var emConversa=function(){return D.clientes.filter(function(c){return c.status==='prospecto';});};
-  $('view').innerHTML='<div class="ph"><div><h1>Prospectos Alta Integra</h1><p>Clientes em conversa para entrar no projeto. Abra a ficha para completar dados, logo e stakeholding.'+(todos?' Quando fechar, use <b>Passar para cliente</b>.':' Quando fechar, avise Rafael ou Ana para passar para cliente.')+'</p></div>'+
+  $('view').innerHTML='<div class="ph"><div><h1>Prospectos</h1><p>Clientes em conversa para entrar no projeto. Abra a ficha para completar dados, logo e stakeholding.'+(todos?' Quando fechar, use <b>Passar para cliente</b>.':' Quando fechar, avise Rafael ou Ana para passar para cliente.')+'</p></div>'+
     '<div class="act">'+(todos?'<button class="btn ghost" id="piSug">'+ic('trend')+'Ver sugestões</button>':'')+'<button class="btn gold" id="piNovo">'+ic('plus')+'Novo prospecto</button></div></div>'+
     '<div id="piForm"></div><div class="card"><div class="toolbar"><div class="search">'+ic('search')+'<input id="piQ" placeholder="Buscar cliente, cidade, distrital ou técnico" value="'+esc(f.q)+'"></div>'+cascataHtml('pi')+'</div><div id="piList"></div></div>';
   function lista(){
@@ -163,8 +163,8 @@ function carregarVendasHub(){
 function vSugInt(){
   if(!S.session.todos){go('prospectos');return;}
   var f=S.sgf=S.sgf||{ano:'',prod:'',n:50,perfil:'LA',tipo:'TODOS',inst:true,rev:false,sl:true,reg:'',dist:'',q:''};
-  $('view').innerHTML='<div class="ph"><div><h1>Novos clientes Alta Integra</h1><p>Sugestões de entrada: clientes da Alta que ainda não estão no projeto, do maior para o menor faturamento. Use <b>Levar para Prospectos</b> para começar a conversa.</p></div></div>'+
-    '<div class="card"><div id="sgCtl" class="toolbar" style="align-items:flex-end"></div><div id="sgObs" class="muted" style="font-size:12.5px;margin:-4px 0 12px"></div><div id="sgList"><div class="loading"><div class="spin"></div>Carregando a base de vendas…</div></div></div>';
+  $('view').innerHTML='<div class="ph"><div><h1>Novos clientes</h1><p>Sugestões de entrada: clientes da Alta que ainda não estão no projeto, do maior para o menor faturamento. Use <b>Levar para Prospectos</b> para começar a conversa.</p></div></div>'+
+    '<div class="card"><div id="sgCtl" class="toolbar larga"></div><div id="sgObs" class="muted" style="font-size:12.5px;margin:-4px 0 12px"></div><div id="sgList"><div class="loading"><div class="spin"></div>Carregando a base de vendas…</div></div></div>';
   Promise.all([carregarVendasHub(),carregarBase().catch(function(){return null;})]).then(function(x){
     var V=x[0],B=x[1];if(S.tab!=='sugestoes')return;
     var docPor={};if(B&&B.rows)B.rows.forEach(function(r){if(r._d&&!docPor[r._n])docPor[r._n]=r;});

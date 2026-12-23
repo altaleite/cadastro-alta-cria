@@ -29,8 +29,11 @@ $('bOut').onclick=function(){logout('');};
 $('home').onclick=function(e){e.preventDefault();go('dia');};
 document.querySelectorAll('#prog button').forEach(function(b){b.onclick=function(){setProg(b.dataset.p);try{history.replaceState(null,'',location.pathname+location.search+'#'+S.prog);}catch(e){}};});
 document.querySelectorAll('#tabs button.tab').forEach(function(b){b.onclick=function(){go(b.dataset.t);};});
-$('ficha').addEventListener('click',function(e){if(e.target.id==='ficha')closeFicha();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFicha();});
+// Clique fora ou Esc não fecham a ficha com campo alterado e não salvo (23/12/2026); o X fecha sempre.
+['input','change'].forEach(function(ev){$('ficha').addEventListener(ev,function(){S._sujo=true;});});
+function fecharLeve(){if(S._sujo)toast('Há alterações não salvas. Salve ou feche no X.','alert');else closeFicha();}
+$('ficha').addEventListener('click',function(e){if(e.target.id==='ficha')fecharLeve();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('ficha').classList.contains('hidden'))fecharLeve();});
 
 /* ---------- ponte para outras telas do Hub (ex.: convite tá-on) ---------- */
 window.HubAPI={call:call,data:function(){return S.data;},clientes:function(){return S.data?S.data.clientes:[];},sessao:function(){return S.session;},
