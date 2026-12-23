@@ -108,11 +108,12 @@ var SHEETS = {
   Relatorios: ['id', 'etapaId', 'clienteId', 'arquivo', 'fileId', 'tamanho', 'hash', 'token', 'expiraEm', 'como', 'criadoEm', 'criadoPor',
     'trocadoEm', 'enviadoEm', 'enviadoPor', 'enviadoPara', 'acaoId', 'abertoEm', 'aberturas', 'excluido']
 };
-// Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico, distrital, regional nem situação.
-var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
+// Campos do Integra que a ficha do Hub grava. Técnico (fora de ACESSO_TODOS) não muda técnico nem situação.
+// Distrital e regional: qualquer um da equipe, escolhidos na lista em cascata (Fael, 23/12/2026, igual ao CRIA).
+var INTEGRA_EDITAVEIS = ['cliente', 'categoria', 'municipio', 'estado', 'regional', 'distrital', 'vacasLact', 'vacasProj', 'contato1', 'tel1', 'cargo1',
   'contato2', 'tel2', 'cargo2', 'compraContato', 'compraTel', 'refAlta', 'refTel', 'altaCria', 'advGenetica', 'software',
   'monitoramento', 'obs', 'criaId'];
-var INTEGRA_GESTAO = ['regional', 'distrital', 'tecnico', 'tecnicoEmail', 'status', 'saidaEm', 'motivoSaida'];
+var INTEGRA_GESTAO = ['tecnico', 'tecnicoEmail', 'status', 'saidaEm', 'motivoSaida'];
 var INTEGRA_STATUS = ['ativo', 'saida', 'prospecto', 'sem_interesse', 'excluido'];
 
 // Campos do cliente que a equipe pode editar pela ficha.
