@@ -6,6 +6,7 @@
  *
  * Ligar (uma vez): escolha a função "ligar" e clique em Executar. O Google pede a autorização.
  * Desligar: rode "desligar".
+ * As logos vêm do EmailCria.gs, que também precisa estar neste projeto.
  * No projeto, o serviço avançado "Gmail API" precisa estar adicionado (appsscript.json em LembretesEnvio.json).
  */
 var FILA_ID = ''; // id da planilha da fila; no GitHub fica vazio
@@ -72,7 +73,13 @@ function mime_(para, assunto, texto, html, an) {
   var cab = function (s) { return (s.match(/[\s\S]{1,14}/g) || ['']).map(function (x) { return '=?UTF-8?B?' + u8(x) + '?='; }).join('\r\n '); };
   var alt = 'alt_' + Utilities.getUuid(), mix = 'mix_' + Utilities.getUuid();
   var parte = function (t, s) { return '--' + alt + '\r\nContent-Type: ' + t + '; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' + quebra(u8(s)) + '\r\n'; };
+  // As logos vão no mesmo pacote do texto (multipart/related), para aparecerem sem baixar imagem.
   var corpo = 'Content-Type: multipart/alternative; boundary="' + alt + '"\r\n\r\n' + parte('text/plain', texto) + parte('text/html', html) + '--' + alt + '--\r\n';
+  if (html.indexOf('cid:' + LOGOS_CID) >= 0) {
+    var rel = 'rel_' + Utilities.getUuid();
+    corpo = 'Content-Type: multipart/related; type="multipart/alternative"; boundary="' + rel + '"\r\n\r\n--' + rel + '\r\n' + corpo + '--' + rel +
+      '\r\nContent-Type: image/png; name="logos-alta-alta-cria.png"\r\nContent-ID: <' + LOGOS_CID + '>\r\nContent-Disposition: inline; filename="logos-alta-alta-cria.png"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + quebra(LOGOS_B64) + '\r\n--' + rel + '--\r\n';
+  }
   if (an) corpo = 'Content-Type: multipart/mixed; boundary="' + mix + '"\r\n\r\n--' + mix + '\r\n' + corpo + '--' + mix +
     '\r\nContent-Type: ' + an.mime + '; name="' + an.nome + '"\r\nContent-Disposition: attachment; filename="' + an.nome + '"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + quebra(an.b64) + '\r\n--' + mix + '--';
   return Utilities.base64EncodeWebSafe('From: ' + cab(NOME) + ' <altacriabr@gmail.com>\r\nTo: ' + para.split(',').join(', ') + '\r\nSubject: ' + cab(assunto) + '\r\nMIME-Version: 1.0\r\n' + corpo);

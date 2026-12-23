@@ -201,9 +201,10 @@ function verificarCadastros() {
         });
         var assunto = APP_NAME + ': ' + (novos.length === 1 ? 'novo cadastro — ' + (novos[0].campos['Fazenda'] || novos[0].campos['Nome de faturamento 1'])
           : novos.length + ' novos cadastros');
-        MailApp.sendEmail({
+        enviarEmailCria_({
           to: para.join(','),
           subject: assunto,
+          titulo: novos.length === 1 ? 'Novo cadastro no formulário' : novos.length + ' novos cadastros no formulário',
           body: 'Chegou cadastro novo pelo formulário do Alta CRIA Leite:\n\n' + linhas.join('\n') +
             '\n\nPara aprovar e escolher o técnico, abra a aba Novos do Hub:\n' + HUB_URL + '#novos\n\n' +
             'Hoje há ' + pend.length + ' cadastro(s) esperando aprovação.',
@@ -361,10 +362,11 @@ function requestCode_(email) {
 
   var code = String(Math.floor(100000 + Math.random() * 900000));
   cache.put('cd:' + email, JSON.stringify({ h: hash_(code), t: 0 }), CODE_MINUTES * 60);
-  MailApp.sendEmail({
+  enviarEmailCria_({
     to: email,
     subject: APP_NAME + ': seu código de acesso ' + code,
-    htmlBody: '<p>Olá, ' + esc_(m.nome) + '.</p><p>Seu código para entrar no <b>' + APP_NAME + '</b> é:</p>' +
+    titulo: 'Seu código de acesso',
+    corpo: '<p style="margin-top:0">Olá, ' + esc_(m.nome) + '.</p><p>Seu código para entrar no <b>' + APP_NAME + '</b> é:</p>' +
       '<p style="font-size:26px;font-weight:bold;letter-spacing:4px">' + code + '</p>' +
       '<p>Ele vale por ' + CODE_MINUTES + ' minutos. Se não foi você que pediu, ignore este e-mail.</p>'
   });

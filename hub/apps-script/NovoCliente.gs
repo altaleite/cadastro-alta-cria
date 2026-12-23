@@ -162,9 +162,7 @@ function emailNovoCliente_(cli, dest) {
     ['Vacas em lactação', num(cli.vacasLact)], ['Leite por dia', num(cli.leiteDia) ? num(cli.leiteDia) + ' litros' : ''], ['Envio de dados por', f['Envio de dados']],
     ['Técnico responsável', cli.tecnico], ['Distrital', quem('Distrital')], ['Regional', [cli.regional, quem('Regional')].filter(String).join(' · ')]]
     .filter(function (l) { return l[1]; });
-  var html = '<div style="font-family:Lato,Arial,sans-serif;color:#1b2b4b;max-width:560px">' +
-    '<div style="background:#0F2C66;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:12px;letter-spacing:.5px">ALTA CRIA LEITE</div><div style="font-size:21px;font-weight:bold;margin-top:4px">Cliente novo no programa</div></div>' +
-    '<div style="border:1px solid #dfe5f0;border-top:0;border-radius:0 0 12px 12px;padding:18px 22px;font-size:14px;line-height:1.5">' +
+  var html = molduraEmail_('Cliente novo no programa',
     '<p style="margin:0 0 14px">Olá! A fazenda <b>' + esc_(faz) + '</b> acaba de entrar no Alta CRIA. ' + esc_(cli.tecnico) + ' será o(a) técnico(a) responsável.</p>' +
     '<table style="border-collapse:collapse;width:100%;font-size:14px">' + linhas.map(function (l) {
       return '<tr><td style="padding:6px 12px 6px 0;color:#5b6884;border-bottom:1px solid #eef1f7;white-space:nowrap">' + esc_(l[0]) + '</td><td style="padding:6px 0;border-bottom:1px solid #eef1f7"><b>' + esc_(l[1]) + '</b></td></tr>'; }).join('') + '</table>' +
@@ -172,7 +170,7 @@ function emailNovoCliente_(cli, dest) {
     '<li>O técnico manda as boas-vindas pelo WhatsApp (texto pronto na ficha do Hub).</li>' +
     '<li>Ana Luiza Resende convida a fazenda para o grupo e faz a Reunião de Apresentação do Programa.</li>' +
     '<li>Distrital e regional: contem com a gente para qualquer apoio nesse começo.</li></ul>' +
-    '<p style="margin:16px 0 0"><a href="' + HUB_URL + '#ficha=' + encodeURIComponent(cli.id) + '" style="color:#143C89">Abrir a ficha no Hub (equipe do Alta CRIA)</a> · <a href="' + GUIA_CRIA_URL + '" style="color:#143C89">Regras e agenda do programa</a></p></div></div>';
+    '<p style="margin:16px 0 0"><a href="' + HUB_URL + '#ficha=' + encodeURIComponent(cli.id) + '" style="color:#143C89">Abrir a ficha no Hub (equipe do Alta CRIA)</a> · <a href="' + GUIA_CRIA_URL + '" style="color:#143C89">Regras e agenda do programa</a></p>');
   return { assunto: 'Cliente novo no Alta CRIA: ' + faz + (cli.municipio ? ' (' + [cli.municipio, cli.estado].filter(String).join('/') + ')' : ''), html: html };
 }
 
@@ -187,12 +185,12 @@ function enviarAvisoNovo_(cli, user, antes) {
   var reg = { em: nowIso_(), modo: cfg.ligado ? 'real' : 'teste', enviados: enviados, faltam: faltam };
   try {
     if (cfg.ligado) {
-      if (para.length) MailApp.sendEmail({ to: para[0].email, cc: para.slice(1).map(function (x) { return x.email; }).join(','), replyTo: user.email, subject: m.assunto, htmlBody: m.html, name: 'Alta CRIA Leite' });
+      if (para.length) enviarEmailCria_({ to: para[0].email, cc: para.slice(1).map(function (x) { return x.email; }).join(','), replyTo: user.email, subject: m.assunto, htmlBody: m.html, name: 'Alta CRIA Leite' });
     } else {
       if (!cfg.testePara) throw new Error('Falta a propriedade NOVO_TESTE_PARA no servidor do Hub.');
-      var nota = '<div style="font-family:Arial,sans-serif;font-size:13px;background:#fff6db;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;margin:0 0 14px;max-width:560px"><b>TESTE: só você recebeu.</b> Com o envio ligado, este e-mail iria para:<br>' +
+      var nota = '<div style="font-family:Arial,sans-serif;font-size:13px;background:#fff6db;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;margin:0 0 14px;max-width:570px"><b>TESTE: só você recebeu.</b> Com o envio ligado, este e-mail iria para:<br>' +
         dest.map(function (x) { return esc_(x.papel) + ': ' + esc_(nomeBonito_(x.nome) || '(sem nome no cadastro)') + ' · ' + (emailOk_(x.email) ? esc_(x.email) : '<b>sem e-mail, preencher na aba Novos</b>'); }).join('<br>') + '</div>';
-      MailApp.sendEmail({ to: cfg.testePara, subject: '[TESTE] ' + m.assunto, htmlBody: nota + m.html, name: 'Alta CRIA Leite' });
+      enviarEmailCria_({ to: cfg.testePara, subject: '[TESTE] ' + m.assunto, htmlBody: nota + m.html, name: 'Alta CRIA Leite' });
     }
     reg.enviados = enviados.concat(para);
   } catch (e) { reg.erro = String(e && e.message || e); }
@@ -207,8 +205,8 @@ function avisarNovoCliente_(cli, tec, user, linha, sugerido) {
   if (sugerido) d.novoCliente.sugerido = String(sugerido).slice(0, 120);
   if (tec && !cfgNovos_(user).ligado) {
     try {
-      MailApp.sendEmail({ to: tec.email, subject: APP_NAME + ': novo cliente para você — ' + (cli.fazenda || cli.cliente),
-        htmlBody: '<p>Olá, ' + esc_(tec.nome) + '.</p><p>O cliente <b>' + esc_(cli.fazenda || cli.cliente) + '</b> (' + esc_(cli.municipio) + ') entrou no Alta CRIA e você é o técnico responsável.</p><p><a href="' + HUB_URL + '#ficha=' + encodeURIComponent(cli.id) + '">Abra a ficha no Hub</a> para mandar as boas-vindas.</p>' });
+      enviarEmailCria_({ to: tec.email, subject: APP_NAME + ': novo cliente para você — ' + (cli.fazenda || cli.cliente),
+        titulo: 'Novo cliente para você', corpo: '<p style="margin-top:0">Olá, ' + esc_(tec.nome) + '.</p><p>O cliente <b>' + esc_(cli.fazenda || cli.cliente) + '</b> (' + esc_(cli.municipio) + ') entrou no Alta CRIA e você é o técnico responsável.</p><p><a href="' + HUB_URL + '#ficha=' + encodeURIComponent(cli.id) + '">Abra a ficha no Hub</a> para mandar as boas-vindas.</p>' });
     } catch (e) { log_('erro', 'aviso_tecnico', cli.id + ' ' + e); }
   }
   try { d.avisoNovo = enviarAvisoNovo_(cli, user, null); }
@@ -225,7 +223,7 @@ function avisoNovo_(user, req) {
     var ex = { id: '000', cliente: 'Titular de Exemplo', fazenda: 'Fazenda Exemplo', municipio: 'Uberaba', estado: 'MG', regional: 'MG UBERABA',
       tecnico: user.nome, tecnicoEmail: user.email, vacasLact: '320', leiteDia: '9600', dados: JSON.stringify({ distrital: 'NOME DO DISTRITAL', gerReg: 'NOME DO REGIONAL', formulario: { 'Envio de dados': 'App Alta CRIA Campo' } }) };
     var mm = emailNovoCliente_(ex, destinatariosNovo_(ex));
-    MailApp.sendEmail({ to: cfg.testePara, subject: '[EXEMPLO] ' + mm.assunto, htmlBody: mm.html, name: 'Alta CRIA Leite' });
+    enviarEmailCria_({ to: cfg.testePara, subject: '[EXEMPLO] ' + mm.assunto, htmlBody: mm.html, name: 'Alta CRIA Leite' });
     return { ok: true, para: cfg.testePara };
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
