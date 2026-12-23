@@ -11,7 +11,6 @@
 var FUNDOS=[
   {k:'RAFAEL AZEVEDO',  n:'Rafael Azevedo',   f:'rafael-azevedo',    x:573,y:521,w:490},
   {k:'PAULA TIVERON',   n:'Paula Tiveron',    f:'paula-tiveron',     x:627,y:466,w:430},
-  {k:'ALICE NASSER',    n:'Alice Nasser',     f:'alice-nasser',      x:626,y:466,w:430},
   {k:'BIANCA RIBEIRO',  n:'Bianca Ribeiro',   f:'bianca-ribeiro',    x:592,y:510,w:465},
   {k:'RAYCE FERREIRA',  n:'Rayce Ferreira',   f:'rayce-ferreira',    x:592,y:510,w:465},
   {k:'TIMOTHEO SILVEIRA',n:'Timotheo Silveira',f:'timotheo-silveira',x:592,y:510,w:465},
