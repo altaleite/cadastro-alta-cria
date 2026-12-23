@@ -176,6 +176,7 @@ function lembHtml_(B) {
 
 /* ======================= ROTINA DE HORA EM HORA ======================= */
 function rotinaLembretes() {
+  try { conferenciaRotina_(); } catch (e) { Logger.log('conferência: ' + e); } // nunca segura os lembretes
   var h = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'H'));
   if (h < LEMB_HORA_INI || h >= LEMB_HORA_FIM) return;
   var lock = LockService.getScriptLock();
@@ -292,4 +293,29 @@ function lembreteTeste_(user, req) {
   lembPoe_(ss, 'Fila', L);
   log_(user.email, 'lembrete_teste', et.id + ' ' + L.length);
   return { ok: true, n: L.length, para: user.email };
+}
+
+/* ======================= CONFERÊNCIA COM O GITHUB (Conferencia.gs, 23/12/2026) =======================
+ * O envio (conta altacriabr) não tem endereço próprio: ele anota o código dele na aba Status da fila e o Hub repassa.
+ * Os gatilhos do Hub (lembretes, backup, equipe) rodam o código SALVO no editor, e as telas o PUBLICADO: a rotina de
+ * hora em hora anota o resumo do salvo, para acusar quando alguém salvou e esqueceu de publicar. */
+function conferenciaHub_() {
+  var p = PropertiesService.getScriptProperties(), st = {}, erro = '';
+  try { var ss = lembFila_(false); if (ss) lembLer_(ss, 'Status').forEach(function (r) { st[r.chave] = r.valor; }); }
+  catch (e) { erro = 'não consegui ler a fila de lembretes'; }
+  var envio = { quando: st.ultimaRodada || '', erro: erro };
+  try { envio.codigo = JSON.parse(st.codigo || 'null'); } catch (e) { envio.codigo = null; }
+  return { resumo: conferenciaResumo_(), salvo: JSON.parse(p.getProperty('CONFERENCIA_SALVO') || 'null'), envio: envio };
+}
+/* Uma vez por dia, depois das 8h: se a última conferência do GitHub achou diferença, avisa o Rafael. */
+var CONFERENCIA_PAGINA = 'https://github.com/altaleite/leite-dashs/actions/workflows/conferir-servidores.yml';
+function conferenciaRotina_() {
+  var p = PropertiesService.getScriptProperties(), hoje = lembHoje_();
+  p.setProperty('CONFERENCIA_SALVO', JSON.stringify({ quando: nowIso_(), resumo: conferenciaResumo_() }));
+  if (Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'H')) < 8 || p.getProperty('CONFERENCIA_AVISO') === hoje || !ACESSO_DONO.length) return;
+  var selo = UrlFetchApp.fetch(CONFERENCIA_PAGINA + '/badge.svg?branch=main&d=' + hoje, { muteHttpExceptions: true }).getContentText();
+  p.setProperty('CONFERENCIA_AVISO', hoje);
+  if (!/failing/.test(selo)) return;
+  enviarEmailCria_({ to: ACESSO_DONO.join(','), name: APP_NAME, subject: 'Um servidor está diferente do GitHub', titulo: 'Um servidor está diferente do GitHub',
+    body: 'A conferência de hoje achou um servidor que não respondeu ou com código diferente do guardado no GitHub.\n\nA lista está no resumo da última rodada:\n' + CONFERENCIA_PAGINA + '\n\nPeça ao Claude para olhar.' });
 }

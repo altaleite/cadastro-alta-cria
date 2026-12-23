@@ -28,6 +28,7 @@ Precisa do Node 22 ou mais novo.
 | `servidor/novo-cliente.test.js` | aprovação em Novos, técnico sugerido, e-mails |
 | `servidor/lembretes.test.js` | agenda, liberação e envio dos lembretes |
 | `servidor/relatorios-backup.test.js` | relatórios das fazendas, backup, formulário, logos nos e-mails |
+| `servidor/conferencia.test.js` | o que o servidor responde à conferência diária com o GitHub |
 | `servidor/repositorio.test.js` | nenhum contato pessoal ou segredo no repositório, configurações anotadas, `?v=` |
 | `telas/hub.test.js` | cada aba abre sem erro, filtros, fichas, página do relatório |
 
@@ -40,4 +41,4 @@ Precisa do Node 22 ou mais novo.
 
 ## O que não conferem
 
-Se o código colado no Apps Script é igual ao do repositório, as permissões da conta Google, os limites de envio do Gmail e os números de venda reais.
+Se o código colado no Apps Script é igual ao do repositório (isso é conferido todo dia pelo leite-dashs, `tools/conferir_codigo.js`), as permissões da conta Google, os limites de envio do Gmail e os números de venda reais.

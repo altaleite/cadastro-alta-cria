@@ -163,7 +163,8 @@ function resposta(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.conferencia) return conferenciaResposta_(); // Conferencia.gs
   return ContentService.createTextOutput(
     'Base Alta CRIA — endpoint ativo.\n' +
     'Gravando na planilha: ' + CONFIG.SHEET_ID + '\n' +
