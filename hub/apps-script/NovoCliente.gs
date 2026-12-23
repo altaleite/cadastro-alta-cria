@@ -53,6 +53,7 @@ function novosApoio_(user) {
 }
 
 // lista: [{papel, nome, regional, email, tel, fonte, obs}]. Mesma pessoa e regional = atualiza; campo ausente fica como está.
+// antes = nome de quem respondia: troca a pessoa na mesma linha (a regional não fica com dois responsáveis).
 function salvarRepresentantes_(user, lista) {
   if (!Array.isArray(lista) || !lista.length) return { ok: false, error: 'Lista vazia.' };
   var ch = function (r) { return [r.papel, nomeChave_(r.nome), nomeChave_(r.regional)].join('|'); };
@@ -66,6 +67,9 @@ function salvarRepresentantes_(user, lista) {
     var por = {}, novos = 0, mudou = 0;
     representantes_().forEach(function (r) { por[ch(r)] = r; });
     lista.forEach(function (x) {
+      var velha = x.antes === undefined ? null : por[ch({ papel: x.papel, nome: x.antes, regional: x.regional })];
+      if (x.antes !== undefined && (!velha || (por[ch(x)] && por[ch(x)] !== velha))) throw new Error('Não achei uma linha só para trocar: ' + x.antes + ' ' + (x.regional || ''));
+      if (velha) { delete por[ch(velha)]; por[ch(x)] = velha; }
       var cur = por[ch(x)], novo = !cur;
       if (novo) cur = {};
       REP_COLS_.forEach(function (k) { if (x[k] !== undefined) cur[k] = String(x[k] == null ? '' : x[k]).trim(); });
