@@ -14,7 +14,7 @@
  *   NOVO_TESTE_PARA    reserva: recebe o teste se quem clicou não estiver em APROVA_NOVOS
  *   GRUPO_CRIA_LINK    link de convite do grupo do WhatsApp
  */
-var GUIA_CRIA_URL = 'https://guia-alta-cria.knc8zv22vm.chatgpt.site/';
+var GUIA_CRIA_URL = 'https://altaleite.github.io/leite-dashs/guia-alta-cria/';
 // Contatos de distritais e regionais (site da Alta + o que for preenchido à mão). regional só vale para papel Regional.
 // papel Fechada = regional que fechou: regional é a antiga e nome é a regional que ficou com os clientes. A base de vendas
 // continua trazendo a antiga, então o Hub troca ao ler a base e ao aprovar o cadastro (Fael, 23/12/2026: Cajuri → Rio Casca).
