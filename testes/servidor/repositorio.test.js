@@ -11,7 +11,9 @@ const ler = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 test('nenhum e-mail de pessoa no GitHub', () => {
   // Liberados: endereços de exemplo, a conta do programa e o domínio reservado para testes.
   const ok = /^(fulano|nome|distrital|regional)@altagenetics\.com$|^contato@fazenda\.com\.br$|^tecnico@email\.com\.br$|^altacriabr@gmail\.com$|@exemplo\.test$/i, achei = [];
-  for (const f of arquivos) { if (f.endsWith('package-lock.json')) continue; for (const m of ler(f).match(/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}/gi) || []) if (!ok.test(m)) achei.push(f + ': ' + m); }
+  // Encarregado pelos dados (LGPD): o Fael indicou este contato para o aviso público do formulário (23/12/2026). Vale só no index.html.
+  const doAviso = (f, m) => f === 'index.html' && m === 'rafael.azevedo' + '@altagenetics.com';
+  for (const f of arquivos) { if (f.endsWith('package-lock.json')) continue; for (const m of ler(f).match(/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}/gi) || []) if (!ok.test(m) && !doAviso(f, m)) achei.push(f + ': ' + m); }
   assert.deepEqual(achei, []);
 });
 test('listas e chaves privadas seguem vazias no GitHub', () => {
