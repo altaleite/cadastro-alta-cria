@@ -9,11 +9,10 @@
  * Alta CRIA = azul-marinho com âmbar. Alta Integra = branco com azul vivo. Tela nova: usar .ph, .toolbar, .card e .kpis. */
 :root{--topo:52px;--barra:50px;--gap:12px;--lado:20px;--z:1}
 
-/* 0. tamanho das letras (Fael, 23/12/2026: "fontes muito grandes"). Em notebook com Windows em 125% ou 150% tudo sai
- * ampliado na tela; aqui o Hub inteiro volta para um tamanho normal. Igual ao dos dashs e do portal (repo leite-dashs).
+/* 0. tamanho das letras (Fael, 24/12/2026). Notebook com Windows em 150% amplia tudo; aqui o Hub volta para 90%.
+ * Em 125% e em 100% não há redução. Igual ao dos dashs e do portal (repo leite-dashs).
  * Altura em vh precisa dividir por --z; posição calculada em JS usa zTela() (js/base.js). */
-@media (min-width:1001px) and (min-resolution:1.2dppx) and (max-resolution:1.39dppx){:root{--z:.9}}
-@media (min-width:1001px) and (min-resolution:1.4dppx) and (max-resolution:1.9dppx){:root{--z:.8}}
+@media (min-width:1001px) and (min-resolution:1.4dppx) and (max-resolution:1.9dppx){:root{--z:.9}}
 html{zoom:var(--z)}
 #login{min-height:calc(100vh / var(--z))}
 .ovl .box2{max-height:calc(90vh / var(--z))}.ovl .box2.relbox{height:calc(90vh / var(--z))}
