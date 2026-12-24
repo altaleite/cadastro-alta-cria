@@ -5,7 +5,7 @@
  * 3) Ações prioritárias do cliente novo (quadro de prioridades.js) e Reunião de Apresentação do Programa.
  * Servidor: hub/apps-script/NovoCliente.gs. */
 'use strict';
-var TIPO_APRES='Reunião de Apresentação do Programa',ANA_APRES='Ana Luiza Resende',GUIA_CRIA='https://guia-alta-cria.knc8zv22vm.chatgpt.site/';
+var TIPO_APRES='Reunião de Apresentação do Programa',ANA_APRES='Ana Luiza Resende',GUIA_CRIA='https://altaleite.github.io/leite-dashs/guia-alta-cria/';
 
 var NovoCli=(function(){
   var KM_CLIENTE=1,MIN_CLIENTES=3,PERTO=3; // cada cliente da carteira pesa como 1 km; só entra quem já tem 3+ clientes no CRIA
