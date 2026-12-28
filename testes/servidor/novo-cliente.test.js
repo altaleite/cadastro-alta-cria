@@ -56,6 +56,14 @@ test('regional que fechou: o cliente entra na que ficou com os clientes, com o r
   assert.equal(h.cliente(14).regional, 'MG TESTE SUL'); assert.match(h.emails[0].cc, /rui@exemplo\.test/);
   assert.equal(h.pedir(BIA, 'bootstrap').regFechadas['mg teste fechada'].para, 'MG TESTE SUL');
 });
+test('regional que fechou sem substituta: sai dos pendentes e o Hub não troca a regional de ninguém', () => {
+  const h = criarHub(); h.poeRep('Regional', 'ALGUÉM', 'MG TESTE FECHADA', '');
+  const fecha = regional => h.pedir(ANA, 'salvar_representantes', { lista: [{ papel: 'Regional', nome: 'ALGUÉM', regional, fechou: true, obs: 'Fechou' }] });
+  assert.equal(fecha('MG NÃO EXISTE').ok, false); assert.equal(fecha('MG TESTE FECHADA').ok, true);
+  assert.deepEqual(h.linhas('Representantes').filter(r => r.regional === 'MG TESTE FECHADA').map(r => [r.papel, r.nome, r.email, r.obs]), [['Fechada', '', '', 'Fechou']]);
+  assert.equal(h.pedir(BIA, 'bootstrap').regFechadas['mg teste fechada'], undefined);
+  assert.equal(aprova(h, h.poeFormulario('Fazenda Nova', { Regional: 'MG TESTE FECHADA' })).ok, true); assert.equal(h.cliente(14).regional, 'MG TESTE FECHADA');
+});
 test('trocar o responsável da regional não deixa dois na mesma regional', () => {
   const h = criarHub(); assert.equal(h.pedir(ANA, 'salvar_representantes', { lista: [{ papel: 'Regional', nome: 'NOVA PESSOA', antes: 'RUTE REGIONAL', regional: 'MG TESTE NORTE', email: 'nova@exemplo.test' }] }).ok, true);
   assert.deepEqual(h.aba('Representantes').objetos().filter(r => r.regional === 'MG TESTE NORTE').map(r => r.nome), ['NOVA PESSOA']);

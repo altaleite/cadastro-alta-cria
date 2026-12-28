@@ -77,6 +77,7 @@ function novosApoio_(user) {
 // lista: [{papel, nome, regional, email, tel, fonte, obs}]. Mesma pessoa e regional = atualiza; campo ausente fica como está.
 // antes = nome de quem respondia: troca a pessoa na mesma linha (a regional não fica com dois responsáveis).
 // fechou = regional que ficou com os clientes: a linha deixa de ter responsável e vira papel Fechada.
+// fechou: true = fechou sem uma substituta única: nome fica vazio e o Hub não troca a regional de ninguém.
 function salvarRepresentantes_(user, lista) {
   if (!Array.isArray(lista) || !lista.length) return { ok: false, error: 'Lista vazia.' };
   var ch = function (r) { return [r.papel, nomeChave_(r.nome), nomeChave_(r.regional)].join('|'); };
@@ -91,10 +92,10 @@ function salvarRepresentantes_(user, lista) {
     representantes_().forEach(function (r) { por[ch(r)] = r; });
     lista.forEach(function (x) {
       if (x.fechou) {
-        var fim = por[ch(x)], vai = Object.keys(por).filter(function (k) { return por[k].papel === 'Regional' && nomeChave_(por[k].regional) === nomeChave_(x.fechou); })[0];
-        if (!fim || !vai || fim === por[vai]) throw new Error('Não achei a regional que fechou ou a que ficou com os clientes: ' + x.regional + ' / ' + x.fechou);
+        var semSub = x.fechou === true, fim = por[ch(x)], vai = !semSub && Object.keys(por).filter(function (k) { return por[k].papel === 'Regional' && nomeChave_(por[k].regional) === nomeChave_(x.fechou); })[0];
+        if (!fim || (!semSub && (!vai || fim === por[vai]))) throw new Error('Não achei a regional que fechou ou a que ficou com os clientes: ' + x.regional + (semSub ? '' : ' / ' + x.fechou));
         delete por[ch(x)];
-        x = { papel: 'Fechada', nome: por[vai].regional, regional: fim.regional, email: '', tel: '', fonte: 'manual', obs: x.obs || '' };
+        x = { papel: 'Fechada', nome: semSub ? '' : por[vai].regional, regional: fim.regional, email: '', tel: '', fonte: 'manual', obs: x.obs || '' };
         por[ch(x)] = fim;
       }
       var velha = x.antes === undefined ? null : por[ch({ papel: x.papel, nome: x.antes, regional: x.regional })];
