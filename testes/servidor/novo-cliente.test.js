@@ -49,6 +49,22 @@ test('recusar tira da fila sem criar cliente', () => {
 test('código que já existe não é reaproveitado', () => {
   const h = criarHub(); assert.equal(aprova(h, h.poeFormulario('Fazenda Nova', { Código: '10' })).cliente.id, '14'); assert.equal(h.cliente(10).fazenda, 'Fazenda Alfa');
 });
+test('aprovar de novo o mesmo cadastro devolve o mesmo cliente, sem duplicar nem repetir e-mail', () => {
+  const h = criarHub(), f = h.poeFormulario('Fazenda Nova'); aprova(h, f); const n = h.linhas('Clientes').length, m = h.emails.length;
+  const r = aprova(h, f); assert.deepEqual([r.ok, r.cliente.id, r.jaAprovado], [true, '14', true]); assert.equal(h.linhas('Clientes').length, n); assert.equal(h.emails.length, m);
+  assert.equal(h.pedir(ANA, 'recusar_candidato', f).ok, false); assert.equal(h.formulario()[0].Status, 'validado');
+  // A 1ª vez caiu antes de anotar a entrada: a repetição completa a ficha, também sem e-mail.
+  const a = h.aba('Clientes'), j = a.linhas[0].indexOf('dados'), l = a.linhas.find(x => x[0] === '14'), d = JSON.parse(l[j]); delete d.novoCliente; delete d.avisoNovo; l[j] = JSON.stringify(d);
+  aprova(h, f); assert.equal(h.dados(14).novoCliente.por, ANA); assert.equal(h.dados(14).avisoNovo.modo, 'teste'); assert.equal(h.emails.length, m);
+  const g = h.poeFormulario('Fazenda Recusada'); h.pedir(ANA, 'recusar_candidato', g); assert.equal(aprova(h, g).ok, false);
+});
+test('Responsável com lista fechada: grava o nome curto da lista e, se não houver, aprova do mesmo jeito', () => {
+  for (const [ops, fica] of [[['Ana Silva', 'Bia Souza'], 'Bia Souza'], [['Ana Silva'], '']]) {
+    const h = criarHub(), b = h.cadastros.getSheetByName('Base'); b.listas[b.linhas[0].indexOf('Responsável') + 1] = ops;
+    const r = aprova(h, h.poeFormulario('Fazenda Nova')); assert.equal(r.ok, true, r.message);
+    assert.equal(h.formulario()[0].Responsável, fica); assert.equal(h.cliente(14).tecnico, 'Bia Fictícia Souza'); assert.ok(h.dados(14).novoCliente);
+  }
+});
 test('regional que fechou: o cliente entra na que ficou com os clientes, com o responsável de lá', () => {
   const h = criarHub(); h.poeRep('Regional', 'ALGUÉM', 'MG TESTE FECHADA', '');
   assert.equal(h.pedir(ANA, 'salvar_representantes', { lista: [{ papel: 'Regional', nome: 'ALGUÉM', regional: 'MG TESTE FECHADA', fechou: 'MG TESTE SUL' }] }).ok, true);
