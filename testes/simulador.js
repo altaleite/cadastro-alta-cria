@@ -28,7 +28,7 @@ function formata(data, fuso, f) {
 /* ---------- planilhas ---------- */
 const texto = v => v === null || v === undefined ? '' : v instanceof Date || Object.prototype.toString.call(v) === '[object Date]' ? formata(v, 'America/Sao_Paulo', 'dd/MM/yyyy') : String(v);
 class Aba {
-  constructor(nome, linhas, gid) { this.nome = nome; this.linhas = linhas || []; this.gid = gid || 0; this.max = 1000; }
+  constructor(nome, linhas, gid) { this.nome = nome; this.linhas = linhas || []; this.gid = gid || 0; this.max = 1000; this.listas = {}; }
   getName() { return this.nome; }
   getSheetId() { return this.gid; }
   getLastRow() { for (let i = this.linhas.length; i > 0; i--) if ((this.linhas[i - 1] || []).some(x => texto(x) !== '')) return i; return 0; }
@@ -49,12 +49,15 @@ class Aba {
       setValues(v) {
         // O Google recusa quando o tamanho não bate; aqui também.
         if (v.length !== h || Array.from(v).some(l => l.length !== w)) throw new Error(`setValues em ${aba.nome}: o tamanho dos dados não bate com o intervalo`);
+        // Coluna com lista fechada (aba.listas = { coluna: [opções] }) recusa valor de fora, como no Google.
+        Array.from(v).forEach(l => Array.from(l).forEach((x, j) => { const ops = aba.listas[c + j]; if (ops && texto(x) !== '' && !ops.includes(texto(x))) throw new Error(`Valor fora da lista em ${aba.nome}: ${x}`); }));
         Array.from(v).forEach((l, i) => { while (aba.linhas.length < r + i) aba.linhas.push([]); Array.from(l).forEach((x, j) => { aba.linhas[r - 1 + i][c - 1 + j] = x; }); });
         for (const l of aba.linhas) for (let j = 0; j < l.length; j++) if (l[j] === undefined) l[j] = '';
         return o;
       },
       setValue(v) { return o.setValues(Array.from({ length: h }, () => Array(w).fill(v))); },
       clearContent() { return o.setValue(''); },
+      getDataValidation: () => aba.listas[c] ? { getCriteriaValues: () => [aba.listas[c].slice(), true] } : null,
       setFontWeight: () => o, setNumberFormat: () => o
     };
     return o;

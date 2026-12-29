@@ -690,6 +690,41 @@ function linhaCandidato_(linha, chave) {
   return { sh: sh, h: h, r: r };
 }
 
+// Aprovado antes: acha o cliente que saiu desta linha e completa o que a 1ª vez não conseguiu gravar.
+function jaAprovado_(c, linha) {
+  var cli = readRows_('Clientes').filter(function (x) {
+    return x.status !== 'excluido' && Number(jsonObj_(x.dados).linhaFormulario) === Number(linha) && x.fazenda === c.r['Fazenda'] && x.cliente === c.r['Nome de faturamento 1'];
+  })[0];
+  if (!cli) return { ok: false, error: 'Este cadastro já foi aprovado. Recarregue o Hub.' };
+  var d = jsonObj_(cli.dados);
+  if (!d.novoCliente) {
+    d.novoCliente = { em: String(cli.atualizadoEm).slice(0, 10), por: String(cli.atualizadoPor).split(' ')[0] };
+    if (!d.avisoNovo) d.avisoNovo = { em: cli.atualizadoEm, modo: 'teste', enviados: [], faltam: [] };
+    cli.dados = JSON.stringify(d);
+    sheet_('Clientes').getRange(cli._row, cabecalho_('Clientes').indexOf('dados') + 1).setNumberFormat('@').setValue(cli.dados);
+  }
+  if (!c.r['Responsável'] && cli.tecnico) gravaResponsavel_(c, cli.tecnico);
+  delete cli._row;
+  return { ok: true, cliente: cli, jaAprovado: true };
+}
+// A coluna Responsável tem lista fechada com nomes curtos ("Bianca Souza"). Nome fora da lista derruba a execução
+// inteira no fim, sem erro no Log: grava a opção que combina com o nome da pessoa ou deixa em branco.
+function gravaResponsavel_(c, nome) {
+  var j = c.h.indexOf('Responsável');
+  if (j < 0) return;
+  try {
+    var cel = c.sh.getRange(c.linhaN, j + 1), regra = cel.getDataValidation(), valor = nome;
+    if (regra) {
+      var v = regra.getCriteriaValues()[0], partes = nomeChave_(nome).split(' ');
+      var ops = Array.isArray(v) ? v : v && v.getDisplayValues ? [].concat.apply([], v.getDisplayValues()) : [];
+      valor = ops.filter(function (o) { return nomeChave_(o) === nomeChave_(nome); })[0] ||
+        ops.filter(function (o) { return nomeChave_(o) && nomeChave_(o).split(' ').every(function (p) { return partes.indexOf(p) >= 0; }); })[0] || '';
+    }
+    if (!valor) { log_('sistema', 'responsavel_fora_da_lista', c.linhaN + ' ' + nome); return; }
+    cel.setValue(valor);
+    SpreadsheetApp.flush();
+  } catch (e) { log_('erro', 'responsavel', c.linhaN + ' ' + e); }
+}
 function setCelula_(c, nome, valor) {
   var j = c.h.indexOf(nome);
   if (j >= 0) c.sh.getRange(c.linhaN, j + 1).setValue(valor);
@@ -700,6 +735,11 @@ function aprovarCandidato_(user, req) {
   try {
     var c = linhaCandidato_(req.linha, req.chave); c.linhaN = req.linha;
     var r = c.r;
+    // Se a resposta da 1ª aprovação se perde, a tela continua com o cadastro e a pessoa clica de novo: devolve o
+    // cliente que já existe, sem criar outro e sem repetir e-mail (29/12/2026, fazenda aprovada três vezes).
+    var st = String(r['Status'] || '').trim().toLowerCase();
+    if (st === 'validado') return jaAprovado_(c, req.linha);
+    if (st === 'recusado') return { ok: false, error: 'Este cadastro já foi recusado. Recarregue o Hub.' };
     var ids = readRows_('Clientes').map(function (x) { return x.id; });
     var id = String(r['Código'] || '').trim();
     if (!id || ids.indexOf(id) >= 0) {
@@ -747,7 +787,8 @@ function aprovarCandidato_(user, req) {
     if (!String(r['Código'] || '').trim()) setCelula_(c, 'Código', id);
     setCelula_(c, 'Status', 'validado');
     if (!r['Situação no Programa']) setCelula_(c, 'Situação no Programa', 'Ativo');
-    if (tec) setCelula_(c, 'Responsável', tec.nome);
+    SpreadsheetApp.flush(); // a partir daqui o cadastro está aprovado, aconteça o que acontecer com o resto
+    if (tec) gravaResponsavel_(c, tec.nome);
     log_(user.email, 'candidato_aprovado', id + ' ' + cli.fazenda);
     avisarNovoCliente_(cli, tec, user, linhaCli, req.sugerido); // técnico, distrital e regional (NovoCliente.gs)
     return { ok: true, cliente: cli };
@@ -756,6 +797,7 @@ function aprovarCandidato_(user, req) {
 
 function recusarCandidato_(user, req) {
   var c = linhaCandidato_(req.linha, req.chave); c.linhaN = req.linha;
+  if (String(c.r['Status'] || '').trim().toLowerCase() === 'validado') return { ok: false, error: 'Este cadastro já foi aprovado. Recarregue o Hub.' };
   setCelula_(c, 'Status', 'recusado');
   log_(user.email, 'candidato_recusado', req.linha + ' ' + c.r['Fazenda']);
   return { ok: true };
