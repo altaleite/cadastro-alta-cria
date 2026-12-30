@@ -74,5 +74,5 @@ Para ligar, rode `instalarBackup` uma vez no editor (cria o gatilho e já faz o 
 - Datas: aba **Agenda** (`Agenda.gs`). Nada de data fica no código dos lembretes.
 - `hub/apps-script/LembretesColeta.gs` (projeto do Hub): de hora em hora (8h às 18h) monta a lista de quem ainda não enviou e põe na planilha "Alta CRIA — Fila de lembretes". Quem envia os dados sai da lista. Para ligar, rode `instalarLembretes` uma vez.
 - `hub/apps-script/LembretesEnvio.gs` + `LembretesEnvio.json` (projeto **próprio, dentro da conta altacriabr@gmail.com**): a cada 10 minutos envia o que está na fila. Preencha `FILA_ID`, cole o `.json` no `appsscript.json` e rode `ligar`. Se o Google barrar por limite diário, o resto sai sozinho na rodada seguinte.
-- Nada sai para cliente sem Rafael ou Ana clicar em **Liberar** no cartão "Lembretes por e-mail" da aba Agenda (por etapa). O teste vai só para quem clicou.
-- `hub/js/lembretes.js`: mensagem pronta do WhatsApp (ficha e quadro de prioridades) e o cartão acima. DairyComp não entra na cobrança: a equipe coleta direto.
+- Nada sai para cliente sem Rafael ou Ana clicar em **Liberar** no cartão "Lembretes de coleta" da aba Agenda (por etapa). O teste vai só para quem clicou.
+- `hub/js/lembretes.js`: mensagem pronta do WhatsApp (ficha e quadro de prioridades) e o cartão acima, com o botão "Grupo do WhatsApp" (uma mensagem para o grupo do Alta CRIA; quem clica escolhe o grupo e envia). DairyComp não entra na cobrança: a equipe coleta direto.

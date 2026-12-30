@@ -90,6 +90,13 @@ test('Novos: sugere, aprova e o cliente entra; quem não aprova só consulta', a
 test('ligar o e-mail de verdade pede confirmação', async () => {
   const h = criarHub(), p = await N.abrir(h, ANA); await aba(p, 'novos'); await p.click('#ncLiga'); assert.equal(h.props.NOVO_EMAIL_LIGADO, undefined); await p.click('#ncLiga'); await espera(() => h.props.NOVO_EMAIL_LIGADO === 'SIM', 'ligar'); limpo(p);
 });
+test('lembrete para o grupo do WhatsApp: texto de cada etapa, com o link acompanhando a edição', async () => {
+  const h = criarHub({ agora: '2027-01-02T10:00:00-03:00' }); h.pedir(ANA, 'bootstrap'); h.rodar('instalarLembretes'); const p = await N.abrir(h, ANA); await aba(p, 'coletas'); await p.waitForSelector('[data-lg]');
+  const textos = await p.evaluate(() => Object.fromEntries(S.lemb.etapas.map(e => [e.id, msgLembreteGrupo(e)]))); assert.equal(Object.keys(textos).length, 5);
+  assert.match(textos['col-2027-01'], /coleta de dados do Alta CRIA, de \*11 a 13 de janeiro\*[^]*que sai em 4 de janeiro[^]*DairyComp[^]*até 11 de janeiro[^]*altacriabr@gmail\.com/);
+  assert.match(textos['col-2027-07'], /questionário online[^]*\*5 a 9 de julho\*[^]*Link: https:/); assert.match(textos['col-2027-10'], /das fazendas VIP, de \*4 e 5 de outubro\*/);
+  await p.locator('[data-lg]').first().click(); await p.fill('#lgTxt', 'Olá, grupo & todos'); assert.equal(await p.getAttribute('#lgAbre', 'href'), 'https://wa.me/?text=' + encodeURIComponent('Olá, grupo & todos')); limpo(p);
+});
 test('lembretes: Ana libera pela Agenda; outro admin só confere', async () => {
   const h = criarHub({ agora: '2027-01-02T10:00:00-03:00' }); h.pedir(ANA, 'bootstrap'); h.rodar('instalarLembretes'); const abre = async e => { const p = await N.abrir(h, e); await aba(p, 'coletas'); await p.locator('[data-lb]').first().click(); await p.waitForSelector('[data-tst]'); return p; };
   assert.equal(await (await abre(PAULA)).locator('[data-ok]').count(), 0); const p = await abre(ANA), mails = await p.locator('iframe[sandbox]').evaluateAll(L => L.map(i => i.srcdoc)); assert.ok(mails.length && mails.every(x => !/<script/i.test(x)), 'exemplo de e-mail sem script'); await p.click('[data-ok]'); await espera(() => JSON.parse(h.props.LEMBRETES_OK || '{}')['col-2027-01'], 'liberar'); limpo(p);
