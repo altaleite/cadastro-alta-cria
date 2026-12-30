@@ -69,6 +69,12 @@ Para ligar, rode `instalarBackup` uma vez no editor (cria o gatilho e já faz o 
 - **Reunião agendada**: ação com `detalhes.situacao = 'agendada'`; não conta como contato até virar `realizada` (ação `atualizar_acao`).
 - `Agenda.gs` é um arquivo separado no mesmo projeto do Apps Script, como o `Backup.gs`.
 
+## Agenda para distritais e regionais (30/12/2026)
+
+- Cartão na aba Agenda (`js/agenda-rep.js`, servidor `apps-script/Agenda.gs`, funções `agendaRep…`). O e-mail é montado com as datas da aba Agenda, inclusive as de VIP: uso interno, nunca para clientes.
+- Vai para quem está como Distrital ou Regional na aba `Representantes`, um e-mail por pessoa, pela mesma fila dos lembretes (conta altacriabr, etapa `agenda-rep`).
+- Só Ana e Rafael enviam. Quem já recebeu a mesma agenda não recebe de novo; se as datas mudarem, dá para enviar a atualizada a todos.
+
 ## Lembretes de coleta e do questionário (e-mail e WhatsApp)
 
 - Datas: aba **Agenda** (`Agenda.gs`). Nada de data fica no código dos lembretes.

@@ -101,6 +101,12 @@ test('lembretes: Ana libera pela Agenda; outro admin só confere', async () => {
   const h = criarHub({ agora: '2027-01-02T10:00:00-03:00' }); h.pedir(ANA, 'bootstrap'); h.rodar('instalarLembretes'); const abre = async e => { const p = await N.abrir(h, e); await aba(p, 'coletas'); await p.locator('[data-lb]').first().click(); await p.waitForSelector('[data-tst]'); return p; };
   assert.equal(await (await abre(PAULA)).locator('[data-ok]').count(), 0); const p = await abre(ANA), mails = await p.locator('iframe[sandbox]').evaluateAll(L => L.map(i => i.srcdoc)); assert.ok(mails.length && mails.every(x => !/<script/i.test(x)), 'exemplo de e-mail sem script'); await p.click('[data-ok]'); await espera(() => JSON.parse(h.props.LEMBRETES_OK || '{}')['col-2027-01'], 'liberar'); limpo(p);
 });
+test('agenda para distritais e regionais: Ana confere, confirma e envia; outro admin só vê', async () => {
+  const h = criarHub({ agora: '2027-01-02T10:00:00-03:00' }); h.pedir(ANA, 'bootstrap'); h.rodar('instalarLembretes'); const abre = async e => { const p = await N.abrir(h, e); await aba(p, 'coletas'); await p.click('#arAbre'); await p.waitForSelector('[data-tst]'); return p; };
+  const fila = () => h.g.planilhas[h.props.LEMBRETES_FILA_ID].getSheetByName('Fila').objetos().length;
+  assert.equal(await (await abre(PAULA)).locator('[data-ok]').count(), 0); const p = await abre(ANA); assert.match(await p.innerText('[data-ok]'), /3 pessoas/);
+  await p.click('[data-ok]'); assert.equal(fila(), 0, 'o primeiro clique só pede confirmação'); await p.click('[data-ok]'); await espera(() => fila() === 3, 'enviar'); await p.waitForFunction(() => /3 na fila/.test(document.querySelector('#agrepCard').innerText)); limpo(p);
+});
 test('cliente nos dois programas: a ação lançada em um aparece no outro', async () => {
   const h = criarHub(); h.poeCliente(30, 'Fazenda Dupla', { cliente: 'Titular Integra Um' }); h.pedir(BIA, 'add_acao', { acao: { clienteId: '30', tipo: 'Visita presencial', data: '2027-01-10' } });
   const p = await N.abrir(h, BIA); await p.click('#prog [data-p=integra]'); await p.evaluate(() => openFicha('INT-1')); await p.click('.ftrilho [data-ft=tl]'); assert.match(await p.innerText('.tl'), /lançada no Alta CRIA/); limpo(p);

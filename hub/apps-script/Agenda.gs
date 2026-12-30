@@ -152,3 +152,107 @@ function atualizarAcao_(user, req) {
     return { ok: true, acao: cur };
   } finally { lock.releaseLock(); }
 }
+
+/* ---------- agenda do ano por e-mail a distritais e regionais (Fael, 30/12/2026) ----------
+ * Botão na aba Agenda (hub/js/agenda-rep.js). O e-mail é montado na hora com as datas da aba Agenda, inclusive as de VIP,
+ * e entra na fila dos lembretes: quem envia é a conta altacriabr, um e-mail por pessoa. Só Ana e Rafael enviam.
+ * Quem já recebeu a mesma agenda não recebe de novo; se as datas mudarem, dá para enviar a atualizada a todos. */
+var AGREP_ETAPA = 'agenda-rep'; // coluna etapa da fila
+
+function agendaRepMsg_() {
+  var hoje = lembHoje_(), todas = agenda_(); if (!todas.length) return null;
+  var ano = ((todas.filter(function (e) { return e.fim >= hoje; })[0] || todas[todas.length - 1]).ini).slice(0, 4);
+  var L = todas.filter(function (e) { return e.ini.slice(0, 4) === ano; });
+  var per = function (a, b) { return lembPeriodo_(a, b).replace(/ de \d{4}$/, ''); };
+  var de = function (a, b) { var t = per(a, b); return a === b || / e /.test(t) ? 'em ' + t : 'de ' + t; };
+  var lista = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0]; };
+  var vip = '<span style="background:#ffbf1f;color:#14213d;font-weight:bold;font-size:12px;padding:1px 6px">Só VIP</span> ';
+  var porTec = [], linhas = L.map(function (e) {
+    var mes = LEMB_MESES[Number(e.ini.slice(5, 7)) - 1], q = e.tipo === 'questionario', obrig = !q && e.ini.slice(5, 7) === '08', on = 'Não há';
+    mes = mes.charAt(0).toUpperCase() + mes.slice(1);
+    if (e.taon) {
+      var g = {}, nomes = Object.keys(e.taon.tec).sort();
+      nomes.forEach(function (n) { var f = e.taon.tec[n], k = f.join(); (g[k] = g[k] || { f: f, quem: [] }).quem.push(n); });
+      var ks = Object.keys(g).sort(), js = ks.map(function (k) { return g[k].f; });
+      if (!js.length && e.taon.padrao) js = [e.taon.padrao];
+      if (js.length) {
+        on = (e.taon.publico === 'vip' ? vip : '') + per(js.map(function (f) { return f[0]; }).sort()[0], js.map(function (f) { return f[1]; }).sort().pop());
+        porTec.push('<b>' + mes + (e.taon.publico === 'vip' ? ' (VIP)' : '') + ':</b> ' + (ks.length > 1 ? ks.map(function (k) { return esc_(lista(g[k].quem)) + ', ' + de(g[k].f[0], g[k].f[1]); }).join('; ') : 'todos os técnicos ' + de(js[0][0], js[0][1])) + '.');
+      }
+    }
+    return [mes, e.publico === 'vip' ? vip : 'Todas as fazendas', (q ? '<b>Questionário on-line obrigatório</b>, ' : obrig ? '<b>Envio obrigatório</b>, ' : '') + (q || obrig ? de(e.ini, e.fim) : per(e.ini, e.fim)), on];
+  });
+  var td = 'padding:8px 10px 8px 0;border-bottom:1px solid #dfe5f0;vertical-align:top;text-align:left;', h = function (t) { return '<p style="margin:18px 0 6px;font-size:16px;font-weight:bold;color:#0F2C66">' + t + '</p>'; };
+  var quest = L.filter(function (e) { return e.tipo === 'questionario'; })[0], ago = L.some(function (e) { return e.tipo === 'coleta' && e.ini.slice(5, 7) === '08'; });
+  var corpo = '<p style="margin:0 0 14px">Segue a agenda do Alta CRIA em ' + ano + ', com as datas gerais e as exclusivas das fazendas VIP.</p>' +
+    '<p style="margin:0 0 14px"><b>Uso interno da Alta: não encaminhe a clientes.</b> Para eles, use o <a href="' + GUIA_CRIA_URL + '" style="color:#153D88;font-weight:bold">guia do programa</a>, que tem só as datas gerais.</p>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px"><tr>' +
+    ['Mês', 'Quem participa', 'Envio de dados', 'Alta CRIA Tá On'].map(function (t) { return '<th style="' + td + 'color:#153D88">' + t + '</th>'; }).join('') + '</tr>' +
+    linhas.map(function (l) { return '<tr>' + l.map(function (c, i) { return '<td style="' + td + '">' + (i ? c : '<b>' + c + '</b>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' +
+    (porTec.length ? h('Datas do Tá On por técnico') + porTec.map(function (t) { return '<p style="margin:0 0 8px">' + t + '</p>'; }).join('') : '') +
+    (quest && ago ? h('Regra que vale para todas') + '<p style="margin:0 0 14px">A fazenda sai do programa se não preencher o questionário de ' + LEMB_MESES[Number(quest.ini.slice(5, 7)) - 1] + ' ou não enviar os dados de agosto.</p>' : '') +
+    '<p style="margin:18px 0 0">Qualquer dúvida, é só responder a este e-mail.</p><p style="margin:14px 0 0"><b>Equipe Alta CRIA</b></p>';
+  return { ano: ano, corpo: corpo, versao: conferenciaHash_(JSON.stringify([ano, linhas, porTec])) };
+}
+function agendaRepLinha_(id, etapa, m, nome, email, extra) {
+  var p = nomeBonito_(String(nome || '').trim().split(/\s+/)[0]), ola = 'Olá' + (p ? ', ' + p : '') + '!';
+  var corpo = '<p style="margin:0 0 14px">' + esc_(ola) + '</p>' + m.corpo;
+  var texto = corpo.replace(/<a href="([^"]+)"[^>]*>(.*?)<\/a>/g, '$2 ($1)').replace(/<\/t[dh]>(?=<t)/g, ' | ').replace(/<\/tr>/g, '\n').replace(/<\/(p|table)>/g, '\n\n').replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+  return { id: id, etapa: etapa, para: email, assunto: (extra || '') + 'Agenda do Alta CRIA em ' + m.ano + ' (uso interno)', html: molduraEmail_('Agenda do Alta CRIA em ' + m.ano, corpo), texto: texto, criadoEm: nowIso_() };
+}
+// Uma vez por e-mail, mesmo de quem responde por mais de uma regional. Já tem = na fila ou enviado com esta mesma agenda.
+function agendaRepSituacao_(m, fila) {
+  var ja = {}, vistos = {}, o = { pessoas: [], faltam: [], semEmail: [], enviados: 0, espera: 0, erros: [], antes: false };
+  fila.forEach(function (r) {
+    if (r.etapa !== AGREP_ETAPA || r.cancelado) return;
+    if (r.id.split('|')[1] !== m.versao) { if (r.status !== 'erro') o.antes = true; return; }
+    if (r.status === 'erro') { o.erros.push({ para: r.para, erro: r.erro }); return; }
+    ja[r.para] = 1;
+    if (r.status === 'enviado') o.enviados++; else if (r.status) o.erros.push({ para: r.para, erro: 'envio interrompido: confira na caixa de enviados' }); else o.espera++;
+  });
+  representantes_().forEach(function (r) {
+    if (r.papel !== 'Distrital' && r.papel !== 'Regional') return;
+    var e = String(r.email || '').trim().toLowerCase();
+    if (!emailOk_(e)) { o.semEmail.push(nomeBonito_(r.nome) || r.regional); return; }
+    if (vistos[e]) return; vistos[e] = 1;
+    var x = { papel: r.papel, nome: nomeBonito_(r.nome), regional: r.regional, email: e };
+    o.pessoas.push(x); if (!ja[e]) o.faltam.push(x);
+  });
+  o.erros = o.erros.filter(function (x) { return !ja[x.para] || /interrompido/.test(x.erro); });
+  return o;
+}
+function agendaRepPainel_(user) {
+  var m = agendaRepMsg_(), ss = lembFila_(false);
+  if (!m) return { ok: false, error: 'A agenda está vazia.' };
+  if (!ss) return { ok: false, error: 'A fila de e-mails ainda não foi ligada no servidor.' };
+  var o = agendaRepSituacao_(m, lembLer_(ss, 'Fila')), ex = agendaRepLinha_('', '', m, user.nome, user.email);
+  o.ok = true; o.ano = m.ano; o.versao = m.versao; o.assunto = ex.assunto; o.html = ex.html;
+  o.ultimo = jsonObj_(PropertiesService.getScriptProperties().getProperty('AGENDA_REP_ENVIO'));
+  return o;
+}
+function agendaRepTeste_(user) {
+  var m = agendaRepMsg_(), ss = lembFila_(false);
+  if (!m || !ss) return { ok: false, error: m ? 'A fila de e-mails ainda não foi ligada no servidor.' : 'A agenda está vazia.' };
+  lembPoe_(ss, 'Fila', [agendaRepLinha_(['teste', AGREP_ETAPA, Utilities.getUuid().slice(0, 8)].join('|'), 'teste', m, user.nome, user.email, '[TESTE] ')]);
+  log_(user.email, 'agenda_rep_teste', m.versao);
+  return { ok: true, para: user.email };
+}
+// versao e n = o que a pessoa viu na tela. Se a agenda ou a lista mudou depois, nada sai e ela confere de novo.
+function agendaRepEnviar_(user, req) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var m = agendaRepMsg_(), ss = lembFila_(false);
+    if (!m || !ss) return { ok: false, error: m ? 'A fila de e-mails ainda não foi ligada no servidor.' : 'A agenda está vazia.' };
+    var o = agendaRepSituacao_(m, lembLer_(ss, 'Fila'));
+    if (req.versao !== m.versao || req.n !== o.faltam.length) return { ok: false, mudou: true, error: 'A agenda ou a lista mudou depois que você abriu. Confira de novo e envie.' };
+    if (!o.faltam.length) return { ok: false, error: 'Todos já receberam esta agenda.' };
+    // Agenda nova: a versão antiga que ainda não saiu é cancelada, para ninguém receber duas.
+    var sh = ss.getSheetByName('Fila'), col = LEMB_CAB.Fila.indexOf('cancelado') + 1;
+    lembLer_(ss, 'Fila').forEach(function (r) { if (r.etapa === AGREP_ETAPA && r.id.split('|')[1] !== m.versao && !r.status && !r.cancelado) sh.getRange(r._row, col).setValue(nowIso_()); });
+    lembPoe_(ss, 'Fila', o.faltam.map(function (x) { return agendaRepLinha_([AGREP_ETAPA, m.versao, Utilities.getUuid().slice(0, 8)].join('|'), AGREP_ETAPA, m, x.nome, x.email, o.antes ? 'Atualizada: ' : ''); }));
+    PropertiesService.getScriptProperties().setProperty('AGENDA_REP_ENVIO', JSON.stringify({ por: user.nome || user.email, em: nowIso_(), n: o.faltam.length }));
+    log_(user.email, 'agenda_rep_enviada', m.versao + ' ' + o.faltam.length + ' pessoas');
+    return { ok: true, n: o.faltam.length };
+  } finally { lock.releaseLock(); }
+}

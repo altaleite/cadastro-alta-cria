@@ -66,9 +66,9 @@ test('login pelos Dashs: precisa da sessão válida de lá e de estar na equipe 
 /* Toda ação do servidor precisa estar em uma destas listas. Ação nova que ninguém classificou reprova o teste, para
  * a decisão de quem pode usar nunca ficar esquecida. */
 const SO_TODOS = { upload_documento: { arquivo: 'a.txt', nome: 'a', base64: b64('a') }, delete_documento: { id: 'x' }, save_coleta: { coleta: { nome: 'X', data: '2027-05-01' } },
-  subir_relatorio: { etapaId: 'col-2027-01', clienteId: '10', arquivo: 'a.html', base64: b64('<p>a') }, excluir_relatorio: { id: 'x' }, lembretes_painel: {}, lembrete_teste: { id: 'col-2027-01' },
+  subir_relatorio: { etapaId: 'col-2027-01', clienteId: '10', arquivo: 'a.html', base64: b64('<p>a') }, excluir_relatorio: { id: 'x' }, agenda_rep_painel: {}, agenda_rep_teste: {}, lembretes_painel: {}, lembrete_teste: { id: 'col-2027-01' },
   novos_apoio: {}, salvar_representantes: { lista: [{ papel: 'Distrital', nome: 'X', email: 'x@exemplo.test' }] } };
-const SO_APROVA = { lembrete_liberar: { id: 'col-2027-01', liberado: true }, aprovar_candidato: {}, config_novos: { ligado: true, grupoLink: '' }, aviso_novo: { exemplo: true }, recusar_candidato: {} };
+const SO_APROVA = { agenda_rep_enviar: { versao: 'x', n: 1 }, lembrete_liberar: { id: 'col-2027-01', liberado: true }, aprovar_candidato: {}, config_novos: { ligado: true, grupoLink: '' }, aviso_novo: { exemplo: true }, recusar_candidato: {} };
 const SO_DONO = { list_equipe: {}, import_integra: { clientes: [{ cliente: 'X' }] }, import_trello_integra: { novos: [{ ref: 'r', cliente: 'X' }] } };
 const DESLIGADAS = { save_foto: {}, save_membro: { membro: { email: 'x@exemplo.test', perfil: 'admin' } }, import_clientes: { clientes: [{ id: '99', cliente: 'X' }] } };
 const TODA_EQUIPE = ['bootstrap', 'save_cliente', 'add_acao', 'delete_acao', 'upload_anexo', 'get_anexo', 'add_nota', 'delete_nota', 'save_prospecto', 'prio_feita', 'atualizar_acao',

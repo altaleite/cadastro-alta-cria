@@ -293,6 +293,10 @@ function doPost(e) {
       case 'lembretes_painel': return json_(todosOnly_(user) || lembretesPainel_());
       case 'lembrete_liberar': return json_(aprovaOnly_(user, 'liberam ou pausam os lembretes') || lembreteLiberar_(user, req));
       case 'lembrete_teste': return json_(todosOnly_(user) || lembreteTeste_(user, req));
+      // Agenda do ano por e-mail a distritais e regionais: arquivo Agenda.gs
+      case 'agenda_rep_painel': return json_(todosOnly_(user) || agendaRepPainel_(user));
+      case 'agenda_rep_teste': return json_(todosOnly_(user) || agendaRepTeste_(user));
+      case 'agenda_rep_enviar': return json_(aprovaOnly_(user, 'enviam a agenda aos distritais e regionais') || agendaRepEnviar_(user, req));
       case 'painel_dados': return json_(painelDados_(user));
       case 'clientes_dash': return json_(clientesDash_(user));
       // 21/12/2026: pessoas e fotos vêm da Equipe Leite; acesso ao Hub pela coluna hub da planilha de Acessos.
