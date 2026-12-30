@@ -91,7 +91,7 @@ function lembCartao(){
       return '<tr><td><b>'+esc(e.nome)+'</b><br><span class="muted" style="font-size:12.5px">'+fmtD(e.ini)+' a '+fmtD(e.fim)+' · '+(e.publico==='vip'?'só VIP':'todos')+'</span></td><td>'+e.lembretes.map(fmtD).join('<br>')+'</td>'+
         '<td><b>'+e.fazendas+'</b> fazendas, '+e.emails+' e-mails'+(e.jaEnviaram?'<br><span class="muted" style="font-size:12.5px">'+e.jaEnviaram+' já enviaram</span>':'')+(e.semEmail.length?'<br><span class="pill bad">'+e.semEmail.length+' sem e-mail</span>':'')+'</td>'+
         '<td><span class="pill '+(e.liberado?'ok':'warn')+'">'+esc(sit)+'</span>'+(f.erros.length?'<br><span class="pill bad">'+f.erros.length+' com erro</span>':'')+'</td>'+
-        '<td class="n"><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn sm ghost" data-lg="'+i+'">'+ic('wa',15)+'Grupo do WhatsApp</button> <button class="btn sm '+(e.liberado?'ghost':'gold')+'" data-lb="'+i+'">'+(e.liberado||!S.session.aprova?'Ver':'Conferir e liberar')+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'
+        '<td class="n"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><button class="btn sm ghost" data-lg="'+i+'">'+ic('wa',15)+'Grupo do WhatsApp</button> <button class="btn sm '+(e.liberado?'ghost':'gold')+'" data-lb="'+i+'">'+(e.liberado||!S.session.aprova?'Ver':'Conferir e liberar')+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'
       :'<p class="muted" style="margin:0">Nenhum lembrete futuro na agenda.</p>');
 }
 function lembPinta(){var el=$('lembCard');if(!el)return;el.innerHTML=lembCartao();
