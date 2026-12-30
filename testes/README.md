@@ -27,6 +27,7 @@ Precisa do Node 22 ou mais novo.
 | `servidor/clientes.test.js` | fichas do CRIA e do Integra, ações, notas |
 | `servidor/novo-cliente.test.js` | aprovação em Novos, técnico sugerido, e-mails |
 | `servidor/lembretes.test.js` | agenda, liberação e envio dos lembretes |
+| `servidor/agenda-rep.test.js` | agenda por e-mail a distritais e regionais |
 | `servidor/relatorios-backup.test.js` | relatórios das fazendas, backup, formulário, logos nos e-mails |
 | `servidor/conferencia.test.js` | o que o servidor responde à conferência diária com o GitHub |
 | `servidor/repositorio.test.js` | nenhum contato pessoal ou segredo no repositório, configurações anotadas, `?v=` |
